@@ -2993,7 +2993,7 @@
     disconnect: function() { activeTransport = undefined; medicalConnectionRevision++; },
     getConnectionRevision: function() { return activeTransport ? medicalConnectionRevision : null; }
   });
-  window.BNX_rpc = window.BNXCentralRpc.createRpc({methods:["BNX_atualizarSaidasSqlAposSalvamento","BNX_prepareCadastroEditor","BNX_readCadastroReceipt","BNX_recoverCadastroPending","BNX_releaseCadastroEdit","BNX_saveCadastroMilitary","BNX_sealCadastroPending","applyWingsMapChanges","approveWingsPlanning","archiveScaleFromPortal","buildScaleFromPortal","cancelLeave","cancelRasOpportunitiesAdmin","configureRasCycleAdmin","correctDirectRasGrantAdmin","createDirectRasGrantAdmin","createLeave","createRasOpportunitiesBatchAdmin","createRasOpportunityAdmin","createRasRecord","decidePermuta","decideRasCancellationRequestAdmin","executeRasDistributionAdmin","finalizeRasSchedule","getBootstrapData","getCallPlanForPrint","getExpediente24hAdmin","getGuardMovementDashboard","getLeaveForEdit","getMilitaryProfile","getOnCallMonth","getOtherLeavesDashboard","getPermutaDecisionReceipt","getPermutasDashboard","getRasAdminDashboard","getRasCancellationRequestsAdmin","getRasDashboard","getScaleNotes","readScaleSaveReceipt","getScaleOutputStatus","getScalePermutasForDate","getScalePreview","getScaleRasForDate","getScaleServiceOfficersForDate","getServiceOfficersDashboard","getSynchronizedWingsMap","getVacationDashboard","getVehicleControlDashboard","getWingsPlanning","moveWingsAwayLocation","previewRasDistributionAdmin","replaceVehicleMaster","resolveScaleVacancyCandidate","returnCededMilitaryToMainUnit","saveExpediente24hDistribution","saveMedicalOfficersMonth","saveOnCallMonth","saveScaleNote","saveVehicleMaster","saveWingsPlanning","setupExpediente24hSpreadsheet","suggestAdvancedScaleGuardFromPortal","suggestScaleGuardFromPortal","unapproveWingsPlanning","updateLeave","updateRasEligibility","getRasMonthlyBudgetAdmin","saveRasMonthlyReceiptAdmin","updateRasMonthlyReceiptAdmin","getRasReportContextAdmin","getRasQuotaBudgetAdmin","setRasOpportunityQuotaAdmin","getRasHistoryQuotaAdmin","setRasRecordQuotaAdmin","getRasHistoryQuotaBudgetAdmin"],transport:function(request){
+  window.BNX_rpc = window.BNXCentralRpc.createRpc({methods:["BNX_atualizarSaidasSqlAposSalvamento","BNX_prepareCadastroEditor","BNX_readCadastroReceipt","BNX_recoverCadastroPending","BNX_releaseCadastroEdit","BNX_saveCadastroMilitary","BNX_sealCadastroPending","applyWingsMapChanges","approveWingsPlanning","archiveScaleFromPortal","buildScaleFromPortal","cancelLeave","cancelRasOpportunitiesAdmin","configureRasCycleAdmin","correctDirectRasGrantAdmin","createDirectRasGrantAdmin","createLeave","createRasOpportunitiesBatchAdmin","createRasOpportunityAdmin","createRasRecord","decidePermuta","decideRasCancellationRequestAdmin","executeRasDistributionAdmin","finalizeRasSchedule","getBootstrapData","getCallPlanForPrint","getExpediente24hAdmin","getGuardMovementDashboard","getLeaveForEdit","getMilitaryProfile","getOnCallMonth","getOtherLeavesDashboard","getPermutaDecisionReceipt","getPermutasDashboard","getRasAdminDashboard","getRasCancellationRequestsAdmin","getRasDashboard","getScaleNotes","readScaleSaveReceipt","getScaleOutputStatus","getScalePermutasForDate","getScalePreview","getScaleRasForDate","getScaleServiceOfficersForDate","getServiceOfficersDashboard","getSynchronizedWingsMap","getVacationDashboard","getVehicleControlDashboard","getWingsPlanning","moveWingsAwayLocation","previewRasDistributionAdmin","replaceVehicleMaster","resolveScaleVacancyCandidate","returnCededMilitaryToMainUnit","saveExpediente24hDistribution","saveMedicalOfficersMonth","saveOnCallMonth","saveScaleNote","saveVehicleMaster","saveWingsPlanning","setupExpediente24hSpreadsheet","suggestAdvancedScaleGuardFromPortal","suggestScaleGuardFromPortal","unapproveWingsPlanning","updateLeave","updateRasEligibility","getRasMonthlyBudgetAdmin","saveRasMonthlyReceiptAdmin","updateRasMonthlyReceiptAdmin","getRasReportContextAdmin","getRasQuotaBudgetAdmin","setRasOpportunityQuotaAdmin","getRasHistoryQuotaAdmin","setRasRecordQuotaAdmin","getRasHistoryQuotaBudgetAdmin","setRasRecordsQuotaAdmin"],transport:function(request){
     if (!activeTransport) {
       var error = new Error("A Central ainda não está conectada ao servidor autorizado. Esta operação não foi enviada.");
       error.code = "RPC_TRANSPORT_UNAVAILABLE"; request.failure(error); return;
@@ -3001,7 +3001,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=f77a92b37b831199c8d5" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=42d34fc801f9fc8d8b48" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -3842,7 +3842,8 @@
     const cache = new Map(), failed = new Set(); let visibleIds = [], generation = getGeneration(), chain = Promise.resolve(), pumping = false, disposed = false, readDenied = false;
     let state = { open: false, recordId: null, metadata: null, quotaOwner: '', reason: '', loading: false, writing: false, uncertain: false, recovering: false, pendingRequestId: null, stale: false, message: '', error: false };
     let driver = null, unsubscribe = null, operation = null;
-    const emit = () => { if (!disposed) onChange(); }, message = (text, error = false) => { state.message = text; state.error = error; }, getState = () => copy(state);
+    const observers = new Set(); let externalBusy = false, cacheEpoch = 0;
+    const emit = () => { if (!disposed) { onChange(); for (const listener of observers) { try { listener(); } catch (_) {} } } }, message = (text, error = false) => { state.message = text; state.error = error; }, getState = () => copy(state);
     const findRecord = recordId => (getRecords() || []).find(r => r && r.id === recordId) || null;
     function bindRecovery() {
       const next = getRecovery(); if (next === driver) return;
@@ -3905,8 +3906,8 @@
       if (readDenied) return { text: 'Cota não disponível', action: 'Somente consulta', disabled: true, kind: 'unavailable' };
       if (item?.quotaSource === 'unresolved') return { text: 'Vínculo a conferir', action: 'Somente consulta', disabled: true, kind: 'unavailable', note: blockText(item) };
       if (item && !item.contextMatches) return { text: 'Atualize o Histórico', action: 'Somente consulta', disabled: true, kind: 'unavailable' };
-      if (item) return { text: label(item.quotaOwner), action: item.editable ? item.quotaOwner === null ? 'Definir cota' : 'Alterar cota' : 'Somente consulta', disabled: !item.editable || state.writing || state.uncertain, kind: item.quotaOwner || 'unclassified' };
-      return { text: failed.has(recordId) ? 'Cota não consultada' : 'Consultando cota…', action: 'Consultar cota', disabled: state.writing || state.uncertain, kind: 'unknown' };
+      if (item) return { text: label(item.quotaOwner), action: item.editable ? item.quotaOwner === null ? 'Definir cota' : 'Alterar cota' : 'Somente consulta', disabled: !item.editable || state.writing || state.uncertain || externalBusy, kind: item.quotaOwner || 'unclassified' };
+      return { text: failed.has(recordId) ? 'Cota não consultada' : 'Consultando cota…', action: 'Consultar cota', disabled: state.writing || state.uncertain || externalBusy, kind: 'unknown' };
     }
     function currentGeneration() {
       const next = getGeneration();
@@ -3915,11 +3916,13 @@
       if (state.recordId) { state.stale = true; message('Os dados foram atualizados. Confira a cota atual antes de salvar; seus campos foram preservados.', true); }
     }
     function read(recordIds) {
-      const ownGeneration = generation;
+      const ownGeneration = generation, ownEpoch = cacheEpoch;
       const run = chain.then(async () => {
-        if (disposed || readDenied || ownGeneration !== generation || getGeneration() !== ownGeneration) return null;
-        const items = validateRead(await invoke(READ, [{ recordIds }]), recordIds);
-        if (disposed || ownGeneration !== generation || getGeneration() !== ownGeneration) return null;
+        if (disposed || readDenied || ownGeneration !== generation || ownEpoch !== cacheEpoch || getGeneration() !== ownGeneration) return null;
+        let raw;
+        try { raw = await invoke(READ, [{ recordIds }]); } catch (error) { if (disposed || ownGeneration !== generation || ownEpoch !== cacheEpoch || getGeneration() !== ownGeneration) return null; throw error; }
+        const items = validateRead(raw, recordIds);
+        if (disposed || ownGeneration !== generation || ownEpoch !== cacheEpoch || getGeneration() !== ownGeneration) return null;
         for (const item of items) { item.contextMatches = sameContext(findRecord(item.recordId), item.context, parseDate); cache.set(item.recordId, item); failed.delete(item.recordId); }
         emit(); return items;
       });
@@ -3933,7 +3936,7 @@
     }
     async function pump() {
       if (pumping || disposed || !isActive() || readDenied) return;
-      const pumpGeneration = generation;
+      const pumpGeneration = generation, pumpEpoch = cacheEpoch;
       pumping = true;
       try {
         while (!disposed && isActive() && !readDenied) {
@@ -3942,7 +3945,7 @@
           const ownGeneration = generation;
           try { if (!await read(ids)) break; } catch (error) { readFailure(error, ids, ownGeneration); break; }
         }
-      } finally { pumping = false; if (!disposed && generation !== pumpGeneration && generation === getGeneration() && isActive() && !readDenied) Promise.resolve().then(pump); }
+      } finally { pumping = false; if (!disposed && (generation !== pumpGeneration || pumpEpoch !== cacheEpoch) && generation === getGeneration() && isActive() && !readDenied) Promise.resolve().then(pump); }
     }
     function sync(records) {
       if (disposed) return;
@@ -3953,8 +3956,17 @@
     }
     function activate() { if (!disposed && isActive()) Promise.resolve().then(pump); }
     async function retry() { if (disposed || state.writing || state.uncertain) return false; currentGeneration(); failed.clear(); if (readDenied) return false; await pump(); return true; }
+    async function refreshRecords(recordIds) {
+      currentGeneration();
+      if (disposed || !isActive() || state.writing || state.uncertain || externalBusy || readDenied || !Array.isArray(recordIds) || !recordIds.length || recordIds.length > 100 || new Set(recordIds).size !== recordIds.length || !recordIds.every(id)) return null;
+      const ownGeneration = generation;
+      try { return await read(recordIds); } catch (error) { readFailure(error, recordIds, ownGeneration); throw error; }
+    }
+    function invalidate() { if (disposed) return; currentGeneration(); cacheEpoch++; cache.clear(); failed.clear(); state.metadata = null; state.stale = true; emit(); activate(); }
+    function setExternalBusy(value) { externalBusy = value === true; emit(); }
+    function subscribe(listener) { if (typeof listener !== 'function') return () => {}; observers.add(listener); return () => observers.delete(listener); }
     async function reloadSelection() {
-      if (disposed || !state.recordId || state.writing || state.uncertain || readDenied) return false;
+      if (disposed || !state.recordId || state.writing || state.uncertain || externalBusy || readDenied) return false;
       currentGeneration(); const recordId = state.recordId, ownGeneration = generation; state.loading = true; emit();
       try {
         const items = await read([recordId]); if (!items || state.recordId !== recordId) return false;
@@ -3964,7 +3976,7 @@
       finally { state.loading = false; emit(); }
     }
     async function open(recordId) {
-      if (disposed || !id(recordId) || !findRecord(recordId) || readDenied) return false;
+      if (disposed || externalBusy || getRecovery()?.getPendingRequest?.()?.method === 'setRasRecordsQuotaAdmin' || !id(recordId) || !findRecord(recordId) || readDenied) return false;
       if ((state.writing || state.uncertain) && state.recordId !== recordId) return false;
       if (state.recordId !== recordId) state = { ...state, recordId, metadata: null, quotaOwner: '', reason: '', stale: false, message: '', error: false };
       state.open = true; emit(); if (state.writing || state.uncertain) return true;
@@ -3979,9 +3991,9 @@
     async function save() {
       currentGeneration();
       const item = state.metadata;
-      if (disposed || state.writing || state.uncertain || state.loading || state.stale || readDenied || !item?.editable || !item.contextMatches) return false;
+      if (disposed || state.writing || state.uncertain || externalBusy || getRecovery()?.getPendingRequest?.() || state.loading || state.stale || readDenied || !item?.editable || !item.contextMatches) return false;
       if (!OWNERS.includes(state.quotaOwner) || state.quotaOwner === item.quotaOwner) { message('Selecione a nova cota de 1º GBM ou DBM 1/1.', true); emit(); return false; }
-      const reason = state.reason.trim(); if (!reason || reason.length > 2000 || reason.includes('\0')) { message('Informe o motivo da classificação, com até 2.000 caracteres.', true); emit(); return false; }
+      const reason = 'Cota definida pelo Histórico.';
       const payload = { recordId: item.recordId, quotaOwner: state.quotaOwner, expectedQuotaOwner: item.quotaOwner, expectedQuotaRevision: item.quotaRevision, expectedQuotaSource: item.quotaSource, expectedOpportunityId: item.opportunityId, expectedBasisHash: item.basisHash, reason };
       bindRecovery(); const op = { payload, item: copy(item), requestId: null, previousPendingId: driver?.getPendingRequest?.()?.requestId || null, finished: false, confirmed: false }; operation = op;
       state.writing = true; message('Salvando a cota. Aguarde a confirmação…'); emit();
@@ -3993,7 +4005,8 @@
         capturePending(op);
         state.writing = false;
         state.stale = /CONFLICT|BASIS|STALE/.test(error?.code || '');
-        state.uncertain = !state.stale && !denied(error) && error?.admitted !== false && !/REQUEST_INVALID|RULE_REJECTED|SELECTION_REQUIRED/.test(error?.code || '');
+        state.uncertain = error?.admitted !== false && (!!op.requestId || !driver);
+        state.stale = !state.uncertain && state.stale;
         message(state.stale ? 'A cota ou os dados mudaram. Confira a cota atual antes de salvar; seus campos foram preservados.' : state.uncertain ? 'O envio ainda não foi confirmado. Consulte o resultado antes de tentar novamente. Seus campos foram preservados.' : 'A alteração não foi aceita. Seus campos foram preservados para conferência.', true);
         if (state.uncertain && op.requestId) { applyOutcome(driver?.getOutcome?.(op.requestId), op); if (op.finished) return op.confirmed; }
         if (!state.uncertain) { op.finished = true; operation = null; state.pendingRequestId = null; }
@@ -4001,7 +4014,7 @@
       }
     }
     function dispose() { disposed = true; if (typeof unsubscribe === 'function') unsubscribe(); cache.clear(); failed.clear(); }
-    return Object.freeze({ getState, getItem, view, sync, activate, retry, open, close, reloadSelection, setDraft, save, recover, dispose, isReadDenied: () => readDenied });
+    return Object.freeze({ getState, getItem, view, sync, activate, retry, open, close, reloadSelection, setDraft, save, recover, dispose, refreshRecords, invalidate, setExternalBusy, subscribe, isReadDenied: () => readDenied });
   }
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   function cellHtml(recordId) {
@@ -4020,7 +4033,7 @@
     const current = make('p', 'ras-history-quota-current', null, content), detail = make('p', 'ras-history-quota-detail', null, content); detail.setAttribute('role', 'status');
     const form = make('form', 'ras-history-quota-form', null, content), ownerLabel = make('label', null, 'Cota utilizada', form); ownerLabel.setAttribute('for', 'ras-history-quota-owner'); const select = make('select', 'ras-history-quota-owner', null, form); select.required = true;
     for (const [value, text] of [['', 'Selecione a cota'], ...OWNERS.map(v => [v, label(v)])]) { const option = make('option', null, text, select); option.value = value; }
-    const reasonLabel = make('label', null, 'Motivo da classificação', form); reasonLabel.setAttribute('for', 'ras-history-quota-reason'); const reason = make('textarea', 'ras-history-quota-reason', null, form); reason.maxLength = 2000; reason.required = true;
+    const reasonLabel = make('label', null, 'Motivo da classificação', form); reasonLabel.setAttribute('for', 'ras-history-quota-reason'); const reason = make('textarea', 'ras-history-quota-reason', null, form); reason.maxLength = 2000; reason.required = false; reason.hidden = true; reasonLabel.hidden = true;
     const preview = make('p', 'ras-history-quota-preview', null, form); preview.setAttribute('aria-live', 'polite');
     const footer = make('div', null, null, dialog); footer.className = 'decision-footer'; const close = make('button', null, 'Fechar', footer), reload = make('button', null, 'Conferir cota atual', footer), save = make('button', null, 'Salvar cota', footer); close.type = reload.type = 'button'; save.type = 'submit'; save.setAttribute('form', form.id); save.className = 'primary';
     let returnFocus = null, selectionId = null;
@@ -4057,14 +4070,252 @@
 });
 
 </script>
+<style data-ras-history-quota-batch-ui>
+#ras-view-history .ras-history-table { min-width:1440px; }
+#ras-view-history .ras-history-quota-select { text-align:center; padding-inline:6px; }
+#ras-view-history .ras-history-quota-select input { width:19px; height:19px; accent-color:#205b7a; cursor:pointer; }
+.ras-history-quota-batch-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:0 14px 12px; padding:12px; background:#f0f5f8; border:1px solid #d6e2e9; border-radius:9px; }
+#ras-history-quota-batch-count { flex:1 1 200px; color:#365b71; font-size:13px; line-height:1.5; }
+.ras-history-quota-batch-toolbar button,.ras-history-quota-batch-message button { min-height:38px; padding:8px 11px; border:1px solid #bfced8; border-radius:7px; background:#fff; color:#365b71; font:inherit; font-size:12px; cursor:pointer; }
+.ras-history-quota-batch-toolbar button.primary { background:#205b7a; color:#fff; border-color:#205b7a; }
+.ras-history-quota-batch-toolbar button:disabled { opacity:.55; cursor:default; }
+.ras-history-quota-batch-message { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0 14px 12px; padding:11px 13px; background:#eaf4ef; border:1px solid #c9dfd4; border-radius:8px; color:#32614e; font-size:13px; line-height:1.5; }
+.ras-history-quota-batch-message.failure { background:#fff5e5; border-color:#ead7af; color:#785b28; }
+.ras-history-quota-batch-message[hidden] { display:none!important; }
+#ras-history-quota-batch-dialog { width:min(760px,calc(100vw - 28px)); max-height:calc(100dvh - 32px); padding:0; border:0; border-radius:14px; background:#fff; color:#214253; box-shadow:0 22px 65px #173b4e55; overflow:auto; }
+#ras-history-quota-batch-dialog::backdrop { background:#17374699; }
+#ras-history-quota-batch-dialog:not([open]) { display:none; }
+#ras-history-quota-batch-dialog .decision-head { padding:18px 22px; background:#1d4962; color:#fff; }
+#ras-history-quota-batch-dialog .decision-head strong { color:#fff; font-size:18px; }
+#ras-history-quota-batch-dialog .decision-body { padding:20px 22px; }
+#ras-history-quota-batch-dialog .decision-body > p:first-child { margin:0 0 14px; font-size:13px; line-height:1.6; color:#58717e; }
+#ras-history-quota-batch-form { display:grid; gap:8px; }
+#ras-history-quota-batch-form label { font-size:12px; font-weight:650; color:#36586d; }
+#ras-history-quota-batch-form select { box-sizing:border-box; width:100%; min-height:42px; padding:10px 12px; border:1px solid #bfd0db; border-radius:8px; background:#fff; color:#254759; font:inherit; font-size:14px; }
+#ras-history-quota-batch-summary { font-size:13px; color:#365b71; line-height:1.5; }
+#ras-history-quota-batch-list { max-height:280px; margin:12px 0; padding:0; list-style:none; overflow:auto; border:1px solid #dbe5ec; border-radius:8px; }
+#ras-history-quota-batch-list li { padding:11px 12px; border-bottom:1px solid #e3ebf0; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+#ras-history-quota-batch-list li:last-child { border:0; }
+#ras-history-quota-batch-detail { font-size:13px; line-height:1.6; color:#765c2c; }
+#ras-history-quota-batch-detail:empty { display:none; }
+#ras-history-quota-batch-dialog .decision-footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding:14px 22px; border-top:1px solid #e0e9ee; background:#f8fafc; }
+#ras-history-quota-batch-dialog button { min-height:40px; padding:9px 13px; border:1px solid #bfced8; border-radius:8px; background:#fff; color:#365b71; font:inherit; font-size:13px; cursor:pointer; }
+#ras-history-quota-batch-dialog button.primary { background:#205b7a; color:#fff; border-color:#205b7a; }
+#ras-history-quota-batch-dialog button:disabled { opacity:.55; cursor:default; }
+#ras-history-quota-batch-dialog :focus-visible,.ras-history-quota-batch-toolbar :focus-visible,.ras-history-quota-select input:focus-visible { outline:3px solid #1683c4; outline-offset:3px; }
+@media(max-width:560px) { #ras-history-quota-batch-dialog .decision-head,#ras-history-quota-batch-dialog .decision-body { padding:16px; } #ras-history-quota-batch-dialog .decision-footer { padding:12px 16px; } #ras-history-quota-batch-dialog .decision-footer button,.ras-history-quota-batch-toolbar button { flex:1 1 120px; min-height:44px; } }
+
+</style>
+<script data-ras-history-quota-batch-ui>
+(function(root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ras-history-quota-ui.js'));
+  else root.BNXRasHistoryQuotaBatchUi = factory(root.BNXRasHistoryQuotaUi);
+})(typeof globalThis === 'object' ? globalThis : this, function(Single) {
+  'use strict';
+  const WRITE = 'setRasRecordsQuotaAdmin', MAX = 100;
+  const validId = v => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= 200 && !/[\u0000-\u001f\u007f]/.test(v);
+  const denied = e => e?.status === 403 || /(?:PERMISSION_DENIED|ACCESS_DENIED|FORBIDDEN)$/.test(e?.code || '');
+  function fail(text = 'Não foi possível conferir o resultado da classificação em lote.') { return Object.assign(Error(text), { code: 'RAS_HISTORY_QUOTA_BATCH_UI_INVALID' }); }
+  function clone(value) {
+    let nodes = 20000; const parents = new Set();
+    function walk(v, depth) {
+      if (--nodes < 0 || depth > 16) throw fail();
+      if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number' && Number.isFinite(v)) return v;
+      if (!v || typeof v !== 'object' || ![Object.prototype, Array.prototype, null].includes(Object.getPrototypeOf(v)) || parents.has(v)) throw fail();
+      if (Array.isArray(v) && Reflect.ownKeys(v).length !== v.length + 1) throw fail();
+      parents.add(v); const out = Array.isArray(v) ? [] : {};
+      for (const key of Reflect.ownKeys(v)) {
+        if (Array.isArray(v) && key === 'length') continue;
+        const d = Object.getOwnPropertyDescriptor(v, key);
+        if (typeof key !== 'string' || !d.enumerable || !Object.hasOwn(d, 'value') || ['__proto__', 'constructor', 'prototype'].includes(key)) throw fail();
+        out[key] = walk(d.value, depth + 1);
+      }
+      parents.delete(v); return out;
+    }
+    return walk(value, 0);
+  }
+  const target = r => r.expectedQuotaSource === 'opportunity' ? 'op:' + r.expectedOpportunityId : 'record:' + r.recordId;
+  function validateAssignment(raw, payload) {
+    const value = clone(raw), keys = ['ok', 'message', 'assignments', 'recordCount', 'targetCount'];
+    if (!value || Array.isArray(value) || Object.keys(value).length !== keys.length || keys.some(k => !Object.hasOwn(value, k)) || value.ok !== true || value.message !== 'Cotas dos registros atualizadas.' || !Array.isArray(value.assignments) || value.recordCount !== payload.records.length || value.assignments.length !== payload.records.length || value.targetCount !== new Set(payload.records.map(target)).size) throw fail();
+    const groups = new Map();
+    for (let i = 0; i < payload.records.length; i++) {
+      const p = { ...payload.records[i], quotaOwner: payload.quotaOwner }, assignment = Single.validateAssignment({ ok: true, message: value.message, assignment: value.assignments[i] }, p), key = target(p), other = groups.get(key);
+      if (other && (other.revision !== assignment.revision || other.updatedAt !== assignment.updatedAt || other.previousQuotaOwner !== assignment.previousQuotaOwner)) throw fail();
+      groups.set(key, assignment);
+    }
+    return value;
+  }
+  function createController({ single, invoke, getRecords, getGeneration = () => 0, isActive = () => false, parseDate, getRecovery = () => null, onSaved = () => {}, onChange = () => {} }) {
+    if (!single || !['getItem', 'getState', 'refreshRecords', 'invalidate', 'setExternalBusy'].every(k => typeof single[k] === 'function') || ![invoke, getRecords, getGeneration, isActive, parseDate, getRecovery, onSaved, onChange].every(v => typeof v === 'function')) throw fail();
+    const selected = new Set(); let visibleIds = [], disposed = false, operation = null, driver = null, unsubscribe = null;
+    let state = { open: false, quotaOwner: '', rows: [], loading: false, writing: false, uncertain: false, recovering: false, stale: false, pendingRequestId: null, message: '', error: false };
+    let reviewGeneration = null;
+    const emit = () => { if (!disposed) onChange(); }, tell = (message, error = false) => { state.message = message; state.error = error; }, locked = () => state.writing || state.uncertain;
+    const find = id => (getRecords() || []).find(r => r?.id === id) || null;
+    const eligible = id => { const item = single.getItem(id); return !!item?.editable && item.quotaSource !== 'unresolved' && !!item.contextMatches && Single.sameContext(find(id), item.context, parseDate); };
+    function getState() { return clone({ ...state, selectedIds: [...selected], visibleCount: visibleIds.filter(id => selected.has(id)).length, eligibleVisibleCount: visibleIds.filter(eligible).length }); }
+    function sync(records) { visibleIds = [...new Set((records || []).map(r => r?.id).filter(validId))]; emit(); }
+    function toggle(id, checked) {
+      if (disposed || locked() || !validId(id)) return false;
+      if (!checked) selected.delete(id);
+      else if (eligible(id)) {
+        if (selected.size >= MAX && !selected.has(id)) { tell('Selecione até 100 lançamentos por envio.', true); emit(); return false; }
+        selected.add(id);
+      } else return false;
+      state.stale = true; emit(); return true;
+    }
+    function selectVisible() {
+      if (disposed || locked()) return false;
+      const eligibleIds = visibleIds.filter(eligible); let added = 0;
+      for (const id of eligibleIds) if (!selected.has(id) && selected.size < MAX) { selected.add(id); added++; }
+      state.stale = true;
+      tell(eligibleIds.some(id => !selected.has(id)) ? 'Seleção limitada a 100 lançamentos. Ajuste os filtros para escolher outro grupo.' : added ? '' : 'Não há outros lançamentos disponíveis para selecionar neste filtro.', eligibleIds.some(id => !selected.has(id)));
+      emit(); return true;
+    }
+    function clear() { if (disposed || locked()) return false; selected.clear(); state.rows = []; state.stale = true; emit(); return true; }
+    function bind() {
+      const next = getRecovery(); if (next === driver) return;
+      if (typeof unsubscribe === 'function') unsubscribe(); driver = next; unsubscribe = null;
+      if (typeof driver?.subscribe === 'function') unsubscribe = driver.subscribe(event => {
+        const op = operation;
+        if (disposed || !op || op.finished || event?.method !== WRITE || typeof event.requestId !== 'string') return;
+        if (event.status === 'pending' && !op.requestId && event.requestId !== op.previousPendingId) { op.requestId = event.requestId; state.pendingRequestId = event.requestId; }
+        if (op.requestId !== event.requestId) return;
+        if (event.status === 'pending') {
+          if (['uncertain', 'refresh_uncertain', 'reconciling'].includes(event.phase)) { state.uncertain = true; tell('O envio aguarda conferência. Consulte o resultado; nenhum envio será repetido.', true); }
+          emit();
+        } else if (state.uncertain) settle(driver.getOutcome?.(op.requestId), op);
+      });
+    }
+    function capture(op) { const p = driver?.getPendingRequest?.(); if (!op.requestId && p?.method === WRITE && typeof p.requestId === 'string' && p.requestId !== op.previousPendingId) { op.requestId = p.requestId; state.pendingRequestId = p.requestId; } }
+    function acknowledge(raw, op) {
+      if (op.finished) return op.confirmed;
+      const result = validateAssignment(raw, op.payload);
+      if (disposed || operation !== op) return false;
+      op.finished = op.confirmed = true; operation = null;
+      op.selectedIds.forEach(id => selected.delete(id));
+      state.writing = state.uncertain = state.recovering = state.open = false; state.pendingRequestId = null; state.quotaOwner = ''; state.rows = []; state.stale = false;
+      single.setExternalBusy(false); single.invalidate();
+      tell('Cota atualizada em ' + result.recordCount + (result.recordCount === 1 ? ' lançamento.' : ' lançamentos.') + ' Os serviços, ciclos e saldos de horas foram mantidos.'); emit();
+      try { const work = onSaved(result); if (work && typeof work.catch === 'function') work.catch(() => {}); } catch (_) { /* A read refresh cannot undo the confirmed batch. */ }
+      return true;
+    }
+    function settle(outcome, op) {
+      if (disposed || !op || op.finished || operation !== op || !op.requestId || outcome?.requestId !== op.requestId || outcome?.method !== WRITE) return false;
+      if (outcome.status === 'confirmed') {
+        try { return acknowledge(outcome.result, op); } catch (_) { state.writing = false; state.uncertain = true; tell('O resultado ainda não pôde ser conferido. Consulte novamente antes de tentar outro envio.', true); emit(); return false; }
+      }
+      if (['rejected', 'not_admitted'].includes(outcome.status)) {
+        op.finished = true; operation = null; state.writing = state.uncertain = state.recovering = false; state.pendingRequestId = null; state.stale = true; single.setExternalBusy(false);
+        tell('O servidor confirmou que o lote não foi aceito. A seleção foi mantida. Confira as cotas atuais antes de salvar novamente.', true); emit(); return true;
+      }
+      return false;
+    }
+    async function refresh() {
+      if (disposed || locked() || state.loading || !isActive() || !selected.size) return false;
+      const ids = [...selected], ownGeneration = getGeneration(); state.loading = true; state.stale = true; emit();
+      try {
+        const result = await single.refreshRecords(ids);
+        if (disposed || !result || ownGeneration !== getGeneration() || ids.join('\0') !== [...selected].join('\0')) return false;
+        const rows = ids.map(id => single.getItem(id));
+        if (rows.some((item, i) => !item || !eligible(ids[i]))) throw fail('Há lançamentos sem permissão, vínculo comprovado ou dados atuais. Reveja a seleção antes de enviar.');
+        state.rows = rows; state.stale = false; reviewGeneration = ownGeneration; tell(''); return true;
+      } catch (error) { if (!disposed && ownGeneration === getGeneration()) tell(denied(error) ? 'A classificação de cotas não está disponível para esta conta. A seleção foi mantida.' : error?.code === 'RAS_HISTORY_QUOTA_BATCH_UI_INVALID' ? error.message : 'Não foi possível conferir as cotas atuais. A seleção foi mantida; tente a consulta novamente.', true); return false; }
+      finally { state.loading = false; emit(); }
+    }
+    async function open() {
+      if (disposed || !isActive() || !selected.size || selected.size > MAX || single.getState().writing || single.getState().uncertain || getRecovery()?.getPendingRequest?.()?.method === Single.WRITE) return false;
+      state.open = true; bind(); emit(); if (locked()) return true;
+      return refresh();
+    }
+    function close() { if (disposed) return false; state.open = false; emit(); return true; }
+    function setOwner(value) { if (disposed || locked()) return false; state.quotaOwner = String(value); emit(); return true; }
+    function changes() { return state.rows.filter(item => item.quotaOwner !== state.quotaOwner); }
+    async function save() {
+      if (disposed || locked() || state.loading || state.stale || reviewGeneration !== getGeneration() || !Single.OWNERS.includes(state.quotaOwner) || !state.rows.length || state.rows.length !== selected.size || single.getState().writing || single.getState().uncertain || getRecovery()?.getPendingRequest?.()) return false;
+      if (state.rows.some(item => !eligible(item.recordId))) { state.stale = true; tell('Os dados mudaram. Confira as cotas atuais antes de salvar.', true); emit(); return false; }
+      const rows = changes(); if (!rows.length) { tell('Todos os selecionados já utilizam esta cota. Escolha outra cota ou ajuste a seleção.', true); emit(); return false; }
+      const payload = { quotaOwner: state.quotaOwner, records: rows.map(item => ({ recordId: item.recordId, expectedQuotaOwner: item.quotaOwner, expectedQuotaRevision: item.quotaRevision, expectedQuotaSource: item.quotaSource, expectedOpportunityId: item.opportunityId, expectedBasisHash: item.basisHash })) };
+      bind(); const op = { payload, selectedIds: [...selected], requestId: null, previousPendingId: driver?.getPendingRequest?.()?.requestId || null, finished: false, confirmed: false }; operation = op;
+      state.writing = true; single.setExternalBusy(true); tell('Salvando as cotas do lote. Aguarde a confirmação…'); emit();
+      try { const work = invoke(WRITE, [payload]); capture(op); const raw = await work; return op.finished ? op.confirmed : acknowledge(raw, op); }
+      catch (error) {
+        if (op.finished) return op.confirmed; capture(op); state.writing = false;
+        state.uncertain = error?.admitted !== false;
+        if (state.uncertain) {
+          tell('O envio ainda não foi confirmado. A seleção foi mantida. Consulte o resultado antes de enviar novamente.', true);
+          if (op.requestId) { settle(driver?.getOutcome?.(op.requestId), op); if (op.finished) return op.confirmed; }
+        } else {
+          op.finished = true; operation = null; state.pendingRequestId = null; state.stale = true; single.setExternalBusy(false);
+          tell('O lote não foi aceito. A seleção foi mantida. Confira as cotas atuais antes de salvar novamente.', true);
+        }
+        emit(); return false;
+      }
+    }
+    async function recover() {
+      const op = operation; if (disposed || !op || op.finished || !state.uncertain || state.recovering) return false;
+      bind(); capture(op); if (!op.requestId || typeof driver?.reconcilePending !== 'function') { tell('A consulta do envio ainda não está disponível. Nenhum envio foi repetido.', true); emit(); return false; }
+      state.recovering = true; emit();
+      try { await driver.reconcilePending(op.requestId); return op.finished || settle(driver.getOutcome?.(op.requestId), op); }
+      catch (_) { return op.finished || settle(driver.getOutcome?.(op.requestId), op); }
+      finally { if (!disposed && !op.finished) { state.recovering = false; tell('O resultado ainda não foi confirmado. Consulte novamente mais tarde; nenhum envio foi repetido.', true); emit(); } }
+    }
+    function dispose() { disposed = true; if (typeof unsubscribe === 'function') unsubscribe(); }
+    return Object.freeze({ getState, sync, eligible, toggle, selectVisible, clear, open, close, refresh, setOwner, save, recover, dispose });
+  }
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function cellHtml(id) { return '<td class="ras-history-quota-select"><input type="checkbox" data-ras-history-quota-select="' + escape(id) + '" aria-label="Selecionar lançamento para definir cota" disabled></td>'; }
+  function mount({ document, single, runner, invoke, getRecords, getGeneration, isActive, parseDate, getRecovery, onSaved, formatDate = value => String(value || '') }) {
+    const host = document.getElementById('ras-view-history'), body = document.getElementById('ras-history-rows'); if (!host || !body || !single) return null;
+    if (host.__bnxHistoryQuotaBatch) return host.__bnxHistoryQuotaBatch;
+    if (!invoke && runner) invoke = (method, args) => new Promise((resolve, reject) => runner.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
+    const make = (tag, id, text, parent) => { const n = document.createElement(tag); if (id) n.id = id; if (text) n.textContent = text; if (parent) parent.appendChild(n); return n; };
+    const toolbar = make('div', 'ras-history-quota-batch-toolbar'); toolbar.className = 'ras-history-quota-batch-toolbar'; toolbar.setAttribute('aria-label', 'Classificação de cotas em lote'); host.insertBefore(toolbar, body.closest('.table-wrap'));
+    const count = make('span', 'ras-history-quota-batch-count', 'Nenhum lançamento selecionado', toolbar); count.setAttribute('role', 'status');
+    const all = make('button', null, 'Selecionar visíveis (até 100)', toolbar), clear = make('button', null, 'Limpar seleção', toolbar), open = make('button', 'ras-history-quota-batch-open', 'Definir cota dos selecionados', toolbar); all.type = clear.type = open.type = 'button'; open.className = 'primary';
+    const message = make('div', 'ras-history-quota-batch-message'); message.className = 'ras-history-quota-batch-message'; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), recovery = make('button', 'ras-history-quota-batch-recover', 'Consultar resultado do envio', message); recovery.type = 'button'; host.insertBefore(message, toolbar);
+    const dialog = make('dialog', 'ras-history-quota-batch-dialog', null, host); dialog.setAttribute('aria-labelledby', 'ras-history-quota-batch-title');
+    const head = make('div', null, null, dialog); head.className = 'decision-head'; make('strong', 'ras-history-quota-batch-title', 'Definir cota dos lançamentos', head);
+    const content = make('div', null, null, dialog); content.className = 'decision-body'; make('p', null, 'Escolha a cota e confira os lançamentos. Os serviços, ciclos e saldos de horas serão mantidos.', content);
+    const form = make('form', 'ras-history-quota-batch-form', null, content), label = make('label', null, 'Cota utilizada', form); label.setAttribute('for', 'ras-history-quota-batch-owner'); const select = make('select', 'ras-history-quota-batch-owner', null, form); select.required = true;
+    for (const [value, text] of [['', 'Selecione a cota'], ...Single.OWNERS.map(v => [v, Single.label(v)])]) { const option = make('option', null, text, select); option.value = value; }
+    const summary = make('p', 'ras-history-quota-batch-summary', null, content); summary.setAttribute('aria-live', 'polite'); const list = make('ul', 'ras-history-quota-batch-list', null, content), detail = make('p', 'ras-history-quota-batch-detail', null, content); detail.setAttribute('role', 'status');
+    const footer = make('div', null, null, dialog); footer.className = 'decision-footer'; const close = make('button', null, 'Fechar', footer), refresh = make('button', null, 'Conferir cotas atuais', footer), save = make('button', null, 'Salvar cotas', footer); close.type = refresh.type = 'button'; save.type = 'submit'; save.setAttribute('form', form.id); save.className = 'primary'; let returnFocus = null;
+    function render() {
+      const state = controller.getState(), busy = state.writing || state.uncertain, singleBusy = single.getState().writing || single.getState().uncertain;
+      const selected = new Set(state.selectedIds);
+      for (const checkbox of body.querySelectorAll('[data-ras-history-quota-select]')) { const id = checkbox.getAttribute('data-ras-history-quota-select'), r = (getRecords() || []).find(r => r.id === id); checkbox.checked = selected.has(id); checkbox.disabled = busy || singleBusy || !controller.eligible(id); checkbox.setAttribute('aria-label', 'Selecionar lançamento de ' + (r?.name || 'RG ' + (r?.rg || '')) + ' em ' + formatDate(r?.dateIso || r?.date || '')); }
+      count.textContent = state.selectedIds.length ? state.selectedIds.length + (state.selectedIds.length === 1 ? ' lançamento selecionado' : ' lançamentos selecionados') + (state.selectedIds.length > state.visibleCount ? ' · ' + (state.selectedIds.length - state.visibleCount) + ' fora do filtro' : '') : 'Nenhum lançamento selecionado';
+      all.disabled = busy || singleBusy || !state.eligibleVisibleCount; clear.disabled = busy || !state.selectedIds.length; open.disabled = singleBusy || !state.selectedIds.length || state.loading; open.textContent = busy ? 'Abrir lote em conferência' : 'Definir cota dos selecionados';
+      messageText.textContent = state.message; message.hidden = !state.message && message.children.length < 3; message.className = 'ras-history-quota-batch-message' + (state.error ? ' failure' : ''); recovery.hidden = !state.uncertain; recovery.disabled = state.recovering;
+      if (state.open && !dialog.open) { returnFocus = document.activeElement; dialog.showModal(); }
+      if (!state.open && dialog.open) { dialog.close(); (returnFocus && !returnFocus.disabled ? returnFocus : toolbar)?.focus?.(); }
+      if (!state.open) return;
+      select.value = state.quotaOwner; select.disabled = busy || state.loading;
+      const changed = Single.OWNERS.includes(state.quotaOwner) ? state.rows.filter(r => r.quotaOwner !== state.quotaOwner).length : state.rows.length;
+      summary.textContent = state.loading ? 'Conferindo as cotas atuais…' : state.rows.length + ' selecionados' + (Single.OWNERS.includes(state.quotaOwner) ? ' · ' + changed + ' para alterar · ' + (state.rows.length - changed) + ' já nesta cota' : '. Selecione a cota acima.');
+      list.textContent = ''; for (const item of state.rows) { const r = (getRecords() || []).find(r => r.id === item.recordId); make('li', null, [formatDate(r?.dateIso || r?.date || item.context?.dateIso || ''), [r?.rank, r?.name].filter(Boolean).join(' ') || 'RG ' + (r?.rg || item.context?.rg || ''), (r?.hours ?? item.context?.hours) + 'h', [r?.serviceUnit, r?.serviceLocation, r?.serviceRole].filter(Boolean).join(' · '), 'Cota atual: ' + Single.label(item.quotaOwner)].filter(Boolean).join(' · '), list); }
+      detail.textContent = state.message; refresh.disabled = busy || state.loading; save.disabled = busy || singleBusy || state.loading || state.stale || !Single.OWNERS.includes(state.quotaOwner) || !changed; save.textContent = state.writing ? 'Aguardando confirmação…' : 'Salvar cotas';
+    }
+    const controller = createController({ single, invoke, getRecords, getGeneration, isActive, parseDate, getRecovery, onSaved, onChange: render });
+    body.addEventListener('change', event => { const checkbox = event.target.closest('[data-ras-history-quota-select]'); if (checkbox && body.contains(checkbox)) controller.toggle(checkbox.getAttribute('data-ras-history-quota-select'), checkbox.checked); });
+    all.addEventListener('click', controller.selectVisible); clear.addEventListener('click', controller.clear); open.addEventListener('click', () => { void controller.open(); }); close.addEventListener('click', controller.close); refresh.addEventListener('click', () => { void controller.refresh(); }); recovery.addEventListener('click', () => { void controller.recover(); }); select.addEventListener('change', () => controller.setOwner(select.value)); form.addEventListener('submit', event => { event.preventDefault(); void controller.save(); }); dialog.addEventListener('cancel', event => { event.preventDefault(); controller.close(); });
+    if (typeof single.subscribe === 'function') single.subscribe(render); host.__bnxHistoryQuotaBatch = controller; render(); return controller;
+  }
+  return Object.freeze({ WRITE, MAX, createController, validateAssignment, cellHtml, mount });
+});
+
+</script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.99.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.99.0">v2.99.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.0">v2.100.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6550,7 +6801,7 @@
             </div>
             <p id="ras-history-period-error" role="alert" hidden>A data inicial deve ser anterior ou igual à data final.</p>
             <p class="ras-history-help">A cota é independente da unidade do serviço. Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:7%"><col style="width:18%"><col style="width:8%"><col style="width:10%"><col style="width:7%"><col style="width:9%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:10%"></colgroup><thead><tr><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade do serviço</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Cota</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:3%"><col style="width:7%"><col style="width:17%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:8%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:10%"></colgroup><thead><tr><th scope="col"><span class="visually-hidden">Selecionar cota</span></th><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade do serviço</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Cota</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
             <div id="ras-history-empty" class="empty" hidden>Nenhum lançamento encontrado.</div>
           </section>
 
@@ -8905,7 +9156,7 @@
         }
         if (directRecord && !actions.length) actions.push('<span class="former-record-note">Somente consulta</span>');
         const action = actions.length ? '<div class="ras-row-actions">' + actions.join('') + '</div>' : '—';
-        return '<tr><td><strong>' + escapeHtml(formatRasOpportunityDate_(item.date) || '—') + '</strong></td><td>' + rasPersonHtml(Object.assign({}, item, { rank: callPlanRank(item.rank) })) + '</td>' + serviceCells + '<td>' +
+        return '<tr>' + window.BNXRasHistoryQuotaBatchUi.cellHtml(item.id) + '<td><strong>' + escapeHtml(formatRasOpportunityDate_(item.date) || '—') + '</strong></td><td>' + rasPersonHtml(Object.assign({}, item, { rank: callPlanRank(item.rank) })) + '</td>' + serviceCells + '<td>' +
           escapeHtml(cycleChance) + '</td><td>' + rasHours(item.hours) + '</td><td>' + rasStatusHtml(item.situationKey, item.situation) +
           '</td><td>' + originButton + '</td>' + window.BNXRasHistoryQuotaUi.cellHtml(item.id) + '<td>' + action + '</td></tr>';
       }).join('');
@@ -8920,6 +9171,7 @@
         button.addEventListener('click', function() { openRasHistoryObservation_(rows[Number(button.dataset.rasObservation)]); });
       });
       if (window.BNXRasHistoryQuotaPanel) window.BNXRasHistoryQuotaPanel.sync(rows);
+      if (window.BNXRasHistoryQuotaBatchPanel) window.BNXRasHistoryQuotaBatchPanel.sync(rows);
     }
 
     function renderRasBalances() {
@@ -22037,6 +22289,7 @@
       if (event.target === elements.scaleGuardProposalDialog) closeScaleGuardProposal();
     });
     window.BNXRasHistoryQuotaPanel = window.BNXRasHistoryQuotaUi.mount({ document: document, runner: BNX_rpc.run, getRecords: function() { return (state.rasData && state.rasData.records) || []; }, getGeneration: function() { return state.rasRequestId; }, isActive: function() { var workspace = document.getElementById('central-workspace'); return state.page === 'ras' && state.rasTab === 'history' && state.rasLoaded && !elements.rasContent.hidden && !elements.rasViewHistory.hidden && workspace && !workspace.hidden && !workspace.hasAttribute('inert'); }, getRecovery: function() { return window.BNXRasHistoryQuotaRecovery || null; }, onSaved: function() { if (window.BNXRasMonthlyBudgetPanel) return window.BNXRasMonthlyBudgetPanel.refresh(true); }, parseDate: rasOpportunityDateParts_, formatDate: formatRasOpportunityDate_ });
+    window.BNXRasHistoryQuotaBatchPanel = window.BNXRasHistoryQuotaBatchUi.mount({ document: document, single: window.BNXRasHistoryQuotaPanel, runner: BNX_rpc.run, getRecords: function() { return (state.rasData && state.rasData.records) || []; }, getGeneration: function() { return state.rasRequestId; }, isActive: function() { var workspace = document.getElementById('central-workspace'); return state.page === 'ras' && state.rasTab === 'history' && state.rasLoaded && !elements.rasContent.hidden && !elements.rasViewHistory.hidden && workspace && !workspace.hidden && !workspace.hasAttribute('inert'); }, getRecovery: function() { return window.BNXRasHistoryQuotaRecovery || null; }, onSaved: function() { if (window.BNXRasMonthlyBudgetPanel) return window.BNXRasMonthlyBudgetPanel.refresh(true); }, parseDate: rasOpportunityDateParts_, formatDate: formatRasOpportunityDate_ });
     window.BNXRasMonthlyBudgetPanel = window.BNXRasUnitQuotaUi.mount({ document: document, container: document.getElementById('ras-unit-quota-panel'), runner: BNX_rpc.run });
     initializeRasCancellation_();
     initializeRasAdminApplicants_();
