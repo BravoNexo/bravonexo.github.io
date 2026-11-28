@@ -3700,14 +3700,24 @@
 <style data-scale-extra-calendar>
 .sw-extra-service-badge{display:inline-flex;align-items:center;align-self:flex-start;gap:4px;max-width:100%;padding:3px 6px;border:1px solid #e6c171;border-radius:5px;background:#fff3d5;color:#775017;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;box-sizing:border-box}.sw-legend .sw-extra-service-legend{background:#fff3d5;color:#775017;border:1px solid #e6c171}.sw-extra-service-help{font-size:11px;color:#687c88;margin-top:4px}.sw-extra-service-help[data-error="true"]{color:#8c5321}
 </style>
+<style data-ras-history-period>
+#ras-view-history .ras-history-toolbar { grid-template-columns:minmax(200px,1.7fr) minmax(140px,1fr) minmax(135px,.7fr) minmax(135px,.7fr) auto; align-items:end; }
+#ras-view-history .ras-history-toolbar > .field { min-width:0; }
+#ras-view-history .ras-history-period-actions { display:flex; align-items:end; padding-bottom:1px; }
+#ras-view-history .ras-history-period-actions button { white-space:nowrap; min-height:36px; }
+#ras-history-period-error { margin:0 14px 12px; padding:10px 12px; border:1px solid #f0cda0; border-radius:7px; background:#fff8e8; color:#825514; font-size:13px; }
+#ras-history-period-error[hidden] { display:none; }
+@media(max-width:1150px) { #ras-view-history .ras-history-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } #ras-view-history .ras-history-toolbar > .field:first-child,#ras-view-history .ras-history-toolbar > .field:nth-child(2) { grid-column:1/-1; } }
+@media(max-width:520px) { #ras-view-history .ras-history-period-actions { grid-column:1/-1; } #ras-view-history .ras-history-period-actions button { width:100%; } }
+</style>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.98.2</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.98.3</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.98.2">v2.98.2</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.98.3">v2.98.3</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6184,10 +6194,14 @@
 
           <section id="ras-view-history" class="panel" role="region" aria-labelledby="ras-tab-history" hidden>
             <div class="panel-head"><strong>Histórico de lançamentos</strong><span id="ras-history-count">—</span></div>
-            <div class="ras-toolbar">
+            <div class="ras-toolbar ras-history-toolbar">
               <div class="field"><label for="ras-history-search">Localizar registro</label><input id="ras-history-search" type="search" placeholder="Militar, RG, unidade, viatura/local, função, origem ou observação" autocomplete="off"></div>
               <div class="field"><label for="ras-history-status">Resultado</label><select id="ras-history-status"><option value="all">Todos</option><option value="scheduled">Agendado</option><option value="completed">Realizado</option><option value="refused">Recusou</option><option value="prevented">Impedido</option><option value="no-response">Não respondeu</option><option value="other">Outros</option></select></div>
+              <div class="field"><label for="ras-history-from">Data inicial</label><input id="ras-history-from" type="date" autocomplete="off" aria-describedby="ras-history-period-error"></div>
+              <div class="field"><label for="ras-history-to">Data final</label><input id="ras-history-to" type="date" autocomplete="off" aria-describedby="ras-history-period-error"></div>
+              <div class="ras-history-period-actions"><button id="ras-history-clear-period" class="secondary" type="button">Limpar período</button></div>
             </div>
+            <p id="ras-history-period-error" role="alert" hidden>A data inicial deve ser anterior ou igual à data final.</p>
             <p class="ras-history-help">Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:8%"><col style="width:20%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:5%"><col style="width:10%"><col style="width:9%"><col style="width:11%"></colgroup><thead><tr><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
             <div id="ras-history-empty" class="empty" hidden>Nenhum lançamento encontrado.</div>
@@ -7299,6 +7313,10 @@
       rasOpportunitiesEmpty: document.getElementById('ras-opportunities-empty'),
       rasHistorySearch: document.getElementById('ras-history-search'),
       rasHistoryStatus: document.getElementById('ras-history-status'),
+      rasHistoryFrom: document.getElementById('ras-history-from'),
+      rasHistoryTo: document.getElementById('ras-history-to'),
+      rasHistoryClearPeriod: document.getElementById('ras-history-clear-period'),
+      rasHistoryPeriodError: document.getElementById('ras-history-period-error'),
       rasHistoryCount: document.getElementById('ras-history-count'),
       rasHistoryRows: document.getElementById('ras-history-rows'),
       rasHistoryEmpty: document.getElementById('ras-history-empty'),
@@ -8498,12 +8516,24 @@
       if (!dialog.open) dialog.showModal();
     }
 
+    function rasHistoryWithinPeriod_(item, start, end, parseDate) {
+  if (start && end && start > end) return false;
+  if (!start && !end) return true;
+  const day = parseDate(item && item.dateIso) || parseDate(item && item.date);
+  return Boolean(day && (!start || day.iso >= start) && (!end || day.iso <= end));
+}
+
     function renderRasHistory() {
       const query = normalize(elements.rasHistorySearch.value).trim();
       const status = elements.rasHistoryStatus.value;
+      const periodFrom = elements.rasHistoryFrom.value, periodTo = elements.rasHistoryTo.value;
+      const invalidPeriod = Boolean(periodFrom && periodTo && periodFrom > periodTo);
+      elements.rasHistoryPeriodError.hidden = !invalidPeriod;
+      elements.rasHistoryFrom.setAttribute('aria-invalid', String(invalidPeriod));
+      elements.rasHistoryTo.setAttribute('aria-invalid', String(invalidPeriod));
       const rows = ((state.rasData && state.rasData.records) || []).filter(function(item) {
         const searchable = normalize([item.rank, callPlanRank(item.rank), item.name, item.rg, item.serviceUnit, item.serviceLocation, item.serviceRole, rasHistoryOrigin_(item).label, item.observations, item.cycleId, item.chance].join(' '));
-        return (!query || searchable.indexOf(query) !== -1) && (status === 'all' || item.situationKey === status);
+        return (!query || searchable.indexOf(query) !== -1) && (status === 'all' || item.situationKey === status) && rasHistoryWithinPeriod_(item, periodFrom, periodTo, rasOpportunityDateParts_);
       });
       elements.rasHistoryCount.textContent = rows.length + (rows.length === 1 ? ' lançamento' : ' lançamentos');
       elements.rasHistoryRows.innerHTML = rows.map(function(item, index) {
@@ -10125,6 +10155,9 @@
         if (state.page === 'ras') {
           elements.rasHistorySearch.value = result.record.rg;
           elements.rasHistoryStatus.value = 'all';
+          elements.rasHistoryFrom.value = '';
+          elements.rasHistoryTo.value = '';
+          renderRasHistory();
           setRasTab('history');
         }
         refreshScaleRasAfterMutation_(request.date);
@@ -21712,6 +21745,11 @@
     elements.rasOpportunitiesStatus.addEventListener('change', renderRasOpportunities);
     elements.rasHistorySearch.addEventListener('input', renderRasHistory);
     elements.rasHistoryStatus.addEventListener('change', renderRasHistory);
+    elements.rasHistoryFrom.addEventListener('change', renderRasHistory);
+    elements.rasHistoryTo.addEventListener('change', renderRasHistory);
+    elements.rasHistoryClearPeriod.addEventListener('click', function() {
+      elements.rasHistoryFrom.value = ''; elements.rasHistoryTo.value = ''; renderRasHistory();
+    });
     elements.rasBalancesSearch.addEventListener('input', renderRasBalances);
     elements.rasEligibilitySearch.addEventListener('input', renderRasEligibility);
     elements.rasEligibilityStatus.addEventListener('change', renderRasEligibility);
