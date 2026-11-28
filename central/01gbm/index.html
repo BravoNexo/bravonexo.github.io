@@ -4026,7 +4026,7 @@
     if (host.__bnxHistoryQuota) return host.__bnxHistoryQuota;
     if (!invoke && runner) invoke = (method, args) => new Promise((resolve, reject) => runner.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
     const make = (tag, id, text, parent) => { const node = document.createElement(tag); if (id) node.id = id; if (text) node.textContent = text; if (parent) parent.appendChild(node); return node; };
-    const message = make('div', 'ras-history-quota-message'); message.className = 'ras-history-quota-message'; message.hidden = true; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), retry = make('button', null, 'Consultar cotas', message), recovery = make('button', 'ras-history-quota-recover', 'Consultar resultado do envio', message); retry.type = recovery.type = 'button'; host.insertBefore(message, body.closest('.table-wrap'));
+    const message = make('div', 'ras-history-quota-message'); message.className = 'ras-history-quota-message'; message.hidden = true; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), retry = make('button', null, 'Consultar cotas', message), recovery = make('button', 'ras-history-quota-recover', 'Consultar resultado do envio', message); retry.type = recovery.type = 'button'; document.getElementById('ras-history-sticky-controls').appendChild(message);
     const dialog = make('dialog', 'ras-history-quota-dialog', null, host); dialog.className = 'ras-history-quota-dialog'; dialog.setAttribute('aria-labelledby', 'ras-history-quota-title');
     const head = make('div', null, null, dialog); head.className = 'decision-head'; make('strong', 'ras-history-quota-title', 'Definir cota do lançamento', head); const identity = make('span', 'ras-history-quota-identity', null, head);
     const content = make('div', null, null, dialog); content.className = 'decision-body'; make('p', null, 'A cota é independente da unidade e do local do serviço. Esta alteração mantém o lançamento, o ciclo e o saldo de horas.', content);
@@ -4272,10 +4272,10 @@
     if (host.__bnxHistoryQuotaBatch) return host.__bnxHistoryQuotaBatch;
     if (!invoke && runner) invoke = (method, args) => new Promise((resolve, reject) => runner.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
     const make = (tag, id, text, parent) => { const n = document.createElement(tag); if (id) n.id = id; if (text) n.textContent = text; if (parent) parent.appendChild(n); return n; };
-    const toolbar = make('div', 'ras-history-quota-batch-toolbar'); toolbar.className = 'ras-history-quota-batch-toolbar'; toolbar.setAttribute('aria-label', 'Classificação de cotas em lote'); host.insertBefore(toolbar, body.closest('.table-wrap'));
+    const toolbar = make('div', 'ras-history-quota-batch-toolbar'); toolbar.className = 'ras-history-quota-batch-toolbar'; toolbar.setAttribute('aria-label', 'Classificação de cotas em lote'); document.getElementById('ras-history-sticky-controls').appendChild(toolbar);
     const count = make('span', 'ras-history-quota-batch-count', 'Nenhum lançamento selecionado', toolbar); count.setAttribute('role', 'status');
     const all = make('button', null, 'Selecionar visíveis (até 100)', toolbar), clear = make('button', null, 'Limpar seleção', toolbar), open = make('button', 'ras-history-quota-batch-open', 'Definir cota dos selecionados', toolbar); all.type = clear.type = open.type = 'button'; open.className = 'primary';
-    const message = make('div', 'ras-history-quota-batch-message'); message.className = 'ras-history-quota-batch-message'; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), recovery = make('button', 'ras-history-quota-batch-recover', 'Consultar resultado do envio', message); recovery.type = 'button'; host.insertBefore(message, toolbar);
+    const message = make('div', 'ras-history-quota-batch-message'); message.className = 'ras-history-quota-batch-message'; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), recovery = make('button', 'ras-history-quota-batch-recover', 'Consultar resultado do envio', message); recovery.type = 'button'; document.getElementById('ras-history-sticky-controls').insertBefore(message, toolbar);
     const dialog = make('dialog', 'ras-history-quota-batch-dialog', null, host); dialog.setAttribute('aria-labelledby', 'ras-history-quota-batch-title');
     const head = make('div', null, null, dialog); head.className = 'decision-head'; make('strong', 'ras-history-quota-batch-title', 'Definir cota dos lançamentos', head);
     const content = make('div', null, null, dialog); content.className = 'decision-body'; make('p', null, 'Escolha a cota e confira os lançamentos. Os serviços, ciclos e saldos de horas serão mantidos.', content);
@@ -4384,14 +4384,55 @@
 });
 
 </script>
+<style data-ras-history-sticky-ui>
+#ras-view-history { overflow:visible; }
+#ras-view-history > .panel-head { border-radius:9px 9px 0 0; }
+#ras-history-sticky-controls { position:sticky; top:var(--ras-history-controls-top,106px); z-index:35; min-width:0; padding-bottom:1px; border-bottom:1px solid #d6e2e9; background:#fff; box-shadow:0 5px 10px #173f5f16; }
+#ras-history-sticky-controls .ras-history-help { margin-bottom:10px; }
+#ras-history-sticky-controls #ras-history-quota-batch-toolbar { margin-bottom:10px; }
+#ras-view-history > .table-wrap { border-radius:0 0 9px 9px; }
+@media(max-height:600px) { #ras-history-sticky-controls { max-height:calc(100dvh - var(--ras-history-controls-top,106px) - 96px); overflow:auto; overscroll-behavior:contain; } }
+@media print { #ras-history-sticky-controls { position:static; max-height:none; overflow:visible; box-shadow:none; } }
+
+</style>
+<script data-ras-history-sticky-ui>
+(function(root,factory){
+  'use strict';
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.BNXRasHistoryStickyUi=api;
+})(typeof globalThis==='object'?globalThis:this,function(){
+  'use strict';
+  function offset(position,height,top){
+    if(!['sticky','fixed'].includes(position)||!Number.isFinite(height)||height<=0)return 0;
+    return Math.ceil(height+Math.max(0,parseFloat(top)||0)+6);
+  }
+  function mount({document,window}){
+    const host=document.getElementById('ras-view-history'),controls=document.getElementById('ras-history-sticky-controls'),ribbon=document.querySelector('#ras-page .ras-command-ribbon');
+    if(!host||!controls||!ribbon)return null;
+    if(host.__bnxHistorySticky)return host.__bnxHistorySticky;
+    let previous=null,observer=null;
+    function update(){
+      const style=window.getComputedStyle(ribbon),next=offset(style.position,ribbon.getBoundingClientRect().height,style.top)+'px';
+      if(next!==previous){previous=next;controls.style.setProperty('--ras-history-controls-top',next);}
+    }
+    if(typeof window.ResizeObserver==='function'){observer=new window.ResizeObserver(update);observer.observe(ribbon);}
+    window.addEventListener('resize',update);
+    const api=Object.freeze({update,dispose(){observer?.disconnect();window.removeEventListener('resize',update);}});
+    host.__bnxHistorySticky=api;update();return api;
+  }
+  return Object.freeze({offset,mount});
+});
+
+</script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.1</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.2</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.1">v2.100.1</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.2">v2.100.2</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6868,6 +6909,7 @@
 
           <section id="ras-view-history" class="panel" role="region" aria-labelledby="ras-tab-history" hidden>
             <div class="panel-head"><strong>Histórico de lançamentos</strong><span id="ras-history-count">—</span></div>
+            <div id="ras-history-sticky-controls" aria-label="Filtros e seleção do Histórico de RAS">
             <div class="ras-toolbar ras-history-toolbar">
               <div class="field"><label for="ras-history-search">Localizar registro</label><input id="ras-history-search" type="search" placeholder="Militar, RG, unidade, viatura/local, função, origem ou observação" autocomplete="off"></div>
               <div class="field"><label for="ras-history-status">Resultado</label><select id="ras-history-status"><option value="all">Todos</option><option value="scheduled">Agendado</option><option value="completed">Realizado</option><option value="refused">Recusou</option><option value="prevented">Impedido</option><option value="no-response">Não respondeu</option><option value="other">Outros</option></select></div>
@@ -6879,6 +6921,7 @@
             <p id="ras-history-period-error" role="alert" hidden>A data inicial deve ser anterior ou igual à data final.</p>
             <p id="ras-history-quota-filter-status" role="status" aria-live="polite" hidden></p>
             <p class="ras-history-help">A cota é independente da unidade do serviço. Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
+            </div>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:3%"><col style="width:7%"><col style="width:17%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:8%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:10%"></colgroup><thead><tr><th scope="col"><span class="visually-hidden">Selecionar cota</span></th><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade do serviço</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Cota</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
             <div id="ras-history-empty" class="empty" hidden>Nenhum lançamento encontrado.</div>
           </section>
@@ -22370,6 +22413,7 @@
     window.BNXRasHistoryQuotaPanel = window.BNXRasHistoryQuotaUi.mount({ document: document, runner: BNX_rpc.run, getRecords: function() { return (state.rasData && state.rasData.records) || []; }, getGeneration: function() { return state.rasRequestId; }, isActive: function() { var workspace = document.getElementById('central-workspace'); return state.page === 'ras' && state.rasTab === 'history' && state.rasLoaded && !elements.rasContent.hidden && !elements.rasViewHistory.hidden && workspace && !workspace.hidden && !workspace.hasAttribute('inert'); }, getRecovery: function() { return window.BNXRasHistoryQuotaRecovery || null; }, onSaved: function() { if (window.BNXRasMonthlyBudgetPanel) return window.BNXRasMonthlyBudgetPanel.refresh(true); }, parseDate: rasOpportunityDateParts_, formatDate: formatRasOpportunityDate_ });
     window.BNXRasHistoryQuotaBatchPanel = window.BNXRasHistoryQuotaBatchUi.mount({ document: document, single: window.BNXRasHistoryQuotaPanel, runner: BNX_rpc.run, getRecords: function() { return (state.rasData && state.rasData.records) || []; }, getGeneration: function() { return state.rasRequestId; }, isActive: function() { var workspace = document.getElementById('central-workspace'); return state.page === 'ras' && state.rasTab === 'history' && state.rasLoaded && !elements.rasContent.hidden && !elements.rasViewHistory.hidden && workspace && !workspace.hidden && !workspace.hasAttribute('inert'); }, getRecovery: function() { return window.BNXRasHistoryQuotaRecovery || null; }, onSaved: function() { if (window.BNXRasMonthlyBudgetPanel) return window.BNXRasMonthlyBudgetPanel.refresh(true); }, parseDate: rasOpportunityDateParts_, formatDate: formatRasOpportunityDate_ });
     window.BNXRasHistoryQuotaFilterPanel = window.BNXRasHistoryQuotaFilterUi.mount({ document: document, single: window.BNXRasHistoryQuotaPanel, batch: window.BNXRasHistoryQuotaBatchPanel });
+    window.BNXRasHistoryStickyPanel = window.BNXRasHistoryStickyUi.mount({ document: document, window: window });
     window.BNXRasMonthlyBudgetPanel = window.BNXRasUnitQuotaUi.mount({ document: document, container: document.getElementById('ras-unit-quota-panel'), runner: BNX_rpc.run });
     initializeRasCancellation_();
     initializeRasAdminApplicants_();
