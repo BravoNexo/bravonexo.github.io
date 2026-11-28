@@ -2993,7 +2993,7 @@
     disconnect: function() { activeTransport = undefined; medicalConnectionRevision++; },
     getConnectionRevision: function() { return activeTransport ? medicalConnectionRevision : null; }
   });
-  window.BNX_rpc = window.BNXCentralRpc.createRpc({methods:["BNX_atualizarSaidasSqlAposSalvamento","BNX_prepareCadastroEditor","BNX_readCadastroReceipt","BNX_recoverCadastroPending","BNX_releaseCadastroEdit","BNX_saveCadastroMilitary","BNX_sealCadastroPending","applyWingsMapChanges","approveWingsPlanning","archiveScaleFromPortal","buildScaleFromPortal","cancelLeave","cancelRasOpportunitiesAdmin","configureRasCycleAdmin","correctDirectRasGrantAdmin","createDirectRasGrantAdmin","createLeave","createRasOpportunitiesBatchAdmin","createRasOpportunityAdmin","createRasRecord","decidePermuta","decideRasCancellationRequestAdmin","executeRasDistributionAdmin","finalizeRasSchedule","getBootstrapData","getCallPlanForPrint","getExpediente24hAdmin","getGuardMovementDashboard","getLeaveForEdit","getMilitaryProfile","getOnCallMonth","getOtherLeavesDashboard","getPermutaDecisionReceipt","getPermutasDashboard","getRasAdminDashboard","getRasCancellationRequestsAdmin","getRasDashboard","getScaleNotes","readScaleSaveReceipt","getScaleOutputStatus","getScalePermutasForDate","getScalePreview","getScaleRasForDate","getScaleServiceOfficersForDate","getServiceOfficersDashboard","getSynchronizedWingsMap","getVacationDashboard","getVehicleControlDashboard","getWingsPlanning","moveWingsAwayLocation","previewRasDistributionAdmin","replaceVehicleMaster","resolveScaleVacancyCandidate","returnCededMilitaryToMainUnit","saveExpediente24hDistribution","saveMedicalOfficersMonth","saveOnCallMonth","saveScaleNote","saveVehicleMaster","saveWingsPlanning","setupExpediente24hSpreadsheet","suggestAdvancedScaleGuardFromPortal","suggestScaleGuardFromPortal","unapproveWingsPlanning","updateLeave","updateRasEligibility","getRasMonthlyBudgetAdmin","saveRasMonthlyReceiptAdmin","updateRasMonthlyReceiptAdmin","getRasReportContextAdmin","getRasQuotaBudgetAdmin","setRasOpportunityQuotaAdmin"],transport:function(request){
+  window.BNX_rpc = window.BNXCentralRpc.createRpc({methods:["BNX_atualizarSaidasSqlAposSalvamento","BNX_prepareCadastroEditor","BNX_readCadastroReceipt","BNX_recoverCadastroPending","BNX_releaseCadastroEdit","BNX_saveCadastroMilitary","BNX_sealCadastroPending","applyWingsMapChanges","approveWingsPlanning","archiveScaleFromPortal","buildScaleFromPortal","cancelLeave","cancelRasOpportunitiesAdmin","configureRasCycleAdmin","correctDirectRasGrantAdmin","createDirectRasGrantAdmin","createLeave","createRasOpportunitiesBatchAdmin","createRasOpportunityAdmin","createRasRecord","decidePermuta","decideRasCancellationRequestAdmin","executeRasDistributionAdmin","finalizeRasSchedule","getBootstrapData","getCallPlanForPrint","getExpediente24hAdmin","getGuardMovementDashboard","getLeaveForEdit","getMilitaryProfile","getOnCallMonth","getOtherLeavesDashboard","getPermutaDecisionReceipt","getPermutasDashboard","getRasAdminDashboard","getRasCancellationRequestsAdmin","getRasDashboard","getScaleNotes","readScaleSaveReceipt","getScaleOutputStatus","getScalePermutasForDate","getScalePreview","getScaleRasForDate","getScaleServiceOfficersForDate","getServiceOfficersDashboard","getSynchronizedWingsMap","getVacationDashboard","getVehicleControlDashboard","getWingsPlanning","moveWingsAwayLocation","previewRasDistributionAdmin","replaceVehicleMaster","resolveScaleVacancyCandidate","returnCededMilitaryToMainUnit","saveExpediente24hDistribution","saveMedicalOfficersMonth","saveOnCallMonth","saveScaleNote","saveVehicleMaster","saveWingsPlanning","setupExpediente24hSpreadsheet","suggestAdvancedScaleGuardFromPortal","suggestScaleGuardFromPortal","unapproveWingsPlanning","updateLeave","updateRasEligibility","getRasMonthlyBudgetAdmin","saveRasMonthlyReceiptAdmin","updateRasMonthlyReceiptAdmin","getRasReportContextAdmin","getRasQuotaBudgetAdmin","setRasOpportunityQuotaAdmin","getRasHistoryQuotaAdmin","setRasRecordQuotaAdmin","getRasHistoryQuotaBudgetAdmin"],transport:function(request){
     if (!activeTransport) {
       var error = new Error("A Central ainda não está conectada ao servidor autorizado. Esta operação não foi enviada.");
       error.code = "RPC_TRANSPORT_UNAVAILABLE"; request.failure(error); return;
@@ -3001,7 +3001,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=10b271d981c297ca6b9c" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=f77a92b37b831199c8d5" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -3153,7 +3153,7 @@
   else root.BNXRasUnitQuotaUi = api;
 })(typeof globalThis === 'object' ? globalThis : this, function() {
   'use strict';
-  const READ = 'getRasQuotaBudgetAdmin', SAVE = 'saveRasMonthlyReceiptAdmin', UPDATE = 'updateRasMonthlyReceiptAdmin', ASSIGN = 'setRasOpportunityQuotaAdmin';
+  const READ = 'getRasHistoryQuotaBudgetAdmin', SAVE = 'saveRasMonthlyReceiptAdmin', UPDATE = 'updateRasMonthlyReceiptAdmin', ASSIGN = 'setRasOpportunityQuotaAdmin';
   const OWNERS = Object.freeze(['GBM_1', 'DBM_1_1']);
   const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/;
   const own = (v, k) => Object.prototype.hasOwnProperty.call(v, k);
@@ -3205,6 +3205,8 @@
     const value = clone(raw);
     if (value.month !== month || !MONTH.test(month) || !Array.isArray(value.entries) || !Array.isArray(value.opportunities) || value.entries.length > 2000 || !plain(value.page) || value.page.limit !== 100 || typeof value.page.hasMore !== 'boolean' || !(value.page.nextCursor === null || typeof value.page.nextCursor === 'string' && value.page.nextCursor.length > 0 && value.page.nextCursor.length <= 200) || value.page.hasMore !== (value.page.nextCursor !== null) || value.opportunities.length > value.page.limit || value.page.hasMore && (value.opportunities.length !== value.page.limit || value.page.nextCursor !== value.opportunities.at(-1).opportunityId) || !Array.isArray(value.quotas) || value.quotas.length !== 2) throw fail('Não foi possível conferir as cotas deste mês.');
     metrics(value); metrics(value.unclassified);
+    const op = value.opportunitySummary, manual = value.manualSummary;
+    if (!plain(op) || !plain(manual) || !['used', 'reserved', 'granted'].every(k => count(op[k]) && count(manual[k])) || op.used !== op.reserved + op.granted || manual.reserved !== 0 || manual.granted !== manual.used || value.used !== op.used + manual.used || value.reserved !== op.reserved || value.granted !== op.granted + manual.granted || !count(value.unresolvedCount)) throw fail('Não foi possível conferir os totais de vagas e registros manuais.');
     const totals = { GBM_1: { received: 0, reserved: 0, granted: 0 }, DBM_1_1: { received: 0, reserved: 0, granted: 0 }, legacy: { received: 0, reserved: 0, granted: 0 } };
     const entryIds = new Set(), opIds = new Set();
     for (const item of value.entries) {
@@ -3375,8 +3377,9 @@
     const tableWrap = make('div', 'summary-wrap'), table = make('table', 'summary', null, tableWrap), head = make('tr', null, null, make('thead', null, null, table));
     for (const title of ['Unidade', 'Recebido', 'Utilizado', 'Disponível']) make('th', null, title, head).setAttribute('scope', 'col');
     make('tbody', 'summary-rows', null, table);
-    make('p', 'help', 'Reservado: vagas abertas. Concedido: vagas já atribuídas. Cada vaga é contada uma única vez; canceladas não consomem cota.');
-    make('p', 'legacy-warning', 'Há lançamentos a classificar. Selecione a cota de cada registro para completar os totais por unidade.').setAttribute('role', 'status');
+    make('p', 'help', 'Inclui vagas e registros manuais ativos, sem repetir lançamentos vinculados. Para registros manuais, use a coluna Cota do Histórico. Reservado: vagas abertas. Concedido: vagas já atribuídas e registros manuais ativos. Cancelados não consomem cota.');
+    make('p', 'legacy-warning', 'Há recebimentos ou lançamentos a classificar. Defina a divisão dos recebimentos abaixo e confira a cota dos lançamentos no Histórico.').setAttribute('role', 'status');
+    make('p', 'history-unresolved-warning', '').setAttribute('role', 'status');
     make('h4', 'receipt-heading', 'Registrar recebimento');
     const form = make('form', 'receipt-form'), field = (key, text, type, parent = form) => { const wrap = make('div', null, null, parent); wrap.className = 'field'; const label = make('label', null, text, wrap); label.setAttribute('for', 'ras-quota-' + key); const n = make(type === 'textarea' ? 'textarea' : 'input', key, null, wrap); if (type !== 'textarea') n.type = type; return n; };
     field('edit-month', 'Mês de utilização do recebimento', 'month');
@@ -3402,6 +3405,8 @@
       const locked = state.saving || state.blocked, data = state.data && !state.loading ? state.data : null;
       month.value = state.month; month.disabled = locked || !!state.edit || !!state.assignment; refresh.disabled = state.loading || state.saving;
       nodes.loading.hidden = !state.loading; nodes['legacy-warning'].hidden = !data || ![data.unclassified.received, data.unclassified.used].some(n => n > 0);
+      nodes['history-unresolved-warning'].hidden = !data || !data.unresolvedCount;
+      nodes['history-unresolved-warning'].textContent = data && data.unresolvedCount ? 'Há ' + data.unresolvedCount + ' registros que precisam de conferência do vínculo. Consulte os avisos no Histórico.' : '';
       nodes['summary-rows'].replaceChildren();
       for (const q of data ? [...data.quotas, { ...data.unclassified, quotaOwner: null }, { ...data, quotaOwner: 'TOTAL' }] : []) {
         const tr = document.createElement('tr');
@@ -3710,14 +3715,356 @@
 @media(max-width:1150px) { #ras-view-history .ras-history-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } #ras-view-history .ras-history-toolbar > .field:first-child,#ras-view-history .ras-history-toolbar > .field:nth-child(2) { grid-column:1/-1; } }
 @media(max-width:520px) { #ras-view-history .ras-history-period-actions { grid-column:1/-1; } #ras-view-history .ras-history-period-actions button { width:100%; } }
 </style>
+<style data-ras-history-quota-ui>
+#ras-view-history .ras-history-table { min-width:1390px; }
+#ras-view-history .ras-history-quota-cell { overflow-wrap:anywhere; }
+#ras-view-history .ras-history-quota-value { display:inline-block; padding:4px 7px; border-radius:7px; background:#edf3f7; color:#426277; font-size:11px; font-weight:650; line-height:1.4; }
+#ras-view-history [data-quota-kind=GBM_1] .ras-history-quota-value { background:#e5eff8; color:#20577c; }
+#ras-view-history [data-quota-kind=DBM_1_1] .ras-history-quota-value { background:#e5f2ed; color:#2b6652; }
+#ras-view-history [data-quota-kind=unclassified] .ras-history-quota-value { background:#fff3d9; color:#806127; }
+#ras-view-history .ras-history-quota-open { display:block; width:100%; margin-top:6px; padding:6px 7px; min-height:32px; border:1px solid #c5d5df; border-radius:6px; background:#fff; color:#2e5b75; font:inherit; font-size:11px; cursor:pointer; }
+#ras-view-history .ras-history-quota-open:disabled { color:#647c8b; opacity:.7; cursor:default; }
+#ras-view-history .ras-history-quota-note { display:block; color:#735d32; font-size:10px; line-height:1.5; margin-top:5px; }
+#ras-view-history .ras-history-quota-message { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0 14px 12px; padding:11px 13px; background:#eaf4ef; border:1px solid #c9dfd4; border-radius:8px; color:#32614e; font-size:13px; line-height:1.5; }
+#ras-view-history .ras-history-quota-message.failure { background:#fff5e5; border-color:#ead7af; color:#785b28; }
+#ras-view-history .ras-history-quota-message[hidden] { display:none!important; }
+#ras-view-history .ras-history-quota-message button { padding:7px 10px; border:1px solid #c5d5df; border-radius:7px; background:#fff; color:#315b72; font:inherit; font-size:12px; cursor:pointer; }
+#ras-history-quota-dialog { width:min(650px,calc(100vw - 28px)); max-height:calc(100dvh - 32px); padding:0; border:0; border-radius:14px; background:#fff; color:#214253; box-shadow:0 22px 65px #173b4e55; overflow:auto; }
+#ras-history-quota-dialog::backdrop { background:#17374699; }
+#ras-history-quota-dialog:not([open]) { display:none; }
+#ras-history-quota-dialog .decision-head { padding:18px 22px; background:#1d4962; color:#fff; }
+#ras-history-quota-dialog .decision-head strong { color:#fff; font-size:18px; }
+#ras-history-quota-dialog .decision-head span { display:block; color:#d7e7f0; font-size:12px; line-height:1.5; margin-top:6px; }
+#ras-history-quota-dialog .decision-body { padding:20px 22px; }
+#ras-history-quota-dialog .decision-body > p:first-child { margin:0 0 14px; font-size:13px; line-height:1.6; color:#58717e; }
+#ras-history-quota-current { margin:0 0 12px; padding:12px 14px; border-radius:8px; background:#eef4f8; color:#345d73; font-size:13px; line-height:1.5; }
+#ras-history-quota-detail { font-size:13px; line-height:1.5; color:#765c2c; }
+#ras-history-quota-detail:empty { display:none; }
+#ras-history-quota-form { display:grid; gap:8px; }
+#ras-history-quota-form label { font-size:12px; font-weight:650; color:#36586d; margin-top:8px; }
+#ras-history-quota-form select,#ras-history-quota-form textarea { box-sizing:border-box; width:100%; min-height:42px; padding:10px 12px; border:1px solid #bfd0db; border-radius:8px; background:#fff; color:#254759; font:inherit; font-size:14px; }
+#ras-history-quota-form textarea { min-height:90px; resize:vertical; }
+#ras-history-quota-form :disabled { opacity:.7; background:#f3f6f8; }
+#ras-history-quota-preview { margin:8px 0 0; color:#58717e; font-size:12px; line-height:1.5; }
+#ras-history-quota-dialog .decision-footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding:14px 22px; border-top:1px solid #e0e9ee; background:#f8fafc; }
+#ras-history-quota-dialog button { min-height:40px; padding:9px 13px; border:1px solid #bfced8; border-radius:8px; background:#fff; color:#365b71; font:inherit; font-size:13px; cursor:pointer; }
+#ras-history-quota-dialog button.primary { background:#205b7a; color:#fff; border-color:#205b7a; }
+#ras-history-quota-dialog button:disabled { opacity:.55; cursor:default; }
+#ras-history-quota-dialog :focus-visible,#ras-view-history .ras-history-quota-open:focus-visible { outline:3px solid #1683c4; outline-offset:3px; }
+.ras-quota-panel #ras-quota-history-unresolved-warning { background:#fff4d5; border-left:3px solid #d5a434; border-radius:5px; padding:12px; color:#6f561a; font-size:13px; }
+@media(max-width:560px) {
+  #ras-history-quota-dialog .decision-head,#ras-history-quota-dialog .decision-body { padding:16px; }
+  #ras-history-quota-dialog .decision-footer { padding:12px 16px; }
+  #ras-history-quota-dialog .decision-footer button { flex:1 1 120px; min-height:44px; }
+}
+
+</style>
+<script data-ras-history-quota-ui>
+(function(root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BNXRasHistoryQuotaUi = api;
+})(typeof globalThis === 'object' ? globalThis : this, function() {
+  'use strict';
+  const READ = 'getRasHistoryQuotaAdmin', WRITE = 'setRasRecordQuotaAdmin';
+  const OWNERS = Object.freeze(['GBM_1', 'DBM_1_1']), SOURCES = Object.freeze(['opportunity', 'record', 'unresolved']);
+  const RESOLUTIONS = Object.freeze(['linked', 'standalone', 'ambiguous', 'missing', 'invalid']), HASH = /^[a-f0-9]{64}$/;
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
+  const id = v => typeof v === 'string' && v === v.trim() && v.length > 0 && v.length <= 200 && !/[\u0000-\u001f\u007f]/.test(v);
+  const revision = v => Number.isSafeInteger(v) && v >= 0;
+  const owner = v => v === null || OWNERS.includes(v);
+  function invalid() { return Object.assign(Error('Não foi possível conferir a cota deste lançamento.'), { code: 'RAS_HISTORY_QUOTA_UI_INVALID' }); }
+  function exact(v, keys) { if (!plain(v) || Reflect.ownKeys(v).length !== keys.length || keys.some(k => !Object.hasOwn(Object.getOwnPropertyDescriptor(v, k) || {}, 'value'))) throw invalid(); }
+  function copy(value) {
+    let left = 20000; const parents = new Set();
+    function walk(v, depth) {
+      if (--left < 0 || depth > 16) throw invalid();
+      if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number' && Number.isFinite(v)) return v;
+      if ((!Array.isArray(v) && !plain(v)) || parents.has(v)) throw invalid();
+      if (Array.isArray(v) && Reflect.ownKeys(v).length !== v.length + 1) throw invalid();
+      parents.add(v); const out = Array.isArray(v) ? [] : {};
+      for (const k of Reflect.ownKeys(v)) {
+        if (Array.isArray(v) && k === 'length') continue;
+        const d = Object.getOwnPropertyDescriptor(v, k);
+        if (typeof k !== 'string' || !d.enumerable || !Object.hasOwn(d, 'value') || ['__proto__', 'prototype', 'constructor'].includes(k)) throw invalid();
+        out[k] = walk(d.value, depth + 1);
+      }
+      parents.delete(v); return out;
+    }
+    return walk(value, 0);
+  }
+  const label = v => v === 'GBM_1' ? '1º GBM' : v === 'DBM_1_1' ? 'DBM 1/1' : 'A classificar';
+  const normalized = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const rg = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  function context(record, parseDate) {
+    if (!record) return null;
+    const day = parseDate(record.dateIso) || parseDate(record.date), hours = Number(String(record.hours == null ? '' : record.hours).replace(',', '.'));
+    if (!day || !rg(record.rg) || !Number.isFinite(hours) || hours < 0) return null;
+    return { dateIso: day.iso, rg: rg(record.rg), cycleId: normalized(record.cycleId), hours, situation: normalized(record.situation) };
+  }
+  function sameContext(a, b, parseDate) {
+    const x = context(a, parseDate), y = context(b, parseDate);
+    return !!x && !!y && ['dateIso', 'rg', 'cycleId', 'hours', 'situation'].every(k => x[k] === y[k]);
+  }
+  function validateRead(raw, recordIds) {
+    const value = copy(raw); exact(value, ['version', 'items']);
+    if (value.version !== 1 || !Array.isArray(value.items) || value.items.length !== recordIds.length) throw invalid();
+    const seen = new Set();
+    for (const item of value.items) {
+      exact(item, ['recordId', 'quotaOwner', 'quotaRevision', 'quotaSource', 'opportunityId', 'basisHash', 'resolution', 'editable', 'blockReason', 'context']);
+      if (!recordIds.includes(item.recordId) || seen.has(item.recordId) || !owner(item.quotaOwner) || !revision(item.quotaRevision) || !SOURCES.includes(item.quotaSource) || !(item.opportunityId === null || id(item.opportunityId)) || !(item.basisHash === null || HASH.test(item.basisHash)) || !RESOLUTIONS.includes(item.resolution) || typeof item.editable !== 'boolean' || typeof item.blockReason !== 'string' || item.blockReason.length > 2000) throw invalid();
+      if (item.context !== null) {
+        exact(item.context, ['dateIso', 'rg', 'cycleId', 'hours', 'situation']);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(item.context.dateIso) || !id(item.context.rg) || typeof item.context.cycleId !== 'string' || item.context.cycleId.length > 200 || typeof item.context.hours !== 'number' || !Number.isFinite(item.context.hours) || item.context.hours < 0 || typeof item.context.situation !== 'string' || item.context.situation.length > 100) throw invalid();
+      }
+      if (item.quotaSource === 'unresolved') {
+        if (!['ambiguous', 'missing', 'invalid'].includes(item.resolution) || item.opportunityId !== null || item.basisHash !== null || item.editable || item.quotaOwner !== null || item.quotaRevision !== 0) throw invalid();
+      } else if (!HASH.test(item.basisHash || '') || (item.quotaSource === 'opportunity' ? item.resolution !== 'linked' || item.opportunityId === null : item.resolution !== 'standalone' || item.opportunityId !== null)) throw invalid();
+      if (item.editable && !item.context) throw invalid();
+      seen.add(item.recordId);
+    }
+    return value.items;
+  }
+  function validateAssignment(raw, payload) {
+    const value = copy(raw); exact(value, ['ok', 'message', 'assignment']); const a = value.assignment;
+    exact(a, ['recordId', 'quotaOwner', 'previousQuotaOwner', 'revision', 'quotaSource', 'opportunityId', 'basisHash', 'updatedAt']);
+    if (value.ok !== true || typeof value.message !== 'string' || a.recordId !== payload.recordId || a.quotaOwner !== payload.quotaOwner || a.previousQuotaOwner !== payload.expectedQuotaOwner || a.revision !== payload.expectedQuotaRevision + 1 || a.quotaSource !== payload.expectedQuotaSource || a.opportunityId !== payload.expectedOpportunityId || !HASH.test(a.basisHash || '') || typeof a.updatedAt !== 'string' || !Number.isFinite(Date.parse(a.updatedAt))) throw invalid();
+    return a;
+  }
+  const denied = e => e?.status === 403 || /(?:PERMISSION_DENIED|ACCESS_DENIED|FORBIDDEN|CENTRAL_PERMISSION_DENIED)$/.test(e?.code || '');
+  function blockText(item) {
+    if (item?.context && !item.contextMatches) return 'Os dados do lançamento mudaram. Atualize o Histórico antes de definir a cota.';
+    return item?.blockReason && !/^[A-Z0-9_]+$/.test(item.blockReason) ? item.blockReason : 'Este lançamento está disponível somente para consulta de cota.';
+  }
+  function createController({ invoke, getRecords, getGeneration = () => 0, isActive = () => false, parseDate, getRecovery = () => null, onSaved = () => {}, onChange = () => {} }) {
+    if (![invoke, getRecords, getGeneration, isActive, parseDate, getRecovery, onSaved, onChange].every(v => typeof v === 'function')) throw invalid();
+    const cache = new Map(), failed = new Set(); let visibleIds = [], generation = getGeneration(), chain = Promise.resolve(), pumping = false, disposed = false, readDenied = false;
+    let state = { open: false, recordId: null, metadata: null, quotaOwner: '', reason: '', loading: false, writing: false, uncertain: false, recovering: false, pendingRequestId: null, stale: false, message: '', error: false };
+    let driver = null, unsubscribe = null, operation = null;
+    const emit = () => { if (!disposed) onChange(); }, message = (text, error = false) => { state.message = text; state.error = error; }, getState = () => copy(state);
+    const findRecord = recordId => (getRecords() || []).find(r => r && r.id === recordId) || null;
+    function bindRecovery() {
+      const next = getRecovery(); if (next === driver) return;
+      if (typeof unsubscribe === 'function') unsubscribe(); unsubscribe = null; driver = next;
+      if (typeof driver?.subscribe === 'function') unsubscribe = driver.subscribe(event => {
+        const op = operation;
+        if (disposed || !op || op.finished || event?.method !== WRITE || typeof event.requestId !== 'string') return;
+        if (event.status === 'pending' && !op.requestId && event.requestId !== op.previousPendingId) { op.requestId = event.requestId; state.pendingRequestId = event.requestId; }
+        if (event.requestId !== op.requestId) return;
+        if (event.status === 'pending') {
+          if (['uncertain', 'refresh_uncertain', 'reconciling'].includes(event.phase)) { state.uncertain = true; message('O envio aguarda conferência. Consulte o resultado; nenhum envio será repetido.', true); }
+          emit(); return;
+        }
+        if (state.uncertain) applyOutcome(driver.getOutcome?.(op.requestId), op);
+      });
+    }
+    function capturePending(op) {
+      if (!op || op.finished || op.requestId) return;
+      const pending = driver?.getPendingRequest?.();
+      if (pending?.method === WRITE && typeof pending.requestId === 'string' && pending.requestId !== op.previousPendingId) { op.requestId = pending.requestId; state.pendingRequestId = pending.requestId; }
+    }
+    function acknowledge(raw, op) {
+      if (op.finished) return op.confirmed;
+      const assignment = validateAssignment(raw, op.payload), item = op.item;
+      if (operation !== op || disposed) return false;
+      const updated = { ...item, quotaOwner: assignment.quotaOwner, quotaRevision: assignment.revision, basisHash: assignment.basisHash, contextMatches: sameContext(findRecord(item.recordId), item.context, parseDate) };
+      for (const [key, entry] of cache) if (key !== item.recordId && item.quotaSource === 'opportunity' && entry.opportunityId === item.opportunityId) cache.delete(key);
+      cache.set(item.recordId, updated); op.finished = true; op.confirmed = true; operation = null;
+      state.metadata = copy(updated); state.writing = state.uncertain = state.recovering = false; state.pendingRequestId = null; state.quotaOwner = ''; state.reason = ''; state.stale = !updated.contextMatches;
+      message('Cota do lançamento atualizada. O serviço e o saldo de horas foram mantidos.'); emit();
+      try { const work = onSaved({ recordId: assignment.recordId, quotaOwner: assignment.quotaOwner, quotaSource: assignment.quotaSource, opportunityId: assignment.opportunityId }); if (work && typeof work.catch === 'function') work.catch(() => {}); } catch (_) { /* A failed read refresh cannot undo a confirmed assignment. */ }
+      activate(); return true;
+    }
+    function applyOutcome(outcome, op) {
+      if (disposed || !op || op.finished || operation !== op || !op.requestId || outcome?.requestId !== op.requestId || outcome?.method !== WRITE) return false;
+      if (outcome.status === 'confirmed') {
+        try { return acknowledge(outcome.result, op); } catch (_) { state.writing = false; state.uncertain = true; message('O resultado recebido ainda não pôde ser conferido. Consulte novamente antes de tentar novo envio.', true); emit(); return false; }
+      }
+      if (['rejected', 'not_admitted'].includes(outcome.status)) {
+        op.finished = true; op.confirmed = false; operation = null; state.writing = state.uncertain = state.recovering = false; state.pendingRequestId = null;
+        state.stale = /CONFLICT|BASIS|STALE/.test(outcome.error?.code || '');
+        message(state.stale ? 'A cota ou os dados mudaram. Confira a cota atual; seus campos foram preservados.' : 'O servidor confirmou que a alteração não foi aceita. Seus campos foram preservados; nenhum envio foi repetido.', true); emit(); return true;
+      }
+      // Missing receipts cannot rule out an original request still in flight.
+      return false;
+    }
+    async function recover() {
+      const op = operation;
+      if (disposed || !op || op.finished || !state.uncertain || state.recovering) return false;
+      bindRecovery(); capturePending(op);
+      if (!op.requestId || typeof driver?.reconcilePending !== 'function') { message('A conferência do envio ainda não está disponível. Seus campos foram mantidos; nenhum novo envio foi feito.', true); emit(); return false; }
+      state.recovering = true; emit();
+      try { await driver.reconcilePending(op.requestId); return op.finished || applyOutcome(driver.getOutcome?.(op.requestId), op); }
+      catch (_) { return op.finished || applyOutcome(driver.getOutcome?.(op.requestId), op); }
+      finally { if (!disposed && !op.finished) { state.recovering = false; message('O resultado ainda não foi confirmado. Consulte novamente mais tarde; nenhum envio foi repetido.', true); emit(); } }
+    }
+    function getItem(recordId) { return cache.has(recordId) ? copy(cache.get(recordId)) : null; }
+    function view(recordId) {
+      const item = cache.get(recordId);
+      if (readDenied) return { text: 'Cota não disponível', action: 'Somente consulta', disabled: true, kind: 'unavailable' };
+      if (item?.quotaSource === 'unresolved') return { text: 'Vínculo a conferir', action: 'Somente consulta', disabled: true, kind: 'unavailable', note: blockText(item) };
+      if (item && !item.contextMatches) return { text: 'Atualize o Histórico', action: 'Somente consulta', disabled: true, kind: 'unavailable' };
+      if (item) return { text: label(item.quotaOwner), action: item.editable ? item.quotaOwner === null ? 'Definir cota' : 'Alterar cota' : 'Somente consulta', disabled: !item.editable || state.writing || state.uncertain, kind: item.quotaOwner || 'unclassified' };
+      return { text: failed.has(recordId) ? 'Cota não consultada' : 'Consultando cota…', action: 'Consultar cota', disabled: state.writing || state.uncertain, kind: 'unknown' };
+    }
+    function currentGeneration() {
+      const next = getGeneration();
+      if (next === generation) return;
+      generation = next; cache.clear(); failed.clear(); readDenied = false;
+      if (state.recordId) { state.stale = true; message('Os dados foram atualizados. Confira a cota atual antes de salvar; seus campos foram preservados.', true); }
+    }
+    function read(recordIds) {
+      const ownGeneration = generation;
+      const run = chain.then(async () => {
+        if (disposed || readDenied || ownGeneration !== generation || getGeneration() !== ownGeneration) return null;
+        const items = validateRead(await invoke(READ, [{ recordIds }]), recordIds);
+        if (disposed || ownGeneration !== generation || getGeneration() !== ownGeneration) return null;
+        for (const item of items) { item.contextMatches = sameContext(findRecord(item.recordId), item.context, parseDate); cache.set(item.recordId, item); failed.delete(item.recordId); }
+        emit(); return items;
+      });
+      chain = run.catch(() => null); return run;
+    }
+    function readFailure(error, ids, ownGeneration) {
+      if (disposed || ownGeneration !== generation || getGeneration() !== ownGeneration) return;
+      if (denied(error)) { readDenied = true; cache.clear(); message('A consulta de cotas não está disponível para esta conta. O Histórico continua disponível.', true); }
+      else { ids.forEach(v => failed.add(v)); message(error?.code === 'RAS_HISTORY_QUOTA_UI_INVALID' ? error.message : 'Não foi possível consultar as cotas. Use Consultar cotas para tentar novamente.', true); }
+      emit();
+    }
+    async function pump() {
+      if (pumping || disposed || !isActive() || readDenied) return;
+      const pumpGeneration = generation;
+      pumping = true;
+      try {
+        while (!disposed && isActive() && !readDenied) {
+          const ids = visibleIds.filter(v => !cache.has(v) && !failed.has(v)).slice(0, 100);
+          if (!ids.length) break;
+          const ownGeneration = generation;
+          try { if (!await read(ids)) break; } catch (error) { readFailure(error, ids, ownGeneration); break; }
+        }
+      } finally { pumping = false; if (!disposed && generation !== pumpGeneration && generation === getGeneration() && isActive() && !readDenied) Promise.resolve().then(pump); }
+    }
+    function sync(records) {
+      if (disposed) return;
+      bindRecovery();
+      currentGeneration(); visibleIds = [...new Set((records || []).map(r => r?.id).filter(id))];
+      for (const recordId of visibleIds) { const item = cache.get(recordId); if (item) item.contextMatches = sameContext(findRecord(recordId), item.context, parseDate); }
+      emit(); Promise.resolve().then(pump);
+    }
+    function activate() { if (!disposed && isActive()) Promise.resolve().then(pump); }
+    async function retry() { if (disposed || state.writing || state.uncertain) return false; currentGeneration(); failed.clear(); if (readDenied) return false; await pump(); return true; }
+    async function reloadSelection() {
+      if (disposed || !state.recordId || state.writing || state.uncertain || readDenied) return false;
+      currentGeneration(); const recordId = state.recordId, ownGeneration = generation; state.loading = true; emit();
+      try {
+        const items = await read([recordId]); if (!items || state.recordId !== recordId) return false;
+        state.metadata = getItem(recordId); state.stale = !state.metadata?.contextMatches;
+        message(state.stale ? blockText(state.metadata) : state.metadata.editable ? '' : blockText(state.metadata), state.stale); return true;
+      } catch (error) { if (state.recordId === recordId) readFailure(error, [recordId], ownGeneration); return false; }
+      finally { state.loading = false; emit(); }
+    }
+    async function open(recordId) {
+      if (disposed || !id(recordId) || !findRecord(recordId) || readDenied) return false;
+      if ((state.writing || state.uncertain) && state.recordId !== recordId) return false;
+      if (state.recordId !== recordId) state = { ...state, recordId, metadata: null, quotaOwner: '', reason: '', stale: false, message: '', error: false };
+      state.open = true; emit(); if (state.writing || state.uncertain) return true;
+      await reloadSelection(); return true;
+    }
+    function close() { if (disposed) return false; state.open = false; emit(); return true; }
+    function setDraft(patch) {
+      if (disposed || state.writing || state.uncertain) return false;
+      if (Object.hasOwn(patch, 'quotaOwner')) state.quotaOwner = String(patch.quotaOwner);
+      if (Object.hasOwn(patch, 'reason')) state.reason = String(patch.reason); emit(); return true;
+    }
+    async function save() {
+      currentGeneration();
+      const item = state.metadata;
+      if (disposed || state.writing || state.uncertain || state.loading || state.stale || readDenied || !item?.editable || !item.contextMatches) return false;
+      if (!OWNERS.includes(state.quotaOwner) || state.quotaOwner === item.quotaOwner) { message('Selecione a nova cota de 1º GBM ou DBM 1/1.', true); emit(); return false; }
+      const reason = state.reason.trim(); if (!reason || reason.length > 2000 || reason.includes('\0')) { message('Informe o motivo da classificação, com até 2.000 caracteres.', true); emit(); return false; }
+      const payload = { recordId: item.recordId, quotaOwner: state.quotaOwner, expectedQuotaOwner: item.quotaOwner, expectedQuotaRevision: item.quotaRevision, expectedQuotaSource: item.quotaSource, expectedOpportunityId: item.opportunityId, expectedBasisHash: item.basisHash, reason };
+      bindRecovery(); const op = { payload, item: copy(item), requestId: null, previousPendingId: driver?.getPendingRequest?.()?.requestId || null, finished: false, confirmed: false }; operation = op;
+      state.writing = true; message('Salvando a cota. Aguarde a confirmação…'); emit();
+      try {
+        const work = invoke(WRITE, [payload]); capturePending(op); const raw = await work;
+        return op.finished ? op.confirmed : acknowledge(raw, op);
+      } catch (error) {
+        if (op.finished) return op.confirmed;
+        capturePending(op);
+        state.writing = false;
+        state.stale = /CONFLICT|BASIS|STALE/.test(error?.code || '');
+        state.uncertain = !state.stale && !denied(error) && error?.admitted !== false && !/REQUEST_INVALID|RULE_REJECTED|SELECTION_REQUIRED/.test(error?.code || '');
+        message(state.stale ? 'A cota ou os dados mudaram. Confira a cota atual antes de salvar; seus campos foram preservados.' : state.uncertain ? 'O envio ainda não foi confirmado. Consulte o resultado antes de tentar novamente. Seus campos foram preservados.' : 'A alteração não foi aceita. Seus campos foram preservados para conferência.', true);
+        if (state.uncertain && op.requestId) { applyOutcome(driver?.getOutcome?.(op.requestId), op); if (op.finished) return op.confirmed; }
+        if (!state.uncertain) { op.finished = true; operation = null; state.pendingRequestId = null; }
+        emit(); return false;
+      }
+    }
+    function dispose() { disposed = true; if (typeof unsubscribe === 'function') unsubscribe(); cache.clear(); failed.clear(); }
+    return Object.freeze({ getState, getItem, view, sync, activate, retry, open, close, reloadSelection, setDraft, save, recover, dispose, isReadDenied: () => readDenied });
+  }
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function cellHtml(recordId) {
+    return '<td class="ras-history-quota-cell" data-ras-history-quota-cell="' + escape(recordId) + '"><span class="ras-history-quota-value">Consultar cota</span><button class="ras-history-quota-open" type="button" data-ras-history-quota="' + escape(recordId) + '" aria-haspopup="dialog" aria-controls="ras-history-quota-dialog">Consultar cota</button><small class="ras-history-quota-note"></small></td>';
+  }
+  function mount({ document, runner, invoke, getRecords, getGeneration, isActive, parseDate, getRecovery, onSaved, formatDate = value => String(value || '') }) {
+    const host = document.getElementById('ras-view-history'), body = document.getElementById('ras-history-rows');
+    if (!host || !body) return null;
+    if (host.__bnxHistoryQuota) return host.__bnxHistoryQuota;
+    if (!invoke && runner) invoke = (method, args) => new Promise((resolve, reject) => runner.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
+    const make = (tag, id, text, parent) => { const node = document.createElement(tag); if (id) node.id = id; if (text) node.textContent = text; if (parent) parent.appendChild(node); return node; };
+    const message = make('div', 'ras-history-quota-message'); message.className = 'ras-history-quota-message'; message.hidden = true; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); const messageText = make('span', null, null, message), retry = make('button', null, 'Consultar cotas', message), recovery = make('button', 'ras-history-quota-recover', 'Consultar resultado do envio', message); retry.type = recovery.type = 'button'; host.insertBefore(message, body.closest('.table-wrap'));
+    const dialog = make('dialog', 'ras-history-quota-dialog', null, host); dialog.className = 'ras-history-quota-dialog'; dialog.setAttribute('aria-labelledby', 'ras-history-quota-title');
+    const head = make('div', null, null, dialog); head.className = 'decision-head'; make('strong', 'ras-history-quota-title', 'Definir cota do lançamento', head); const identity = make('span', 'ras-history-quota-identity', null, head);
+    const content = make('div', null, null, dialog); content.className = 'decision-body'; make('p', null, 'A cota é independente da unidade e do local do serviço. Esta alteração mantém o lançamento, o ciclo e o saldo de horas.', content);
+    const current = make('p', 'ras-history-quota-current', null, content), detail = make('p', 'ras-history-quota-detail', null, content); detail.setAttribute('role', 'status');
+    const form = make('form', 'ras-history-quota-form', null, content), ownerLabel = make('label', null, 'Cota utilizada', form); ownerLabel.setAttribute('for', 'ras-history-quota-owner'); const select = make('select', 'ras-history-quota-owner', null, form); select.required = true;
+    for (const [value, text] of [['', 'Selecione a cota'], ...OWNERS.map(v => [v, label(v)])]) { const option = make('option', null, text, select); option.value = value; }
+    const reasonLabel = make('label', null, 'Motivo da classificação', form); reasonLabel.setAttribute('for', 'ras-history-quota-reason'); const reason = make('textarea', 'ras-history-quota-reason', null, form); reason.maxLength = 2000; reason.required = true;
+    const preview = make('p', 'ras-history-quota-preview', null, form); preview.setAttribute('aria-live', 'polite');
+    const footer = make('div', null, null, dialog); footer.className = 'decision-footer'; const close = make('button', null, 'Fechar', footer), reload = make('button', null, 'Conferir cota atual', footer), save = make('button', null, 'Salvar cota', footer); close.type = reload.type = 'button'; save.type = 'submit'; save.setAttribute('form', form.id); save.className = 'primary';
+    let returnFocus = null, selectionId = null;
+    function render() {
+      const state = controller.getState();
+      for (const cell of body.querySelectorAll('[data-ras-history-quota-cell]')) {
+        const view = controller.view(cell.getAttribute('data-ras-history-quota-cell')), value = cell.querySelector('.ras-history-quota-value'), button = cell.querySelector('[data-ras-history-quota]'), note = cell.querySelector('.ras-history-quota-note');
+        if (value) value.textContent = view.text; if (button) { button.textContent = view.action; button.disabled = view.disabled; } if (note) note.textContent = view.note || ''; cell.setAttribute('data-quota-kind', view.kind);
+      }
+      messageText.textContent = state.message; message.className = 'ras-history-quota-message' + (state.error ? ' failure' : ''); message.hidden = !state.message && message.children.length < 4;
+      retry.hidden = controller.isReadDenied() || state.writing || state.uncertain || !state.error; retry.disabled = state.loading;
+      recovery.hidden = !state.uncertain; recovery.disabled = state.recovering; recovery.textContent = state.recovering ? 'Consultando o resultado…' : 'Consultar resultado do envio';
+      if (state.open && !dialog.open) { returnFocus = document.activeElement; dialog.showModal(); }
+      if (!state.open && dialog.open) { dialog.close(); const target = returnFocus && !returnFocus.disabled ? returnFocus : body.closest('.table-wrap'); target?.focus?.(); }
+      if (!state.open) return;
+      const record = (getRecords() || []).find(r => r.id === state.recordId), item = state.metadata;
+      identity.textContent = record ? [formatDate(record.dateIso || record.date), [record.rank, record.name].filter(Boolean).join(' '), 'RG ' + record.rg, record.hours + 'h'].filter(Boolean).join(' · ') : 'Lançamento não disponível';
+      current.textContent = item ? 'Cota atual: ' + label(item.quotaOwner) + (item.quotaSource === 'opportunity' ? '. Vinculada à oportunidade do serviço.' : item.quotaSource === 'record' ? '. Registro manual independente.' : '') : 'Conferindo a cota atual…';
+      detail.textContent = state.loading ? 'Consultando os dados atuais do lançamento…' : state.message;
+      if (selectionId !== state.recordId) { selectionId = state.recordId; select.value = ''; reason.value = ''; }
+      select.value = state.quotaOwner; reason.value = state.reason;
+      const blocked = state.writing || state.uncertain || state.loading || state.stale || controller.isReadDenied() || !item?.editable || !item.contextMatches;
+      select.disabled = reason.disabled = state.writing || state.uncertain || state.loading || controller.isReadDenied() || !item?.editable;
+      save.disabled = blocked; reload.disabled = state.writing || state.uncertain || state.loading || controller.isReadDenied();
+      save.textContent = state.writing ? 'Aguardando confirmação…' : 'Salvar cota'; preview.textContent = 'Cota atual: ' + (item ? label(item.quotaOwner) : 'não consultada') + '. Nova cota: ' + (OWNERS.includes(state.quotaOwner) ? label(state.quotaOwner) : 'selecione acima') + '.';
+    }
+    const controller = createController({ invoke, getRecords, getGeneration, isActive, parseDate, ...(getRecovery ? { getRecovery } : {}), ...(onSaved ? { onSaved } : {}), onChange: render });
+    body.addEventListener('click', event => { const button = event.target.closest('[data-ras-history-quota]'); if (button && body.contains(button) && !button.disabled) void controller.open(button.getAttribute('data-ras-history-quota')); });
+    select.addEventListener('change', () => controller.setDraft({ quotaOwner: select.value })); reason.addEventListener('input', () => controller.setDraft({ reason: reason.value }));
+    form.addEventListener('submit', event => { event.preventDefault(); void controller.save(); }); close.addEventListener('click', controller.close); reload.addEventListener('click', () => { void controller.reloadSelection(); }); retry.addEventListener('click', () => { void controller.retry(); }); recovery.addEventListener('click', () => { void controller.recover(); }); dialog.addEventListener('cancel', event => { event.preventDefault(); controller.close(); });
+    host.__bnxHistoryQuota = controller; render(); return controller;
+  }
+  return Object.freeze({ READ, WRITE, OWNERS, label, context, sameContext, validateRead, validateAssignment, createController, cellHtml, mount });
+});
+
+</script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.98.3</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.99.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.98.3">v2.98.3</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.99.0">v2.99.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6202,8 +6549,8 @@
               <div class="ras-history-period-actions"><button id="ras-history-clear-period" class="secondary" type="button">Limpar período</button></div>
             </div>
             <p id="ras-history-period-error" role="alert" hidden>A data inicial deve ser anterior ou igual à data final.</p>
-            <p class="ras-history-help">Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:8%"><col style="width:20%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:5%"><col style="width:10%"><col style="width:9%"><col style="width:11%"></colgroup><thead><tr><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
+            <p class="ras-history-help">A cota é independente da unidade do serviço. Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de RAS — deslize para consultar todas as colunas"><table class="ras-history-table"><colgroup><col style="width:7%"><col style="width:18%"><col style="width:8%"><col style="width:10%"><col style="width:7%"><col style="width:9%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:10%"></colgroup><thead><tr><th scope="col">Data</th><th scope="col">Militar</th><th scope="col">Unidade do serviço</th><th scope="col">Viatura/local</th><th scope="col">Função</th><th scope="col">Ciclo/Modelo</th><th scope="col">Horas</th><th scope="col">Resultado</th><th scope="col">Origem</th><th scope="col">Cota</th><th scope="col">Ação</th></tr></thead><tbody id="ras-history-rows"></tbody></table></div>
             <div id="ras-history-empty" class="empty" hidden>Nenhum lançamento encontrado.</div>
           </section>
 
@@ -7964,6 +8311,7 @@
       });
       if (state.rasTab === 'admin' && state.page === 'ras' && !state.rasAdminLoaded && !state.rasAdminLoading) loadRasAdminData(false);
       if (state.rasTab === 'reports' && state.page === 'ras') BNXRasReportsUi.loadContext(false);
+      if (window.BNXRasHistoryQuotaPanel) window.BNXRasHistoryQuotaPanel.activate();
     }
 
     var BNXRasReportsModel = (function createRasReportsModel() {
@@ -8559,7 +8907,7 @@
         const action = actions.length ? '<div class="ras-row-actions">' + actions.join('') + '</div>' : '—';
         return '<tr><td><strong>' + escapeHtml(formatRasOpportunityDate_(item.date) || '—') + '</strong></td><td>' + rasPersonHtml(Object.assign({}, item, { rank: callPlanRank(item.rank) })) + '</td>' + serviceCells + '<td>' +
           escapeHtml(cycleChance) + '</td><td>' + rasHours(item.hours) + '</td><td>' + rasStatusHtml(item.situationKey, item.situation) +
-          '</td><td>' + originButton + '</td><td>' + action + '</td></tr>';
+          '</td><td>' + originButton + '</td>' + window.BNXRasHistoryQuotaUi.cellHtml(item.id) + '<td>' + action + '</td></tr>';
       }).join('');
       elements.rasHistoryEmpty.hidden = rows.length > 0;
       elements.rasHistoryRows.querySelectorAll('[data-ras-finalize]').forEach(function(button) {
@@ -8571,6 +8919,7 @@
       elements.rasHistoryRows.querySelectorAll('[data-ras-observation]').forEach(function(button) {
         button.addEventListener('click', function() { openRasHistoryObservation_(rows[Number(button.dataset.rasObservation)]); });
       });
+      if (window.BNXRasHistoryQuotaPanel) window.BNXRasHistoryQuotaPanel.sync(rows);
     }
 
     function renderRasBalances() {
@@ -21687,6 +22036,7 @@
     elements.scaleGuardProposalDialog.addEventListener('click', function(event) {
       if (event.target === elements.scaleGuardProposalDialog) closeScaleGuardProposal();
     });
+    window.BNXRasHistoryQuotaPanel = window.BNXRasHistoryQuotaUi.mount({ document: document, runner: BNX_rpc.run, getRecords: function() { return (state.rasData && state.rasData.records) || []; }, getGeneration: function() { return state.rasRequestId; }, isActive: function() { var workspace = document.getElementById('central-workspace'); return state.page === 'ras' && state.rasTab === 'history' && state.rasLoaded && !elements.rasContent.hidden && !elements.rasViewHistory.hidden && workspace && !workspace.hidden && !workspace.hasAttribute('inert'); }, getRecovery: function() { return window.BNXRasHistoryQuotaRecovery || null; }, onSaved: function() { if (window.BNXRasMonthlyBudgetPanel) return window.BNXRasMonthlyBudgetPanel.refresh(true); }, parseDate: rasOpportunityDateParts_, formatDate: formatRasOpportunityDate_ });
     window.BNXRasMonthlyBudgetPanel = window.BNXRasUnitQuotaUi.mount({ document: document, container: document.getElementById('ras-unit-quota-panel'), runner: BNX_rpc.run });
     initializeRasCancellation_();
     initializeRasAdminApplicants_();
