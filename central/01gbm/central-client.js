@@ -752,8 +752,8 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
   function exact(value, keys) {
     if (!plain(value) || Reflect.ownKeys(value).length !== keys.length || keys.some(key => !Object.hasOwn(Object.getOwnPropertyDescriptor(value, key) || {}, 'value'))) throw failure('RAS_RESPONSE_INVALID');
   }
-  function clone(value, maxBytes = MAX_RESPONSE_BYTES) {
-    let budget = 20000; const parents = new Set();
+  function clone(value, maxBytes = MAX_RESPONSE_BYTES, maxNodes = 20000) {
+    let budget = maxNodes; const parents = new Set();
     function copy(v, depth) {
       if (--budget < 0 || depth > 16) throw failure('RAS_DATA_INVALID');
       if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number' && Number.isFinite(v)) return v;
@@ -1010,7 +1010,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
         const promise = hold(transaction); void beginRefresh(transaction); return promise;
       }
       exact(response, ['v', 'status', 'result']); if (response.v !== 1 || response.status !== 'ok') throw failure('RAS_RESPONSE_INVALID');
-      return clone(response.result);
+      return clone(response.result, MAX_RESPONSE_BYTES, 100000);
     }
     async function write(transaction) {
       let sent = false;
@@ -1035,7 +1035,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
         }
         exact(response, ['v', 'status', 'result'].concat(transaction.read ? [] : ['requestId']));
         if (response.v !== 1 || response.status !== 'ok' || !transaction.read && response.requestId !== transaction.requestId) throw failure('RAS_RESPONSE_INVALID');
-        settle(transaction, null, clone(response.result));
+        settle(transaction, null, clone(response.result, MAX_RESPONSE_BYTES, transaction.read ? 100000 : 20000));
       } catch (error) {
         if (pending !== transaction) return;
         if (transaction.read) { settle(transaction, failure(error?.code || 'RAS_NETWORK', error?.message || NETWORK)); return; }
@@ -1068,14 +1068,14 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
               if (maintenance.status === 'confirmed') {
                 await resumeBusiness(transaction);
                 if (transaction.outcome?.error) throw transaction.outcome.error;
-                if (transaction.outcome) return { v: 1, status: 'confirmed', requestId, result: clone(transaction.outcome.result) };
+                if (transaction.outcome) return { v: 1, status: 'confirmed', requestId, result: clone(transaction.outcome.result, MAX_RESPONSE_BYTES, transaction.read ? 100000 : 20000) };
               } else { transaction.phase = 'refresh_uncertain'; notify(REFRESH_UNCERTAIN); }
               return { v: 1, status: 'pending', requestId };
             }
             const raw = await exchange({ method: 'GET', requestId, generation: getGeneration() });
             const receipt = validateReceipt(raw, requestId);
             if (disposed || pending !== transaction) throw failure('RAS_RECEIPT_NOT_AVAILABLE');
-            if (receipt.status === 'confirmed') settle(transaction, null, clone(receipt.result));
+            if (receipt.status === 'confirmed') settle(transaction, null, clone(receipt.result, MAX_RESPONSE_BYTES, transaction.read ? 100000 : 20000));
             else if (receipt.status === 'rejected') settle(transaction, failure('RAS_RULE_REJECTED', 'O servidor não aceitou o lançamento. Seus dados foram mantidos para revisão.'));
             else { transaction.phase = 'uncertain'; notify(); }
             return receipt;
