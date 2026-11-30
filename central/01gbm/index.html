@@ -604,6 +604,9 @@
     .home-list { display: grid; }
     .home-return { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 15px; border-bottom: 1px solid #e7ecef; }
     .home-return:last-child { border-bottom: 0; }
+    .home-return-actions { display: grid; gap: 5px; }
+    #home-page .home-return .home-return-assignment-warning { width: fit-content; margin-top: 6px; padding: 4px 7px; border: 1px solid #c96d61; border-radius: 5px; background: #fff1ee; color: #8b211c; font-weight: 700; }
+    #home-page .home-return .home-return-assignment-note { margin-top: 6px; color: #526779; font-size: 11px; }
     .home-return strong, .home-return span { display: block; }
     .home-return strong { font-size: 12px; }
     .home-return span { margin-top: 3px; color: #687885; font-size: 11px; }
@@ -4431,13 +4434,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.8</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.9</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.8">v2.100.8</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.9">v2.100.9</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -8188,6 +8191,7 @@
           refreshMilitaryUnitOptions();
           state.totals = payload.totals || {};
           state.generatedAt = payload.generatedAt || '';
+          state.homeReturns = homeReturnReviewPayload_(payload.homeReturns);
           // A identificação visível é preenchida pela sessão autorizada.
           updateStats(state.totals);
           renderHome();
@@ -8200,6 +8204,7 @@
         .withFailureHandler(function(error) {
           setLoading(false);
           elements.homeRefresh.disabled = false;
+          state.homeReturns = null;
           elements.homeUpdated.textContent = 'Falha na atualização';
           elements.homeReturnCount.textContent = 'Consulta indisponível';
           elements.homeReturnList.innerHTML = '<div class="empty">Não foi possível carregar o resumo do efetivo.</div>';
@@ -19106,6 +19111,85 @@
       return returnDay === null || today === null ? null : returnDay - today;
     }
 
+
+    function homeReturnRg_(value) {
+      return String(value || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    }
+
+    function homeReturnReviewPayload_(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)
+        || homeReturnDaysUntil_(value.dateIso, value.dateIso) !== 0
+        || !Array.isArray(value.items) || value.items.length > 10000) return null;
+      const statuses = ['assigned', 'missing_wing', 'missing_role', 'missing_both', 'not_applicable', 'unknown'];
+      const seen = new Set(), items = [];
+      for (const item of value.items) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)
+          || typeof item.rg !== 'string' || !/^\d{1,20}$/.test(item.rg)
+          || typeof item.displayName !== 'string' || !item.displayName.trim() || item.displayName.length > 300
+          || typeof item.returnDate !== 'string' || brazilianToIso(item.returnDate) !== value.dateIso
+          || !statuses.includes(item.assignmentStatus)
+          || typeof item.wingLabel !== 'string' || item.wingLabel.length > 300
+          || typeof item.roleLabel !== 'string' || item.roleLabel.length > 300) return null;
+        const rg = homeReturnRg_(item.rg);
+        if (!rg || seen.has(rg)) return null;
+        seen.add(rg);
+        items.push({ rg: item.rg, displayName: item.displayName.trim(), returnDate: item.returnDate,
+          assignmentStatus: item.assignmentStatus, wingLabel: item.wingLabel.trim(), roleLabel: item.roleLabel.trim() });
+      }
+      return { dateIso: value.dateIso, items: items };
+    }
+
+    function homeReturnItems_(currentData, todayIso) {
+      const current = new Map(), returns = new Map();
+      currentData.forEach(function(military) {
+        const key = homeReturnRg_(military.rg);
+        if (key) current.set(key, military);
+        const iso = brazilianToIso(military.returnDate);
+        if (!iso || military.available) return;
+        const days = homeReturnDaysUntil_(iso, todayIso);
+        if (days === null || days < 0 || days > 7) return;
+        if (key) returns.set(key, { military: military, daysUntilReturn: days });
+      });
+      const review = homeReturnReviewPayload_(state.homeReturns);
+      if (review && review.dateIso === todayIso) review.items.forEach(function(item) {
+        const key = homeReturnRg_(item.rg), military = current.get(key);
+        // Bootstrap membership is the existing authorized/current directory.
+        // A historical/former or stale-account DTO cannot create a new card.
+        if (!military) return;
+        returns.set(key, { military: Object.assign({}, military, { displayName: item.displayName,
+          returnDate: item.returnDate }), daysUntilReturn: 0, todayReturn: true,
+          assignmentStatus: item.assignmentStatus, wingLabel: item.wingLabel, roleLabel: item.roleLabel });
+      });
+      return Array.from(returns.values()).sort(function(a, b) {
+        if (a.daysUntilReturn !== b.daysUntilReturn) return a.daysUntilReturn - b.daysUntilReturn;
+        return Number(a.military.seniorityOrder || 999999) - Number(b.military.seniorityOrder || 999999);
+      });
+    }
+
+    function homeReturnAssignmentText_(item) {
+      if (!item.todayReturn || item.daysUntilReturn !== 0) return '';
+      const labels = {
+        missing_wing: 'Sem ala no Mapa das Alas',
+        missing_role: 'Sem função no Mapa das Alas',
+        missing_both: 'Sem ala e sem função no Mapa das Alas',
+        unknown: 'Não foi possível conferir a alocação no Mapa das Alas.'
+      };
+      if (labels[item.assignmentStatus]) return labels[item.assignmentStatus];
+      if (item.assignmentStatus === 'assigned') return [item.wingLabel, item.roleLabel].filter(Boolean).join(' • ');
+      return '';
+    }
+
+    function homeReturnNeedsAssignment_(item) {
+      return item.todayReturn === true && item.daysUntilReturn === 0
+        && ['missing_wing', 'missing_role', 'missing_both'].includes(item.assignmentStatus);
+    }
+
+    function homeReturnCanOpenMap_() {
+      const nav = elements.navWingsMap;
+      return !!nav && !nav.hidden && !nav.disabled
+        && (typeof nav.getAttribute !== 'function' || nav.getAttribute('aria-disabled') !== 'true');
+    }
+
     function renderHome() {
       const currentData = currentMilitaryData();
       const activeTotal = currentData.filter(function(military) { return military.available; }).length;
@@ -19120,34 +19204,33 @@
       elements.homeUpdated.textContent = state.generatedAt ? 'Atualizado em ' + state.generatedAt : 'Dados carregados';
 
       const todayIso = permutaTodayIso();
-      const returns = currentData.map(function(military) {
-        const iso = brazilianToIso(military.returnDate);
-        if (!iso || military.available) return null;
-        const daysUntilReturn = homeReturnDaysUntil_(iso, todayIso);
-        if (daysUntilReturn === null || daysUntilReturn < 0 || daysUntilReturn > 7) return null;
-        return { military: military, daysUntilReturn: daysUntilReturn };
-      }).filter(Boolean).sort(function(a, b) {
-        if (a.daysUntilReturn !== b.daysUntilReturn) return a.daysUntilReturn - b.daysUntilReturn;
-        return Number(a.military.seniorityOrder || 999999) - Number(b.military.seniorityOrder || 999999);
-      });
+      const returns = homeReturnItems_(currentData, todayIso);
 
       elements.homeReturnCount.textContent = returns.length + (returns.length === 1 ? ' militar' : ' militares');
       elements.homeReturnList.innerHTML = returns.length ? returns.map(function(item) {
         const military = item.military;
         const timing = item.daysUntilReturn === 0 ? 'hoje' : (item.daysUntilReturn === 1 ? 'amanhã' : 'em ' + item.daysUntilReturn + ' dias');
-        const leaveTypes = (military.currentLeaveTypes || []).join(', ') || military.situation;
+        const leaveTypes = item.todayReturn ? 'Retorno ao serviço' : (military.currentLeaveTypes || []).join(', ') || military.situation;
         const today = item.daysUntilReturn === 0;
         const tomorrow = item.daysUntilReturn === 1;
         const soon = item.daysUntilReturn >= 2 && item.daysUntilReturn <= 3;
+        const assignmentText = homeReturnAssignmentText_(item), needsAssignment = homeReturnNeedsAssignment_(item);
+        const mapAction = item.todayReturn && (needsAssignment || item.assignmentStatus === 'unknown') && homeReturnCanOpenMap_();
         return '<div class="home-return' + (today ? ' return-today' : (tomorrow ? ' return-tomorrow' : (soon ? ' return-soon' : ''))) + '">' +
           '<div><strong>' + escapeHtml(military.displayName) + '</strong><span>' + escapeHtml(leaveTypes) + ' • retorno ' + escapeHtml(military.returnDate) + ' (' + escapeHtml(timing) + ')</span>' +
-          (today ? '<span class="home-return-badge">Retorno hoje</span>' : (tomorrow ? '<span class="home-return-badge">Retorno amanhã</span>' : '')) + '</div>' +
-          '<button type="button" data-home-rg="' + escapeHtml(military.rg) + '">Abrir ficha</button>' +
+          (today ? '<span class="home-return-badge">Retorno hoje</span>' : (tomorrow ? '<span class="home-return-badge">Retorno amanhã</span>' : '')) +
+          (assignmentText ? '<span class="' + (needsAssignment ? 'home-return-assignment-warning' : 'home-return-assignment-note') + '">' + escapeHtml(assignmentText) + '</span>' : '') + '</div>' +
+          '<div class="home-return-actions"><button type="button" data-home-rg="' + escapeHtml(military.rg) + '">Abrir ficha</button>' +
+          (mapAction ? '<button type="button" data-home-map="true">Mapa das Alas</button>' : '') + '</div>' +
           '</div>';
       }).join('') : '<div class="empty">Nenhum retorno previsto para os próximos sete dias.</div>';
 
       elements.homeReturnList.querySelectorAll('[data-home-rg]').forEach(function(button) {
         button.addEventListener('click', function() { openMilitaryFromHome(button.dataset.homeRg); });
+      });
+
+      elements.homeReturnList.querySelectorAll('[data-home-map]').forEach(function(button) {
+        button.addEventListener('click', function() { if (homeReturnCanOpenMap_()) setPage('wings-map'); });
       });
 
       elements.homeUnits.innerHTML = ['1º GBM', 'DBM 1/1'].map(function(group) {
