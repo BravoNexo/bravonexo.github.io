@@ -880,7 +880,13 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
       if (typeof id !== 'string' || !UUID.test(id) || allocated.has(id.toLowerCase())) throw failure('RAS_REQUEST_INVALID');
       allocated.add(id.toLowerCase()); return id;
     }
-    async function exchange({ method, body, requestId, generation, credentialScope, maintenance = false, onSent = () => {} }) {
+    let exchangeLane = Promise.resolve();
+    function exchange(input) {
+      const result = exchangeLane.then(() => exchangeNow(input));
+      exchangeLane = result.then(() => undefined, () => undefined);
+      return result;
+    }
+    async function exchangeNow({ method, body, requestId, generation, credentialScope, maintenance = false, onSent = () => {} }) {
       preflight(); const abort = new AbortController(); let reader, response, sent = false;
       const interrupted = new Promise((_, reject) => abort.signal.addEventListener('abort', () => reject(failure('RAS_NETWORK')), { once: true }));
       void interrupted.catch(() => {}); active.add(abort);
@@ -927,6 +933,11 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
           return validateRefreshRequired(value, body?.requestId);
         }
         if (value?.state === 'refresh_required') throw failure('RAS_RESPONSE_INVALID');
+        if (response.status === 503 && method === 'POST' && !maintenance && WRITES.includes(body?.action) && value?.status === 'busy') {
+          exact(value, ['v', 'status', 'requestId', 'admitted']);
+          if (value.v !== 1 || !UUID.test(body.requestId || '') || value.requestId !== body.requestId || value.admitted !== false) throw failure('RAS_RESPONSE_INVALID');
+          return value;
+        }
         if (!response.ok) {
           exact(value, ['v', 'status', 'error']); exact(value.error, ['code']);
           if (value.v === 1 && value.status === 'error' && value.error.code === 'RAS_BUSY') throw failure('RAS_BUSY', BUSY);
@@ -1022,7 +1033,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
           if (response.v !== 1 || response.requestId !== transaction.requestId || response.admitted !== false) throw failure('RAS_RESPONSE_INVALID');
           // Valid only for this original POST. GET/not_found/timeouts never
           // establish non-admission. Preserve caller fields; no re-POST.
-          settle(transaction, failure('RAS_BUSY', BUSY)); return;
+          settle(transaction, nonAdmission(transaction, 'RAS_BUSY', BUSY)); return;
         }
         if(quotaRefusals.has(response)){const message=response.error.code==='RAS_QUOTA_SELECTION_REQUIRED'?'Selecione a cota do RAS e atualize os dados antes de tentar novamente.':'A cota ou a divisão foi alterada. Atualize os dados e revise a operação antes de tentar novamente.';settle(transaction,nonAdmission(transaction,response.error.code,message));return;}
         if (transaction.method === 'updateRasMonthlyReceiptAdmin' && response?.status === 'not_admitted') {
