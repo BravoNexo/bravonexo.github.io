@@ -2477,6 +2477,9 @@
     .ras-admin-warning { margin-bottom: 13px; padding: 11px 13px; border: 1px solid #e2c58f; border-radius: 9px; background: #fff9ed; color: #73551e; line-height: 1.4; }
     .ras-eligibility-rule { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 11px 13px; border: 1px solid #b9d9d2; border-radius: 9px; color: #2e5b55; background: #f2faf7; font-size: 12px; line-height: 1.45; }
     .ras-eligibility-rule strong { flex: 0 0 auto; color: #185f50; }
+    .ras-eligibility-bulk-controls { grid-template-columns: minmax(180px, 280px) auto minmax(180px, 1fr); align-items: end; gap: 12px; padding: 12px; border: 1px solid #c4d7e2; border-radius: 9px; background: #f4f8fb; }
+    .ras-eligibility-bulk-controls small { align-self: center; color: #4d687a; font-size: 12px; }
+    @media(max-width:680px) { .ras-eligibility-bulk-controls { grid-template-columns: 1fr; } }
     .ras-eligibility-action { min-height: 32px; padding: 6px 10px; white-space: nowrap; }
     .ras-eligibility-modal-card { width: min(560px, 100%); }
     .ras-eligibility-modal-card textarea { min-height: 88px; resize: vertical; }
@@ -3001,7 +3004,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=8baa99c3b568bdfaa6cd" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=8048cfe6345cf1b08a70" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4426,13 +4429,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.6</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.100.7</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.6">v2.100.6</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.100.7">v2.100.7</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6940,6 +6943,11 @@
               <div class="field"><label for="ras-eligibility-search">Localizar militar</label><input id="ras-eligibility-search" type="search" placeholder="Nome, RG, situação ou motivo" autocomplete="off"></div>
               <div class="field"><label for="ras-eligibility-status">Resultado hoje</label><select id="ras-eligibility-status"><option value="all">Todos</option><option value="eligible">Concorrem hoje</option><option value="excluded">Não concorrem hoje</option></select></div>
             </div>
+            <div id="ras-eligibility-bulk-controls" class="ras-toolbar ras-eligibility-bulk-controls" hidden>
+              <div class="field"><label for="ras-eligibility-bulk-unit">Alterar concorrência por unidade</label><select id="ras-eligibility-bulk-unit"><option value="">Selecione a unidade</option><option value="1º GBM">1º GBM</option><option value="DBM 1/1">DBM 1/1</option></select></div>
+              <button id="ras-eligibility-bulk-open" type="button" class="secondary" disabled>Alterar em lote</button>
+              <small id="ras-eligibility-bulk-status" role="status" aria-live="polite">Selecione a unidade para alterar a concorrência em lote.</small>
+            </div>
             <div class="table-wrap"><table><thead><tr><th>Militar</th><th>E-mail</th><th>Acesso</th><th>Situação hoje</th><th>Definição administrativa</th><th>Resultado hoje</th><th>Motivo</th><th>Ação</th></tr></thead><tbody id="ras-eligibility-rows"></tbody></table></div>
             <div id="ras-eligibility-empty" class="empty" hidden>Nenhum militar encontrado.</div>
           </section>
@@ -8045,6 +8053,10 @@
       rasBalancesCount: document.getElementById('ras-balances-count'),
       rasBalancesRows: document.getElementById('ras-balances-rows'),
       rasBalancesEmpty: document.getElementById('ras-balances-empty'),
+      rasEligibilityBulkControls: document.getElementById('ras-eligibility-bulk-controls'),
+      rasEligibilityBulkUnit: document.getElementById('ras-eligibility-bulk-unit'),
+      rasEligibilityBulkOpen: document.getElementById('ras-eligibility-bulk-open'),
+      rasEligibilityBulkStatus: document.getElementById('ras-eligibility-bulk-status'),
       rasEligibilitySearch: document.getElementById('ras-eligibility-search'),
       rasEligibilityStatus: document.getElementById('ras-eligibility-status'),
       rasEligibilityCount: document.getElementById('ras-eligibility-count'),
@@ -9314,6 +9326,7 @@
     }
 
     function renderRasEligibility() {
+      updateRasEligibilityBulkControls_();
       const query = normalize(elements.rasEligibilitySearch.value).trim();
       const status = elements.rasEligibilityStatus.value;
       const rows = ((state.rasData && state.rasData.eligibility) || []).filter(function(item) {
@@ -9340,19 +9353,156 @@
       elements.rasEligibilityEmpty.hidden = rows.length > 0;
     }
 
+
+    function rasEligibilityBulkItems_(unit) {
+      const source = state.rasData && state.rasData.eligibility;
+      if (!Array.isArray(source) || !['1º GBM', 'DBM 1/1'].includes(unit)) return null;
+      const rows = source.filter(function(item) { return item.scopeUnit === unit; });
+      const seen = new Set(), items = [];
+      for (const item of rows) {
+        const rg = String(item.rg === null || item.rg === undefined ? '' : item.rg).trim();
+        if (!/^\d+$/.test(rg) || seen.has(rg) || !['eligible', 'excluded'].includes(item.administrativeEligibilityKey)) return null;
+        seen.add(rg);
+        items.push({ rg: rg, administrativeEligibilityKey: item.administrativeEligibilityKey,
+          administrativeReason: String(item.administrativeReason || '').trim(), automaticBlocked: item.automaticBlocked === true });
+      }
+      return items.sort(function(a, b) { return a.rg.localeCompare(b.rg, 'pt-BR', { numeric: true }); });
+    }
+
+    function updateRasEligibilityBulkControls_() {
+      const allowed = state.rasEligibilityBulkAllowed === true && !!state.rasEligibilityBulkActor;
+      const unit = elements.rasEligibilityBulkUnit.value;
+      const items = state.rasLoaded ? rasEligibilityBulkItems_(unit) : null;
+      elements.rasEligibilityBulkControls.hidden = !allowed;
+      elements.rasEligibilityBulkOpen.disabled = !allowed || state.rasEligibilityBulkBusy === true || !items || !items.length;
+      elements.rasEligibilityBulkStatus.textContent = !unit ? 'Selecione a unidade para alterar a concorrência em lote.'
+        : !items || !items.length ? 'Nenhum cadastro RAS da unidade disponível. Use Atualizar dados para conferir.'
+        : items.length + ' militares cadastrados no RAS. Os filtros da tabela não limitam este lote.';
+    }
+
+    function setRasEligibilityBulkAllowed_(allowed, actorId) {
+      if (state.rasEligibilityBulk && state.rasEligibilityBulk.actor !== (actorId || '')) {
+        state.rasEligibilityBulk = null;
+        state.rasEligibilityBulkBusy = false;
+        elements.rasEligibilityEditor.hidden = true;
+        elements.rasEligibilityEditorClose.disabled = false;
+        elements.rasEligibilityEditorSave.disabled = false;
+        elements.rasEligibilityChoice.disabled = false;
+        elements.rasEligibilityReason.disabled = false;
+      }
+      state.rasEligibilityBulkAllowed = allowed === true;
+      state.rasEligibilityBulkActor = actorId || '';
+      updateRasEligibilityBulkControls_();
+      if (state.rasEligibilityBulkBusy !== true) updateRasEligibilityBulkSummary_();
+    }
+
+    function rasEligibilityBulkSummary_(snapshot, concorre, reason) {
+      const key = concorre ? 'eligible' : 'excluded', desiredReason = concorre ? '' : reason;
+      const changed = snapshot.items.filter(function(item) {
+        return item.administrativeEligibilityKey !== key || item.administrativeReason !== desiredReason;
+      }).length;
+      return { total: snapshot.items.length, changed: changed, unchanged: snapshot.items.length - changed,
+        blocked: snapshot.items.filter(function(item) { return item.automaticBlocked; }).length };
+    }
+
+    function updateRasEligibilityBulkSummary_() {
+      const snapshot = state.rasEligibilityBulk;
+      if (!snapshot) return;
+      const concorre = elements.rasEligibilityChoice.value === 'eligible';
+      const reason = concorre ? '' : elements.rasEligibilityReason.value.trim();
+      const summary = rasEligibilityBulkSummary_(snapshot, concorre, reason);
+      elements.rasEligibilityEditorSubtitle.textContent = snapshot.unit + ' • ' + summary.total + ' militares cadastrados no RAS • ' + summary.changed + ' serão alterados • ' + summary.unchanged + ' já estão nessa condição';
+      elements.rasEligibilityAutomaticNote.hidden = false;
+      elements.rasEligibilityAutomaticNote.textContent = 'Este lote considera todos os cadastros RAS atuais da unidade, independentemente dos filtros da tabela. '
+        + 'Afastamentos e demais impedimentos automáticos continuam sendo conferidos na data de cada RAS.'
+        + (summary.blocked ? ' Hoje há ' + summary.blocked + ' militares com impedimento automático neste grupo.' : '');
+      elements.rasEligibilityEditorSave.textContent = 'Aplicar em lote';
+      elements.rasEligibilityEditorSave.disabled = state.rasEligibilityBulkBusy === true || state.rasEligibilityBulkAllowed !== true
+        || snapshot.actor !== state.rasEligibilityBulkActor || summary.changed === 0 || !concorre && reason.length < 3;
+    }
+
+    function openRasEligibilityBulkEditor_() {
+      if (state.rasEligibilityBulkAllowed !== true || !state.rasEligibilityBulkActor || state.rasEligibilityBulkBusy === true) return;
+      if (!elements.rasEligibilityEditor.hidden && elements.rasEligibilityEditorSave.disabled && !state.rasEligibilityBulk) return;
+      const unit = elements.rasEligibilityBulkUnit.value, items = state.rasLoaded ? rasEligibilityBulkItems_(unit) : null;
+      if (!items || !items.length) { showToast('Atualize os dados do RAS e confira os cadastros da unidade antes de alterar em lote.'); return; }
+      state.rasEligibilityBulk = { actor: state.rasEligibilityBulkActor, unit: unit, items: items };
+      state.rasEligibilityEditingRg = '';
+      elements.rasEligibilityEditorTitle.textContent = 'Alterar concorrência em lote';
+      elements.rasEligibilityChoice.value = 'eligible';
+      elements.rasEligibilityReason.value = '';
+      setRasEligibilityEditorError('');
+      updateRasEligibilityEditorFields();
+      updateRasEligibilityBulkSummary_();
+      elements.rasEligibilityEditor.hidden = false;
+    }
+
+    function saveRasEligibilityBulkDefinition_() {
+      const snapshot = state.rasEligibilityBulk;
+      if (!snapshot || state.rasEligibilityBulkAllowed !== true || !state.rasEligibilityBulkActor
+        || snapshot.actor !== state.rasEligibilityBulkActor || state.rasEligibilityBulkBusy === true) return;
+      const concorre = elements.rasEligibilityChoice.value === 'eligible';
+      const reason = concorre ? '' : elements.rasEligibilityReason.value.trim();
+      if (!concorre && reason.length < 3) { setRasEligibilityEditorError('Informe o motivo para Não concorre.'); elements.rasEligibilityReason.focus(); return; }
+      const summary = rasEligibilityBulkSummary_(snapshot, concorre, reason);
+      if (!summary.changed) { setRasEligibilityEditorError('Todos os militares já estão nessa condição. Nenhuma alteração será enviada.'); return; }
+      if (!window.confirm('Confirmar ' + (concorre ? 'Concorre' : 'Não concorre') + ' para ' + snapshot.unit + '?\n\n'
+        + summary.total + ' militares cadastrados no RAS: ' + summary.changed + ' serão alterados e ' + summary.unchanged + ' permanecerão como estão.'
+        + (concorre ? '' : '\nMotivo: ' + reason) + '\n\nOs impedimentos automáticos por data serão preservados.')) return;
+      if (state.rasEligibilityBulkAllowed !== true || snapshot.actor !== state.rasEligibilityBulkActor) return;
+      const request = { scopeUnit: snapshot.unit, expectedRgs: snapshot.items.map(function(item) { return item.rg; }), concorre: concorre, reason: reason };
+      state.rasEligibilityBulkBusy = true;
+      elements.rasEligibilityEditorSave.disabled = true;
+      elements.rasEligibilityEditorSave.textContent = 'Salvando lote…';
+      elements.rasEligibilityEditorClose.disabled = true;
+      elements.rasEligibilityChoice.disabled = true;
+      elements.rasEligibilityReason.disabled = true;
+      setRasEligibilityEditorError('');
+      updateRasEligibilityBulkControls_();
+      BNX_rpc.run.withSuccessHandler(function(response) {
+        if (snapshot.actor !== state.rasEligibilityBulkActor) return;
+        state.rasEligibilityBulkBusy = false;
+        elements.rasEligibilityEditorClose.disabled = false;
+        elements.rasEligibilityChoice.disabled = false;
+        elements.rasEligibilityReason.disabled = false;
+        elements.rasEligibilityEditorSave.disabled = false;
+        elements.rasEligibilityEditorSave.textContent = 'Salvar definição';
+        if (response && response.dashboard) state.rasData = response.dashboard;
+        state.rasEligibilityBulk = null;
+        elements.rasEligibilityEditor.hidden = true;
+        renderRas();
+        loadRasAdminData(true);
+        showToast('Lote confirmado: ' + Number(response && response.changedCount || 0) + ' militares alterados; ' + Number(response && response.unchangedCount || 0) + ' preservados.');
+      }).withFailureHandler(function(error) {
+        if (snapshot.actor !== state.rasEligibilityBulkActor) return;
+        state.rasEligibilityBulkBusy = false;
+        elements.rasEligibilityEditorClose.disabled = false;
+        elements.rasEligibilityChoice.disabled = false;
+        elements.rasEligibilityReason.disabled = false;
+        elements.rasEligibilityEditorSave.disabled = false;
+        updateRasEligibilityBulkSummary_();
+        updateRasEligibilityBulkControls_();
+        setRasEligibilityEditorError(error && error.message ? error.message : 'Não foi possível confirmar o lote. Consulte o resultado antes de enviar novamente.');
+      }).updateRasEligibility(request);
+    }
+
     function setRasEligibilityEditorError(message) {
       elements.rasEligibilityEditorError.textContent = message || '';
       elements.rasEligibilityEditorError.hidden = !message;
     }
 
     function updateRasEligibilityEditorFields() {
+      if (state.rasEligibilityBulkBusy === true) return;
       const excluded = elements.rasEligibilityChoice.value === 'excluded';
       elements.rasEligibilityReasonField.hidden = !excluded;
       if (!excluded) elements.rasEligibilityReason.value = '';
       setRasEligibilityEditorError('');
+      updateRasEligibilityBulkSummary_();
     }
 
     function openRasEligibilityEditor(rg) {
+      if (state.rasEligibilityBulkBusy === true) return;
+      state.rasEligibilityBulk = null;
       if (!isOperationalMilitaryRg(rg)) {
         showToast('Ex-militares ou cadastros fora do efetivo atual não podem concorrer ao RAS.');
         return;
@@ -9380,13 +9530,15 @@
     }
 
     function closeRasEligibilityEditor() {
-      if (elements.rasEligibilityEditorSave.disabled) return;
+      if (state.rasEligibilityBulkBusy === true || !state.rasEligibilityBulk && elements.rasEligibilityEditorSave.disabled) return;
       elements.rasEligibilityEditor.hidden = true;
       state.rasEligibilityEditingRg = '';
+      state.rasEligibilityBulk = null;
       setRasEligibilityEditorError('');
     }
 
     function saveRasEligibilityDefinition() {
+      if (state.rasEligibilityBulk) { saveRasEligibilityBulkDefinition_(); return; }
       const rg = state.rasEligibilityEditingRg;
       if (!rg) return;
       if (!isOperationalMilitaryRg(rg)) {
@@ -22502,6 +22654,9 @@
       elements.rasHistoryFrom.value = ''; elements.rasHistoryTo.value = ''; renderRasHistory();
     });
     elements.rasBalancesSearch.addEventListener('input', renderRasBalances);
+    elements.rasEligibilityBulkUnit.addEventListener('change', updateRasEligibilityBulkControls_);
+    elements.rasEligibilityBulkOpen.addEventListener('click', openRasEligibilityBulkEditor_);
+    elements.rasEligibilityReason.addEventListener('input', updateRasEligibilityBulkSummary_);
     elements.rasEligibilitySearch.addEventListener('input', renderRasEligibility);
     elements.rasEligibilityStatus.addEventListener('change', renderRasEligibility);
     elements.rasEligibilityRows.addEventListener('click', function(event) {
