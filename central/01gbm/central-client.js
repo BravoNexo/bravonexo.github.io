@@ -713,6 +713,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
   const ENDPOINT = '/functions/v1/ras-central';
   const REFRESH_ENDPOINT = '/functions/v1/ras-leave-refresh';
   const REFRESH_REQUIRED = 'Atualização dos afastamentos necessária antes de continuar.';
+  const REFRESH_REVIEW = 'Os afastamentos foram atualizados. O lançamento não foi enviado. Revise os dados e confirme novamente.';
   const REFRESH_UNCERTAIN = 'A atualização dos afastamentos ainda não foi confirmada. Seus dados foram mantidos. Consulte o resultado antes de continuar.';
   const READS = Object.freeze(['getRasDashboard', 'getScaleRasForDate', 'getRasAdminDashboard', 'getRasCancellationRequestsAdmin', 'previewRasDistributionAdmin', 'getRasMonthlyBudgetAdmin', 'getRasReportContextAdmin', 'getRasQuotaBudgetAdmin', 'getRasHistoryQuotaAdmin', 'getRasHistoryQuotaBudgetAdmin']);
   const WRITES = Object.freeze(['updateRasEligibility', 'createRasRecord', 'finalizeRasSchedule', 'createRasOpportunityAdmin', 'configureRasCycleAdmin', 'createRasOpportunitiesBatchAdmin', 'createDirectRasGrantAdmin', 'correctDirectRasGrantAdmin', 'cancelRasOpportunitiesAdmin', 'executeRasDistributionAdmin', 'decideRasCancellationRequestAdmin', 'saveRasMonthlyReceiptAdmin', 'updateRasMonthlyReceiptAdmin', 'setRasOpportunityQuotaAdmin', 'setRasRecordQuotaAdmin', 'setRasRecordsQuotaAdmin']);
@@ -907,7 +908,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
         const work = Promise.resolve().then(() => {
           if (disposed || abort.signal.aborted || generation !== getGeneration()) throw failure('RAS_SESSION_CHANGED', AUTH);
           sent = true; onSent();
-          return fetchImpl(url, { method, headers: { Authorization: 'Bearer ' + token, apikey: config.publishableKey, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: serialized } : {}), signal: abort.signal, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+          return fetchImpl(url, { method, headers: { Authorization: 'Bearer ' + token, apikey: config.publishableKey, Accept: !maintenance && method === 'POST' && typeof body?.requestId === 'string' ? 'application/json; ras-refresh=review' : 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: serialized } : {}), signal: abort.signal, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
         });
         void work.then(r => { if (abort.signal.aborted) { try { void Promise.resolve(r.body?.cancel()).catch(() => {}); } catch (_) {} } }).catch(() => {});
         response = await Promise.race([work, interrupted]);
@@ -980,7 +981,10 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
       try {
         const r = await exchange({ method: 'POST', maintenance: true, requestId: transaction.refreshId, generation: transaction.generation, credentialScope: transaction.credentialScope || transaction,
           body: { v: 1, app: 'RAS_LEAVE_REFRESH', unit: '01gbm', action: 'refresh', requestId: transaction.refreshId } });
-        if (r.status === 'confirmed') { await resumeBusiness(transaction); return; }
+        if (r.status === 'confirmed') {
+          if (!transaction.read) { settle(transaction, nonAdmission(transaction, 'RAS_REFRESH_REQUIRED', REFRESH_REVIEW)); return; }
+          await resumeBusiness(transaction); return;
+        }
         if (r.status === 'busy' || r.status === 'not_admitted') { settle(transaction, nonAdmission(transaction, r.status === 'busy' ? 'RAS_BUSY' : 'RAS_REFRESH_NOT_ADMITTED', r.status === 'busy' ? BUSY : REFRESH_REQUIRED)); return; }
         throw failure('RAS_NETWORK');
       } catch (e) {
@@ -1079,6 +1083,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
             if (refreshing) {
               const maintenance = await exchange({ method: 'GET', maintenance: true, requestId: transaction.refreshId, generation: transaction.generation, credentialScope: transaction.credentialScope || transaction });
               if (maintenance.status === 'confirmed') {
+                if (!transaction.read) { const error = nonAdmission(transaction, 'RAS_REFRESH_REQUIRED', REFRESH_REVIEW); settle(transaction, error); throw error; }
                 await resumeBusiness(transaction);
                 if (transaction.outcome?.error) throw transaction.outcome.error;
                 if (transaction.outcome) return { v: 1, status: 'confirmed', requestId, result: clone(transaction.outcome.result, MAX_RESPONSE_BYTES, 100000) };
