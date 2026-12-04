@@ -1293,6 +1293,9 @@
     .ras-schedule-note { display: block; margin-top: 5px; color: #23617e; font-size: 10px; font-weight: 700; }
     .ras-row-action { min-height: 28px; border: 1px solid #9fc5d7; border-radius: 7px; padding: 5px 8px; color: #195a78; background: #f1f9fc; font-size: 10px; font-weight: 700; white-space: nowrap; }
     .ras-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ras-complete-action { color: #155b49; background: #e8f6ef; border-color: #a2cabc; }
+    .ras-history-completion-message { margin: 7px 0; padding: 7px 10px; border-radius: 7px; color: #184f42; background: #e8f6ef; font-size: 12px; }
+    .ras-history-completion-message.is-error { color: #8e312a; background: #fff0ed; }
     .ras-history-table { min-width: 1250px; table-layout: fixed; }
     .ras-history-table th, .ras-history-table td { padding: 10px; vertical-align: top; overflow-wrap: anywhere; }
     .ras-history-table .ras-history-service { white-space: normal; line-height: 1.45; }
@@ -3009,7 +3012,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=e4e6e99360e342cc8714" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=13e524e2ae79bc5b0575" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4434,13 +4437,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.104.4</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.104.5</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.104.4">v2.104.4</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.104.5">v2.104.5</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6929,6 +6932,7 @@
               <div class="ras-history-period-actions"><button id="ras-history-clear-period" class="secondary" type="button">Limpar período</button></div>
             </div>
             <p id="ras-history-period-error" role="alert" hidden>A data inicial deve ser anterior ou igual à data final.</p>
+            <div id="ras-history-completion-message" class="ras-history-completion-message" hidden><span id="ras-history-completion-text" role="status"></span></div>
             <p id="ras-history-quota-filter-status" role="status" aria-live="polite" hidden></p>
             <p class="ras-history-help">A cota é independente da unidade do serviço. Passe o mouse sobre a origem ou toque/clique para ler a observação completa.</p>
             </div>
@@ -9281,7 +9285,77 @@
   return Boolean(day && (!start || day.iso >= start) && (!end || day.iso <= end));
 }
 
+    function rasHistoryToday_() {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      return ['year', 'month', 'day'].map(function(type) {
+        return parts.find(function(part) { return part.type === type; }).value;
+      }).join('-');
+    }
+
+    function rasHistoryCompletionDetails_(record, today) {
+      if (!record || !record.scheduled || !isOperationalMilitaryRg(record.rg)) return null;
+      const date = rasOpportunityDateParts_(record.dateIso || record.date);
+      const hours = Number(record.hours);
+      if (!date || date.iso > today || !Number.isFinite(hours) || hours <= 0) return null;
+      const who = [callPlanRank(record.rank), record.name].filter(Boolean).join(' ');
+      return {
+        date: date.iso,
+        hours: hours,
+        label: (who ? who + ' · ' : '') + 'RG ' + record.rg + ' · ' + date.label,
+      };
+    }
+
+    function setRasHistoryCompletion_(saving, message, failed) {
+      const notice = document.getElementById('ras-history-completion-message');
+      document.getElementById('ras-history-completion-text').textContent = message;
+      if (saving) notice.dataset.rasCompleting = 'true';
+      else delete notice.dataset.rasCompleting;
+      notice.classList.toggle('is-error', Boolean(failed));
+      notice.hidden = !message;
+      elements.rasHistoryRows.querySelectorAll('[data-ras-complete], [data-ras-finalize]').forEach(function(button) {
+        button.disabled = saving || button.getAttribute('data-central-readonly') === 'true';
+      });
+    }
+
+    function completeRasFromHistory_(recordId) {
+      const notice = document.getElementById('ras-history-completion-message');
+      if (notice.dataset.rasCompleting || !elements.rasEditor.hidden) return;
+      const records = (state.rasData && state.rasData.records) || [];
+      const record = records.find(function(item) { return item.id === recordId; });
+      const details = rasHistoryCompletionDetails_(record, rasHistoryToday_());
+      if (!details) {
+        showToast('Este lançamento não está disponível para confirmar como realizado. Atualize o Histórico.');
+        return;
+      }
+      const summary = details.label + ' · ' + String(details.hours).replace('.', ',') + 'h';
+      const service = [record.serviceUnit, record.serviceLocation, record.serviceRole].filter(Boolean).join(' · ');
+      if (!window.confirm('Marcar este RAS como realizado?\n\n' + summary + (service ? '\n' + service : ''))) return;
+
+      setRasHistoryCompletion_(true, 'Confirmando o resultado de ' + details.label + '…');
+      BNX_rpc.run
+        .withSuccessHandler(function() {
+          setRasHistoryCompletion_(false, 'RAS realizado confirmado · ' + details.label + '.');
+          refreshScaleRasAfterMutation_(details.date);
+          showToast('Resultado do RAS salvo com sucesso.');
+          loadRasData(false);
+        })
+        .withFailureHandler(function(error) {
+          const message = error?.code === 'RAS_RULE_REJECTED'
+            ? 'Este envio não gravou o resultado. Atualize os dados e confira o agendamento no Histórico.'
+            : error?.message || 'Não foi possível confirmar o resultado do RAS.';
+          setRasHistoryCompletion_(false, message, true);
+        })
+        .finalizeRasSchedule({
+          id: record.id, rg: record.rg, date: details.date, hours: details.hours,
+          situation: 'Realizado', confirmUnchangedSchedule: true
+        });
+    }
+
     function renderRasHistory() {
+      const today = rasHistoryToday_();
+      const completionDisabled = document.getElementById('ras-history-completion-message').dataset.rasCompleting ? ' disabled' : '';
       const query = normalize(elements.rasHistorySearch.value).trim();
       const status = elements.rasHistoryStatus.value;
       const periodFrom = elements.rasHistoryFrom.value, periodTo = elements.rasHistoryTo.value;
@@ -9309,7 +9383,11 @@
           actions.push('<button class="ras-row-action" type="button" data-ras-correct="' + escapeHtml(item.id) + '">Corrigir lançamento</button>');
         }
         if (item.scheduled && isOperationalMilitaryRg(item.rg)) {
-          actions.push('<button class="ras-row-action" type="button" data-ras-finalize="' + escapeHtml(item.id) + '">' + (item.overdue ? 'Informar resultado' : 'Finalizar') + '</button>');
+          const completion = rasHistoryCompletionDetails_(item, today);
+          if (completion) {
+            actions.push('<button class="ras-row-action ras-complete-action" type="button" data-ras-complete="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml('Marcar como realizado: ' + completion.label) + '"' + completionDisabled + '>Marcar como realizado</button>');
+          }
+          actions.push('<button class="ras-row-action" type="button" data-ras-finalize="' + escapeHtml(item.id) + '"' + completionDisabled + '>' + (item.overdue ? 'Informar resultado' : 'Finalizar') + '</button>');
         } else if (item.scheduled && !actions.length) {
           actions.push('<span class="former-record-note">Somente consulta</span>');
         }
@@ -9320,6 +9398,9 @@
           '</td><td>' + originButton + '</td>' + window.BNXRasHistoryQuotaUi.cellHtml(item.id) + '<td>' + action + '</td></tr>';
       }).join('');
       elements.rasHistoryEmpty.hidden = rows.length > 0;
+      elements.rasHistoryRows.querySelectorAll('[data-ras-complete]').forEach(function(button) {
+        button.addEventListener('click', function() { completeRasFromHistory_(button.dataset.rasComplete); });
+      });
       elements.rasHistoryRows.querySelectorAll('[data-ras-finalize]').forEach(function(button) {
         button.addEventListener('click', function() { openRasEditor('finalize', button.dataset.rasFinalize); });
       });
