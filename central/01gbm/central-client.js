@@ -435,9 +435,49 @@ function BNXMountSqlArchiveRibbon({environment,client,controller,transport,edito
   const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,ACTOR=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,SHA=/^[a-f0-9]{64}$/;
   const button=doc.createElement('button'),group=doc.createElement('div'),buttons=doc.createElement('div'),label=doc.createElement('span'),notice=doc.createElement('p'),placeholder=doc.createElement('span');
   placeholder.hidden=true;button.type='button';button.id='scale-archive-action';decorate(button,'Arquivar cópia no Drive','M3 4h18v5H3z M5 9v12h14V9 M9 13h6','scale-archive-action');
+  const caption = button.querySelector('span');
+  const fill = doc.createElement('span');
+  fill.className = 'scale-archive-progress-fill';
+  fill.setAttribute('aria-hidden', 'true');
+  button.appendChild(fill);
   group.className='scale-command-group';group.id='scale-sql-archive-group';buttons.className='scale-command-group-buttons';label.className='scale-command-group-label';label.textContent='Arquivo no Drive';buttons.appendChild(button);group.append(buttons,label);
   notice.className='scale-workspace-output-notice';notice.id='scale-sql-archive-notice';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.hidden=true;view.before(notice);
   let ready=false,editable=false,scope=-1,actor='',state=null,record=null,loaded=false,storageBlocked=false,busy=false,destroyed=false,sequence=0,message='';
+
+  const watchDuration = 90_000;
+  let sendingStage = '', watchUntil = 0, watchDelay = 4_000, watchTimer = null;
+  let shownNotice = '', shownArchiveUrl = '';
+
+  function stopWatch() {
+    if (watchTimer === null) return;
+    environment.clearTimeout(watchTimer);
+    watchTimer = null;
+  }
+
+  function beginWatch() {
+    watchUntil = Date.now() + watchDuration;
+    watchDelay = 4_000;
+  }
+
+  function scheduleWatch(watching) {
+    if (!watching || busy || doc.hidden || doc.visibilityState === 'hidden') {
+      stopWatch();
+      return;
+    }
+    if (watchTimer !== null) return;
+    const own = scope, who = actor, selected = record;
+    watchTimer = environment.setTimeout(() => {
+      watchTimer = null;
+      if (!scoped(own, who) || record !== selected || selected.status !== 'pending') return;
+      if (doc.hidden || doc.visibilityState === 'hidden' || Date.now() >= watchUntil) {
+        paint();
+        return;
+      }
+      watchDelay = Math.min(watchDelay * 2, 15_000);
+      void query(true);
+    }, Math.min(watchDelay, watchUntil - Date.now()));
+  }
+
   const same=(a,b)=>!!a&&!!b&&['dateIso','workspaceRevision','stateHash'].every(k=>a[k]===b[k]);
   const pending=()=>record&&['unknown','pending','review'].includes(record.status);
   const currentActor=()=>{try{return getActorId();}catch{return '';}};
@@ -448,21 +488,121 @@ function BNXMountSqlArchiveRibbon({environment,client,controller,transport,edito
   function currentRecord(){const source=proof();return !!(record&&workspaceReady()&&same(record,reference())&&source?.compositionId===record.compositionId&&source?.compositionRevision===record.compositionRevision);}
   const storageKey=who=>'bnx-central-sql-archive:01gbm:'+who+':'+dateIso+':v1';
   function persist(value){environment.sessionStorage.setItem(storageKey(value.actorId),JSON.stringify(value));}
-  function load(){if(loaded||!active())return;loaded=true;try{const raw=environment.sessionStorage.getItem(storageKey(actor));if(!raw)return;if(raw.length>8192)throw Error();const r=JSON.parse(raw);if(!r||Object.keys(r).sort().join(',')!=='actorId,archive,compositionId,compositionRevision,dateIso,requestId,stateHash,status,version,workspaceRevision'||r.version!==1||r.actorId!==actor||r.dateIso!==dateIso||!UUID.test(r.requestId||'')||!UUID.test(r.compositionId||'')||!Number.isSafeInteger(r.compositionRevision)||r.compositionRevision<1||!Number.isSafeInteger(r.workspaceRevision)||r.workspaceRevision<1||!SHA.test(r.stateHash||'')||!['unknown','pending','ready','review','stale','not_found'].includes(r.status))throw Error();record={...r,archive:null,status:['ready'].includes(r.status)?'unknown':r.status};}catch{storageBlocked=true;message='Não foi possível conferir a referência do arquivamento nesta aba. Preserve esta janela e confira o acesso antes de continuar.';}}
-  function paint(value=state){state=value||state;if(typeof state?.editable==='boolean')editable=state.editable;load();const direct=active();if(direct){if(!placeholder.parentNode)legacy.replaceWith(placeholder);if(!group.parentNode)ribbon.appendChild(group);}else{group.remove();if(placeholder.parentNode)placeholder.replaceWith(legacy);}group.hidden=!direct;notice.hidden=!direct;button.disabled=busy||storageBlocked||!direct||(!pending()&&!workspaceReady())||record?.status==='ready'&&currentRecord()||record?.status==='stale'&&same(record,reference());button.querySelector('span').textContent=busy?'Conferindo arquivamento…':pending()?'Conferir arquivamento':'Arquivar cópia no Drive';button.setAttribute('aria-busy',String(busy));button.title=pending()?'Consultar esta mesma solicitação, sem repetir o envio.':'Arquivar a versão finalizada no arquivo mensal, sem aguardar a planilha compartilhada.';notice.replaceChildren();notice.textContent=message||(!workspaceReady()&&!pending()?'Finalize a escala sem alterações pendentes antes de arquivar.':'A cópia no arquivo mensal usa a versão finalizada. A atualização da planilha é independente.');
-    if(active()&&record?.status==='ready'&&record.archive?.artifact&&currentRecord()){const f=record.archive.artifact,link=doc.createElement('a');link.textContent=' Abrir escala arquivada';link.href='https://docs.google.com/spreadsheets/d/'+f.spreadsheetId+'/edit#gid='+f.sheetId;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.addEventListener('click',event=>{if(!active()||record?.status!=='ready'||!currentRecord())event.preventDefault();});notice.appendChild(link);}}
+  function load(){if(loaded||!active())return;loaded=true;try{const raw=environment.sessionStorage.getItem(storageKey(actor));if(!raw)return;if(raw.length>8192)throw Error();const r=JSON.parse(raw);if(!r||Object.keys(r).sort().join(',')!=='actorId,archive,compositionId,compositionRevision,dateIso,requestId,stateHash,status,version,workspaceRevision'||r.version!==1||r.actorId!==actor||r.dateIso!==dateIso||!UUID.test(r.requestId||'')||!UUID.test(r.compositionId||'')||!Number.isSafeInteger(r.compositionRevision)||r.compositionRevision<1||!Number.isSafeInteger(r.workspaceRevision)||r.workspaceRevision<1||!SHA.test(r.stateHash||'')||!['unknown','pending','ready','review','stale','not_found'].includes(r.status))throw Error();record={...r,archive:null,status:['ready'].includes(r.status)?'unknown':r.status};if(record.status==='pending'){message=receivedMessage;beginWatch();}}catch{storageBlocked=true;message='Não foi possível conferir a referência do arquivamento nesta aba. Preserve esta janela e confira o acesso antes de continuar.';}}
+  function paint(value = state) {
+    state = value || state;
+    if (typeof state?.editable === 'boolean') editable = state.editable;
+    load();
+    const direct = active();
+    if (direct) {
+      if (!placeholder.parentNode) legacy.replaceWith(placeholder);
+      if (!group.parentNode) ribbon.appendChild(group);
+    } else {
+      group.remove();
+      if (placeholder.parentNode) placeholder.replaceWith(legacy);
+    }
+    group.hidden = !direct;
+    notice.hidden = !direct;
+
+    const queued = record?.status === 'pending';
+    const watching = direct && queued && !storageBlocked && Date.now() < watchUntil;
+    const archived = record?.status === 'ready' && currentRecord();
+    const stage = direct && (sendingStage || (archived ? 'ready' : queued ? 'pending' : ''));
+    if (stage) button.setAttribute('data-archive-progress', stage);
+    else button.removeAttribute('data-archive-progress');
+    button.setAttribute('data-archive-watching', String(watching));
+    button.setAttribute('aria-busy', String(busy));
+    button.disabled = busy || storageBlocked || !direct || (!pending() && !workspaceReady()) ||
+      archived || (record?.status === 'stale' && same(record, reference()));
+    caption.textContent = archived ? 'Arquivada no Drive' : sendingStage ? 'Solicitando arquivamento…' :
+      watching ? 'Arquivando…' : busy ? 'Conferindo arquivamento…' :
+      pending() ? 'Conferir arquivamento' : 'Arquivar cópia no Drive';
+    button.title = archived ? 'Cópia oficial arquivada no arquivo mensal.' :
+      pending() ? 'Consultar esta mesma solicitação, sem repetir o envio.' :
+      'Arquivar a versão finalizada no arquivo mensal, sem aguardar a planilha compartilhada.';
+    scheduleWatch(watching);
+
+    const text = message || (!workspaceReady() && !pending() ?
+      'Finalize a escala sem alterações pendentes antes de arquivar.' :
+      'A cópia no arquivo mensal usa a versão finalizada. A atualização da planilha é independente.');
+    const artifact = archived && record.archive?.artifact;
+    const archiveUrl = artifact ? 'https://docs.google.com/spreadsheets/d/' +
+      artifact.spreadsheetId + '/edit#gid=' + artifact.sheetId : '';
+    if (shownNotice === text && shownArchiveUrl === archiveUrl) return;
+    shownNotice = text;
+    shownArchiveUrl = archiveUrl;
+    notice.textContent = text;
+    if (archiveUrl) {
+      const link = doc.createElement('a');
+      link.textContent = ' Abrir escala arquivada';
+      link.href = archiveUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.referrerPolicy = 'no-referrer';
+      link.addEventListener('click', event => {
+        if (!active() || record?.status !== 'ready' || !currentRecord()) event.preventDefault();
+      });
+      notice.appendChild(link);
+    }
+  }
   function scoped(own,who){return active()&&scope===own&&actor===who;}
-  function accept(value,selected){if(!value||value.requestId!==selected.requestId)throw Error();if(value.archive&&(!same(value.archive,selected)||value.archive.compositionId!==selected.compositionId||value.archive.compositionRevision!==selected.compositionRevision))throw Error();const next={...selected,status:value.status,archive:value.archive};persist(next);record=next;message=value.status==='ready'?(currentRecord()?'Cópia oficial arquivada no arquivo mensal.':'A solicitação anterior foi arquivada. A versão desta janela precisa ser conferida; seus ajustes foram preservados.'):value.status==='not_found'?'A consulta confirmou que esta solicitação foi encerrada sem arquivo. Você pode iniciar um novo pedido.':value.status==='stale'?'A solicitação corresponde a uma versão anterior. Confira a versão finalizada antes de arquivar novamente.':value.status==='review'?'O resultado precisa ser conferido. Use Conferir arquivamento; nenhum envio será repetido.':'Arquivamento solicitado. Use Conferir arquivamento para acompanhar a conclusão.';}
-  async function query(){if(!active()||busy||!record||storageBlocked)return;const own=scope,who=actor,selected=record,ticket=++sequence;busy=true;paint();try{const value=await client.receipt({requestId:selected.requestId,dateIso});if(!scoped(own,who)||sequence!==ticket||record!==selected)return;accept(value,selected);}catch{if(scoped(own,who)&&sequence===ticket)message='Não foi possível confirmar o arquivamento. A referência foi preservada; consulte novamente sem repetir o envio.';}finally{if(scoped(own,who)&&sequence===ticket){busy=false;paint();}}}
-  async function archive(){if(!active()||busy||storageBlocked)return;if(pending())return query();if(!workspaceReady()||record?.status==='ready'&&currentRecord()||record?.status==='stale'&&same(record,reference()))return;const own=scope,who=actor,ref=reference(),rasRevision=editor.getSourceRevision?.(),ticket=++sequence;busy=true;message='Conferindo a versão finalizada para arquivamento…';paint();
+  const receivedMessage = 'Arquivamento recebido. Você já pode fechar esta janela.';
+
+  function accept(value, selected, automatic = false) {
+    if (!value || value.requestId !== selected.requestId) throw Error();
+    if (value.archive && (!same(value.archive, selected) ||
+      value.archive.compositionId !== selected.compositionId ||
+      value.archive.compositionRevision !== selected.compositionRevision)) throw Error();
+    const next = { ...selected, status: value.status, archive: value.archive };
+    persist(next);
+    record = next;
+    if (value.status === 'pending' && !automatic) beginWatch();
+    if (value.status === 'ready') {
+      message = currentRecord() ? 'Cópia oficial arquivada no arquivo mensal.' :
+        'A solicitação anterior foi arquivada. A versão desta janela precisa ser conferida; seus ajustes foram preservados.';
+    } else if (value.status === 'not_found') {
+      message = 'A consulta confirmou que esta solicitação foi encerrada sem arquivo. Você pode iniciar um novo pedido.';
+    } else if (value.status === 'stale') {
+      message = 'A solicitação corresponde a uma versão anterior. Confira a versão finalizada antes de arquivar novamente.';
+    } else if (value.status === 'review') {
+      message = 'O resultado precisa ser conferido. Use Conferir arquivamento; nenhum envio será repetido.';
+    } else {
+      message = receivedMessage;
+    }
+  }
+
+  async function query(automatic = false) {
+    if (!active() || busy || !record || storageBlocked || (automatic && record.status !== 'pending')) return;
+    const own = scope, who = actor, selected = record, ticket = ++sequence;
+    busy = true;
+    paint();
+    try {
+      const value = await client.receipt({requestId: selected.requestId, dateIso});
+      if (!scoped(own, who) || sequence !== ticket || record !== selected) return;
+      accept(value, selected, automatic);
+    } catch {
+      if (scoped(own, who) && sequence === ticket) {
+        message = selected.status === 'pending' ? receivedMessage :
+          'Não foi possível confirmar o arquivamento. A referência foi preservada; consulte novamente sem repetir o envio.';
+      }
+    } finally {
+      if (scoped(own, who) && sequence === ticket) {
+        busy = false;
+        paint();
+      }
+    }
+  }
+  async function archive(){if(!active()||busy||storageBlocked)return;if(pending())return query();if(!workspaceReady()||record?.status==='ready'&&currentRecord()||record?.status==='stale'&&same(record,reference()))return;const own=scope,who=actor,ref=reference(),rasRevision=editor.getSourceRevision?.(),ticket=++sequence;busy=true;sendingStage='checking';message='Conferindo a versão finalizada para arquivamento…';paint();
     const bound=()=>scoped(own,who)&&sequence===ticket&&workspaceReady()&&same(reference(),ref)&&editor.getSourceRevision?.()===rasRevision;
     try{let source=proof();if(!source){const fresh=await transport.read(dateIso);if(!bound())return;const item=fresh?.item;if(!item||item.legacy!==false||item.status!=='finalized'||item.dateIso!==dateIso||item.revision!==ref.workspaceRevision||item.stateHash!==ref.stateHash)throw Error();if(await editor.restoreSqlPdfSource(item,bound)!==true||!bound())throw Error();source=proof();}if(!source||!bound())throw Error();
-      const selected={version:1,actorId:who,requestId:environment.crypto.randomUUID(),dateIso,workspaceRevision:ref.workspaceRevision,stateHash:ref.stateHash,compositionId:source.compositionId,compositionRevision:source.compositionRevision,status:'unknown',archive:null};if(!UUID.test(selected.requestId))throw Error();try{persist(selected);}catch{message='Não foi possível preservar a referência do arquivamento. Nenhum pedido foi enviado.';return;}record=selected;message='Solicitando o arquivamento desta versão finalizada…';paint();
+      const selected={version:1,actorId:who,requestId:environment.crypto.randomUUID(),dateIso,workspaceRevision:ref.workspaceRevision,stateHash:ref.stateHash,compositionId:source.compositionId,compositionRevision:source.compositionRevision,status:'unknown',archive:null};if(!UUID.test(selected.requestId))throw Error();try{persist(selected);}catch{message='Não foi possível preservar a referência do arquivamento. Nenhum pedido foi enviado.';return;}record=selected;sendingStage='submitting';message='Solicitando o arquivamento desta versão finalizada…';paint();
       try{const value=await client.request({requestId:selected.requestId,dateIso,workspaceRevision:ref.workspaceRevision,stateHash:ref.stateHash});if(!scoped(own,who)||sequence!==ticket||record!==selected)return;accept(value,selected);}catch(error){if(scoped(own,who)&&sequence===ticket){if(error?.code==='ARCHIVE_STALE'&&error.notAdmitted===true){record={...selected,status:'stale'};persist(record);message='A versão finalizada mudou. Confira a versão salva antes de arquivar.';}else message='O resultado ainda não foi confirmado. Use Conferir arquivamento; a mesma solicitação foi preservada.';}}
-    }catch{if(scoped(own,who)&&sequence===ticket)message='Não foi possível conferir esta versão. Confira os avisos de RAS, permutas e observações; seus ajustes foram preservados.';}finally{if(scoped(own,who)&&sequence===ticket){busy=false;paint();}}
+    }catch{if(scoped(own,who)&&sequence===ticket)message='Não foi possível conferir esta versão. Confira os avisos de RAS, permutas e observações; seus ajustes foram preservados.';}finally{if(scoped(own,who)&&sequence===ticket){sendingStage='';busy=false;paint();}}
   }
+  const onVisibility = () => paint();
+  doc.addEventListener('visibilitychange', onVisibility);
   button.addEventListener('click',()=>{void archive();});
-  return Object.freeze({paint,setReady(value){const own=getGeneration(),who=currentActor(),next=value?.ready===true;if(!next||scope!==own||actor!==who){sequence++;busy=false;record=null;loaded=false;storageBlocked=false;message='';}scope=own;actor=who;ready=next;state=value;paint();},destroy(){destroyed=true;ready=false;sequence++;group.remove();notice.remove();placeholder.replaceWith(legacy);}});
+  return Object.freeze({paint,setReady(value){const own=getGeneration(),who=currentActor(),next=value?.ready===true;if(!next||scope!==own||actor!==who){sequence++;stopWatch();watchUntil=0;sendingStage='';busy=false;record=null;loaded=false;storageBlocked=false;message='';}scope=own;actor=who;ready=next;state=value;paint();},destroy(){destroyed=true;ready=false;sequence++;stopWatch();doc.removeEventListener('visibilitychange',onVisibility);group.remove();notice.remove();placeholder.replaceWith(legacy);}});
 }
 function BNXMountSqlPdfRibbon({environment,client,controller,transport,editor,dateIso,getGeneration,getActorId,download,notice,buttons,decorate}){
   if(!client||!['canUse','generate','receipt','links','calendar'].every(key=>typeof client[key]==='function'))return{active:()=>false,paint(){},setReady(){},destroy(){}};
