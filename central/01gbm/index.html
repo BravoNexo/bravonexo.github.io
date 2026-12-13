@@ -269,6 +269,8 @@
     .leave-launch-modal-card .decision-head span { overflow-wrap: anywhere; }
     .prep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .prep-grid .wide { grid-column: 1 / -1; }
+    button[data-leave-cancel] { color: #8a3030; border-color: #ddbcbc; background: #fff8f8; }
+    #prep-save[data-leave-cancel] { color: #fff; border-color: #8a3030; background: #8a3030; }
     .prep-grid input, .prep-grid select, .prep-grid textarea { min-height: 36px; font-size: 12px; }
     .prep-grid textarea { min-height: 82px; resize: vertical; }
     .prep-preview { margin-top: 8px; padding: 8px 9px; border-radius: 7px; color: #315467; background: #e8f1f5; font-size: 11px; }
@@ -417,7 +419,7 @@
     .vacation-period.cancelled { color: #8a3030; background: #f8e3e3; }
     .vacation-period.other { color: #77509a; background: #eee7f5; }
     .vacation-period.missing { color: #7a5412; background: #fff0c7; }
-    .vacation-actions { display: flex; gap: 6px; }
+    .vacation-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .vacation-actions button { min-height: 30px; border: 1px solid #bdcbd4; border-radius: 7px; padding: 5px 9px; color: #24495f; background: #fff; font-size: 10px; font-weight: 600; white-space: nowrap; }
     .vacation-note { display: block; max-width: 250px; margin-top: 2px; color: #788792; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -3058,7 +3060,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=cecb2c7b75e690f54622" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=ea4a203232ec82f58d4b" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4483,13 +4485,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.109.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.110.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.109.0">v2.109.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.110.0">v2.110.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -7033,7 +7035,7 @@
           </div>
           <div class="decision-body">
             <div id="prep-vacation-confirmed" class="prep-preview" role="status" hidden></div>
-            <div class="prep-grid">
+            <div id="prep-leave-fields" class="prep-grid">
               <div id="prep-vacation-search-field" class="field wide" hidden><label for="prep-vacation-search">Buscar militar por nome ou RG</label><input id="prep-vacation-search" type="search" autocomplete="off"></div>
               <div id="prep-vacation-military-field" class="field wide" hidden><label for="prep-vacation-military">Militar</label><select id="prep-vacation-military"></select></div>
               <div id="prep-type-field" class="field wide"><label for="prep-type">Tipo</label><select id="prep-type"><option>Férias</option><option>LTS</option><option>DTS</option><option>Luto</option><option>Núpcias</option><option>Paternidade</option><option>Maternidade</option><option>ATSPF</option><option>LE</option><option>LTIP</option><option>Curso</option><option>Missão</option><option>Dispensa</option></select></div>
@@ -7044,6 +7046,9 @@
               <div class="field wide"><label for="prep-note">Nota / documento (opcional)</label><input id="prep-note" type="text" maxlength="150"></div>
               <div class="field wide"><label for="prep-bulletin">Boletim (opcional)</label><input id="prep-bulletin" type="text" maxlength="150"></div>
               <div class="field wide"><label for="prep-observations">Observações (opcional)</label><textarea id="prep-observations" maxlength="500"></textarea></div>
+            </div>
+            <div id="prep-cancel-fields" class="prep-grid" hidden>
+              <div class="field wide"><label for="prep-cancel-reason">Motivo do cancelamento (obrigatório)</label><textarea id="prep-cancel-reason" maxlength="300" required></textarea></div>
             </div>
             <div id="prep-preview" class="prep-preview" aria-live="polite">Informe o início e a quantidade de dias.</div>
             <div id="prep-receipt"></div>
@@ -7494,6 +7499,8 @@
       vacationLaunch: null,
       canLaunchVacation: false,
       leaveWriteBusy: false,
+      leaveCancelPending: null,
+      leaveConfirmedCancellations: new Set(),
       leaveConfirmedEdits: {},
       militaryEditorMode: '',
       militaryOriginalRg: '',
@@ -7746,6 +7753,9 @@
       prepDtsService24h: document.getElementById('prep-dts-service-24h'),
       prepDtsService24hField: document.getElementById('prep-dts-service-24h-field'),
       prepStart: document.getElementById('prep-start'),
+      prepLeaveFields: document.getElementById('prep-leave-fields'),
+      prepCancelFields: document.getElementById('prep-cancel-fields'),
+      prepCancelReason: document.getElementById('prep-cancel-reason'),
       prepDays: document.getElementById('prep-days'),
       prepYear: document.getElementById('prep-year'),
       prepYearField: document.getElementById('prep-year-field'),
@@ -21584,9 +21594,7 @@
           record.referenceYear ? 'Ref. ' + record.referenceYear : ''
         ].filter(Boolean).join(' • ');
         const note = [record.dtsService24hLabel, record.bulletin, record.note].filter(Boolean).join(' — ');
-        const cancelAction = record.manageable && !former
-          ? '<button type="button" class="danger" data-action="cancel" data-id="' + escapeHtml(record.id) + '">Cancelar</button>' : '';
-        const actions = !former ? '<div class="history-actions">' + leaveEditActionHtml_(record, state.selectedRg) + cancelAction + '</div>' : '';
+        const actions = !former ? '<div class="history-actions">' + leaveEditActionHtml_(record, state.selectedRg) + '</div>' : '';
         const historicalNote = former ? '<span class="former-record-note">Somente consulta • vínculo histórico</span>' : '';
         return '<article class="history-item' + (record.isCurrent && !former ? ' current' : '') + (record.recordStatus === 'CANCELADO' ? ' cancelled' : '') + '">' +
           '<div class="history-top"><strong>' + escapeHtml(record.type) + '</strong><span>' + escapeHtml(record.isCurrent && !former ? 'VIGENTE' : (record.recordStatus || 'HISTÓRICO')) + '</span></div>' +
@@ -21599,9 +21607,6 @@
           '</article>';
       }).join('') : '<div class="profile-state">Nenhum afastamento encontrado neste filtro.</div>';
       bindLeaveEditActions_(elements.historyList);
-      elements.historyList.querySelectorAll('[data-action="cancel"]').forEach(function(button) {
-        button.addEventListener('click', function() { cancelHistoryRecord(button.dataset.id); });
-      });
     }
 
     function setProfileTab(tab) {
@@ -22063,7 +22068,8 @@
       moveLeaveReceiptNotice_(true);
       window.setTimeout(function() {
         const focusTarget = preferredField === 'military-search' ? elements.prepVacationSearch
-          : preferredField === 'start' ? elements.prepStart : elements.prepType;
+          : preferredField === 'start' ? elements.prepStart
+          : preferredField === 'cancel' ? elements.prepClose : elements.prepType;
         if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
       }, 0);
     }
@@ -22122,6 +22128,10 @@
       state.vacationLaunch = vacation ? { rg: '' } : null;
       setLeaveFormInputsDisabled_(false);
       elements.prepType.querySelectorAll('[data-leave-original-type]').forEach(function(option) { option.remove(); });
+      elements.prepLeaveFields.hidden = false;
+      elements.prepCancelFields.hidden = true;
+      elements.prepCancelReason.value = '';
+      elements.prepSave.removeAttribute('data-leave-cancel');
       elements.prepTitle.textContent = vacation ? 'Lançar férias' : 'Novo afastamento';
       elements.prepTypeField.hidden = Boolean(vacation);
       elements.prepVacationSearchField.hidden = !vacation;
@@ -22164,14 +22174,17 @@
 
     function leaveEditActionHtml_(record, rg) {
       if (record && record.periodStatusKey === 'missing') return '';
-      return canEditLeaveRecord_(record, rg)
-        ? '<button type="button" data-leave-edit-id="' + escapeHtml(record.id) + '" data-leave-edit-rg="' + escapeHtml(rg || record.rg) + '">Editar período</button>'
-        : '<span class="former-record-note">Somente consulta</span>';
+      if (!canEditLeaveRecord_(record, rg)) return '<span class="former-record-note">Somente consulta</span>';
+      const actionData = ' data-leave-edit-id="' + escapeHtml(record.id) + '" data-leave-edit-rg="' + escapeHtml(rg || record.rg) + '"';
+      return '<button type="button"' + actionData + '>Editar período</button>' + (record.manageable === true
+        ? ' <button type="button" data-leave-cancel aria-haspopup="dialog" aria-controls="launch-prep"' + actionData + '>Cancelar afastamento</button>' : '');
     }
 
     function bindLeaveEditActions_(container) {
       container.querySelectorAll('[data-leave-edit-id]').forEach(function(button) {
-        button.addEventListener('click', function() { openLeavePeriodEditor_(button.dataset.leaveEditId, button.dataset.leaveEditRg); });
+        button.addEventListener('click', function() {
+          openLeavePeriodEditor_(button.dataset.leaveEditId, button.dataset.leaveEditRg, button.hasAttribute('data-leave-cancel'));
+        });
       });
     }
 
@@ -22179,7 +22192,7 @@
       elements.launchPrep.querySelectorAll('.prep-grid input, .prep-grid select, .prep-grid textarea').forEach(function(field) { field.disabled = Boolean(disabled); });
     }
 
-    function openLeavePeriodEditor_(id, rg) {
+    function openLeavePeriodEditor_(id, rg, cancelling) {
       if (state.leaveWriteBusy) {
         showToast('Aguarde o término do salvamento do afastamento.');
         return;
@@ -22189,19 +22202,28 @@
         showToast('Este afastamento está disponível somente para consulta.');
         return;
       }
+      if (cancelling && leaveAwaitingReceipt_()) {
+        showToast('Consulte o resultado da operação pendente antes de cancelar um afastamento.');
+        return;
+      }
       if (!resetLaunchForm()) return;
       const requestId = ++state.leaveEditRequestId;
-      const context = { id: String(id), rg: String(military.rg), page: state.page, loading: true, blocked: true, original: null };
+      const context = { id: String(id), rg: String(military.rg), page: state.page, loading: true, blocked: true, original: null, cancelling };
       state.leaveEditContext = context;
       state.editingId = context.id;
-      elements.prepTitle.textContent = 'Editar afastamento';
+      elements.prepTitle.textContent = cancelling ? 'Cancelar afastamento' : 'Editar afastamento';
+      if (cancelling) {
+        elements.prepLeaveFields.hidden = true;
+        elements.prepCancelFields.hidden = false;
+        elements.prepSave.setAttribute('data-leave-cancel', '');
+      }
       elements.prepMilitary.textContent = (military.displayName || military.warName || 'Militar') + ' • RG ' + context.rg;
       elements.prepSave.disabled = true;
       elements.prepSave.textContent = 'Carregando período…';
       elements.prepClose.disabled = false;
-      elements.prepPreview.textContent = 'Consultando o registro original antes da edição…';
+      elements.prepPreview.textContent = cancelling ? 'Consultando o afastamento…' : 'Consultando o registro original antes da edição…';
       setLeaveFormInputsDisabled_(true);
-      openLaunchDialog('start');
+      openLaunchDialog(cancelling ? 'cancel' : 'start');
       const isCurrent = function() {
         return requestId === state.leaveEditRequestId && state.leaveEditContext === context && !elements.launchPrep.hidden;
       };
@@ -22210,7 +22232,7 @@
         context.loading = false;
         context.blocked = true;
         elements.prepSave.disabled = true;
-        elements.prepSave.textContent = 'Conferir e atualizar';
+        elements.prepSave.textContent = cancelling ? 'Confirmar cancelamento' : 'Conferir e atualizar';
         showPrepError((error && error.message ? error.message : String(error)) + ' Feche e abra novamente o período para consultar os dados atualizados.');
       };
       BNX_rpc.run
@@ -22224,9 +22246,23 @@
             fail({ message: 'O militar não pertence mais ao efetivo atual.' });
             return;
           }
+          if (cancelling && (record.manageable === false || !/^[a-f0-9]{64}$/.test(record.expectedFingerprint) ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(record.startDateIso || '') || !Number.isInteger(record.days) || record.days < 1)) {
+            fail({ message: 'Este afastamento não está disponível para cancelamento.' });
+            return;
+          }
           context.loading = false;
           context.blocked = false;
           context.original = Object.assign({}, record);
+          if (cancelling) {
+            elements.prepMilitary.textContent = (record.militaryName || military.displayName || 'Militar') + ' • RG ' + context.rg;
+            elements.prepPreview.textContent = record.type + ' • ' + formatLeavePeriod(record.startDateIso, record.days) + '. O registro e o motivo do cancelamento ficarão no histórico.';
+            elements.prepSave.disabled = false;
+            elements.prepSave.textContent = 'Confirmar cancelamento';
+            setLeaveFormInputsDisabled_(false);
+            if (document.activeElement === elements.prepClose) elements.prepCancelReason.focus();
+            return;
+          }
           if (!Array.from(elements.prepType.options).some(function(option) { return option.value === record.type; })) {
             const option = document.createElement('option');
             option.value = record.type;
@@ -22254,36 +22290,78 @@
         .getLeaveForEdit({ id: context.id, rg: context.rg });
     }
 
-    function cancelHistoryRecord(id) {
-      if (selectedMilitaryIsFormer()) {
-        showToast('O histórico de ex-militares está disponível somente para consulta.');
-        return;
-      }
-      const record = findHistoryRecord(id);
-      if (!record) return;
-      const reason = window.prompt('Informe o motivo do cancelamento de “' + record.type + '”:');
-      if (reason === null) return;
-      if (!reason.trim()) {
-        showToast('O motivo do cancelamento é obrigatório.');
-        return;
-      }
-      if (!window.confirm('Confirmar o cancelamento do registro ' + record.id + '?\n\nO registro será preservado no histórico.')) return;
+    function confirmLeaveCancellation_(result, context) {
+      const original = context ? context.original : {};
+      const rg = result.rg;
+      const key = canonicalMilitaryRg(rg) + '|' + result.id;
+      if (state.leaveConfirmedCancellations.has(key)) return;
+      state.leaveConfirmedCancellations.add(key);
+      delete state.leaveConfirmedEdits[key];
+      showToast('Afastamento cancelado e preservado no histórico.');
+      const returnDate = original.startDateIso && addDaysIso(original.startDateIso, original.days);
+      const keepDialogOpen = state.leaveEditContext !== context && !elements.launchPrep.hidden;
+      refreshAfterLeaveChange(rg, Object.assign({}, original, { returnDate }, result), keepDialogOpen);
+    }
 
+    function submitLeaveCancellation_(context) {
+      const reason = elements.prepCancelReason.value.trim();
+      if (!reason || reason.length > 300) {
+        showPrepError('Informe o motivo do cancelamento com até 300 caracteres.');
+        elements.prepCancelReason.focus();
+        return;
+      }
+      elements.prepError.hidden = true;
+      state.leaveWriteBusy = true;
+      state.leaveCancelPending = context;
+      setLeaveFormInputsDisabled_(true);
+      elements.prepSave.disabled = true;
+      elements.prepSave.textContent = 'Cancelando…';
       BNX_rpc.run
         .withSuccessHandler(function(result) {
-          showToast(result.type + ' cancelado com sucesso • ' + result.id);
-          refreshAfterLeaveChange(result.rg, Object.assign({}, record, result));
+          state.leaveWriteBusy = false;
+          state.leaveCancelPending = null;
+          context.blocked = true;
+          if (result?.action !== 'cancelled' || String(result.id) !== context.id || canonicalMilitaryRg(result.rg) !== canonicalMilitaryRg(context.rg)) {
+            if (state.leaveEditContext === context) showPrepError('Não foi possível conferir o cancelamento. Consulte o histórico antes de tentar novamente.');
+            return;
+          }
+          confirmLeaveCancellation_(result, context);
         })
         .withFailureHandler(function(error) {
-          showToast('Não foi possível cancelar: ' + (error && error.message ? error.message : error));
+          state.leaveWriteBusy = false;
+          const message = error && error.message ? error.message : String(error);
+          const conflict = /LEAVE_CONFLICT/.test(String(error && error.code || '') + ' ' + message);
+          const pending = leaveAwaitingReceipt_();
+          context.blocked = conflict || pending;
+          if (!pending) state.leaveCancelPending = null;
+          if (state.leaveEditContext !== context || elements.launchPrep.hidden) return;
+          setLeaveFormInputsDisabled_(context.blocked);
+          elements.prepSave.disabled = context.blocked;
+          elements.prepSave.textContent = 'Confirmar cancelamento';
+          if (!pending) showPrepError(message + (conflict ? ' Feche e abra novamente o afastamento para conferir a versão atual.' : ''));
         })
-        .cancelLeave({ id: record.id, reason: reason.trim() });
+        .cancelLeave({ id: context.id, rg: context.rg, expectedFingerprint: context.original.expectedFingerprint, reason: reason });
     }
 
-    function findHistoryRecord(id) {
-      const profile = state.profiles[state.selectedRg];
-      return profile && (profile.history || []).find(function(record) { return record.id === id; });
-    }
+    document.addEventListener('bnx:leave-receipt-settled', function(event) {
+      const { outcome, receipt } = event.detail || {};
+      const context = state.leaveCancelPending;
+      if (outcome === 'committed') {
+        if (receipt?.action !== 'cancelled' || !receipt.id || !receipt.rg) return;
+        if (context && (String(receipt.id) !== context.id || canonicalMilitaryRg(receipt.rg) !== canonicalMilitaryRg(context.rg))) return;
+        state.leaveCancelPending = null;
+        if (context) context.blocked = true;
+        confirmLeaveCancellation_(receipt, context);
+        return;
+      }
+      if (!context || !['not_sent', 'unchanged', 'closed_without_commit'].includes(outcome)) return;
+      state.leaveCancelPending = null;
+      context.blocked = false;
+      if (state.leaveEditContext !== context || elements.launchPrep.hidden) return;
+      setLeaveFormInputsDisabled_(false);
+      elements.prepSave.disabled = false;
+      elements.prepSave.textContent = 'Confirmar cancelamento';
+    });
 
     function brazilianToIso(value) {
       const match = String(value || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -22445,6 +22523,7 @@
     }
 
     function updateLaunchForm() {
+      if (state.leaveEditContext?.cancelling) return;
       const isVacation = normalize(elements.prepType.value) === 'ferias';
       const isDts = normalize(elements.prepType.value) === 'dts';
       const replacesPrevious = ['lts', 'dts'].indexOf(normalize(elements.prepType.value)) !== -1;
@@ -22500,6 +22579,10 @@
       const vacationLaunch = state.vacationLaunch;
       if (vacationLaunch && (!state.canLaunchVacation || !vacationLaunch.rg)) return;
       if (state.editingId && (!editContext || editContext.loading || editContext.blocked || !editContext.original)) return;
+      if (editContext?.cancelling) {
+        submitLeaveCancellation_(editContext);
+        return;
+      }
       const military = cadastroMilitaryByRg(editContext ? editContext.rg : (vacationLaunch ? vacationLaunch.rg : state.selectedRg));
       if (!military) return;
       if (isFormerMilitary(military)) {
