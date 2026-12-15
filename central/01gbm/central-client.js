@@ -236,7 +236,7 @@ var kt=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;f
     url.hash = '';
     url.search = '';
     url.searchParams.set('scaleWorkspaceDate',date);
-    url.searchParams.set('scaleWorkspaceVersion','2.110.1');
+    url.searchParams.set('scaleWorkspaceVersion','2.111.0');
     return url;
   }
 
@@ -813,7 +813,7 @@ function mergeCalendarArchiveStatuses(monthIso, response, days) {
   return statuses;
 }
 const BNXScaleCalendarDriveStyle = "\n#scale-page .sw-day[data-status=\"finalized\"][data-drive-complete=\"true\"] {\n  background: #ddf3e4;\n  border-color: #7ab692;\n  color: #174e38;\n}\n#scale-page .sw-legend .drive-complete:before { background: #ddf3e4; border-color: #7ab692; }\n#scale-page .sw-drive-status {\n  display: flex;\n  align-items: center;\n  align-self: flex-start;\n  max-width: 100%;\n  gap: 5px;\n  padding: 4px 6px;\n  border: 1px solid;\n  border-radius: 6px;\n  box-sizing: border-box;\n  font-size: 11px;\n  font-weight: 700;\n  line-height: 1.25;\n  overflow-wrap: anywhere;\n}\n#scale-page .sw-drive-status[data-drive-status=\"pending\"] {\n  position: relative;\n  padding-bottom: 9px;\n  background: #eaf4ff;\n  border-color: #96bce1;\n  color: #194d80;\n}\n#scale-page .sw-drive-status[data-drive-status=\"pending\"]::after {\n  content: '';\n  position: absolute;\n  right: 5px;\n  bottom: 3px;\n  left: 5px;\n  height: 2px;\n  border-radius: 2px;\n  background: linear-gradient(90deg, #c7ddf3 28%, #327cb6 50%, #c7ddf3 72%) 0 0 / 220% 100%;\n  animation: sw-drive-progress 1.9s ease-in-out infinite;\n}\n#scale-page .sw-drive-status[data-drive-status=\"review\"] { background: #fff0c9; border-color: #e3bb65; color: #624407; }\n#scale-page .sw-drive-status[data-drive-status=\"ready\"] { background: #edf7ee; border-color: #9fc7a9; color: #21583c; }\n#scale-page .sw-day[data-drive-complete=\"true\"] .sw-drive-status { background: #c4e8ce; border-color: #98caa7; }\n#scale-page .sw-drive-icon { display: inline-grid; place-items: center; width: 11px; height: 11px; flex: 0 0 11px; }\n#scale-page .sw-drive-status[data-drive-status=\"pending\"] .sw-drive-icon {\n  border: 1px solid currentColor;\n  border-right-color: transparent;\n  border-radius: 50%;\n  box-sizing: border-box;\n  animation: sw-drive-spin 1s linear infinite;\n}\n@keyframes sw-drive-spin { to { transform: rotate(1turn); } }\n@keyframes sw-drive-progress { from { background-position: 100% 0; } to { background-position: 0 0; } }\n@media (max-width: 680px) {\n  #scale-page .sw-drive-status { padding: 3px; font-size: 10px; }\n  #scale-page .sw-drive-icon { display: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  #scale-page .sw-drive-status[data-drive-status=\"pending\"] :is(.sw-drive-icon),\n  #scale-page .sw-drive-status[data-drive-status=\"pending\"]::after { animation: none; }\n}\n";
-function Ot({environment:e=window,transport:t,pdfTransport:a=null,archiveTransport:sqlArchiveClient=null,getActorId:s,getGeneration:i=()=>0,getVerifiedWindowSession,windowSessionKey,windowSessionIssuer}={}){let n=e.document,o=e.BNXCentralScaleEditor,p=na(e.location),h=n.getElementById("scale-page");if(!h||!o||!t)return{setReady(){}};let __driveTransport=t;t=Pt({legacy:t,native:a,getGeneration:i}),o.configure({captureScaleWorkspace:Et,applyScaleWorkspace:At});let r=(S,D)=>{let F=n.createElement(S);return D!==void 0&&(F.textContent=D),F},c=r("style");c.setAttribute("data-scale-workspace-style",""),c.textContent=oa+BNXScaleCalendarDriveStyle+"\n#scale-page .sw-drive-slot {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  align-items: start;\n  justify-items: start;\n}\n#scale-page .sw-drive-slot::before, #scale-page .sw-drive-slot > .sw-drive-status {\n  grid-area: 1 / 1;\n}\n#scale-page .sw-drive-slot::before {\n  content: 'Precisa de conferência';\n  visibility: hidden;\n  pointer-events: none;\n  box-sizing: border-box;\n  max-width: 100%;\n  border: 1px solid transparent;\n  padding: 4px 6px 9px 22px;\n  font-size: 11px;\n  font-weight: 700;\n  line-height: 1.25;\n  overflow-wrap: anywhere;\n}\n@media (max-width: 680px) {\n  #scale-page .sw-drive-slot::before { padding: 3px; font-size: 10px; }\n}\n",n.head.appendChild(c),n.documentElement.setAttribute("data-scale-workspace-mounted","1");let d=n.getElementById("scale-workspace-loading");d&&(d.hidden=!0);let l=!1,E=!1,_="",O=-1,m=0,k=[],u="",N=!1,f="",v="",y=new Map,A=new Map,b="";function x(){let S=new Date;return S.getFullYear()+"-"+String(S.getMonth()+1).padStart(2,"0")}if(p){let We=function(T){S.hidden=!T.ready,W.textContent=T.status==="finalized"?"Finalizada":T.status==="draft"?"Rascunho":"Nova escala",W.dataset.status=T.status,fe.textContent=T.message,Y.disabled=!T.editable||T.openingReady!==true||T.busy||T.pending||T.conflict||T.finalizing||!o.isReady()||o.isBusy(),ne.disabled=Y.disabled||o.isBusy(),Pe.hidden=!T.pending,Pe.disabled=T.busy,Pe.textContent=T.finalizing?"Conferir escala oficial":"Consultar tentativa",officialResumeButton.hidden=!T.resumeAllowed,officialResumeButton.disabled=T.busy||!T.resumeAllowed,be.hidden=!T.conflict,be.disabled=T.busy,o.lock(T.busy||T.finalizing||!T.editable||T.openingReady!==true),openingRecovery?.paint(T),Q?.paint(T)};n.body.classList.add("sw-compact"),e.BNXScaleWorkspaceParentMode=!1,n.title="Escala "+p.split("-").reverse().join("/")+" \xB7 BravoNexo";let S=r("header"),D=r("div"),F=r("h1","Escala de "+p.split("-").reverse().join("/")),G=r("small","BravoNexo Central \xB7 v2.110.1"),W=r("span"),we=r("div"),Y=r("button","Salvar rascunho"),ne=r("button","Finalizar escala"),Pe=r("button","Consultar tentativa"),officialResumeButton=r("button","Retomar finalização"),be=r("button","Carregar vers\xE3o salva"),ve=r("button","Fechar janela"),fe=r("p");Y.id="scale-workspace-save",ne.id="scale-workspace-finalize",S.className="sw-window-head",we.className="sw-window-actions",W.className="sw-window-status",ne.className="sw-finalize",ve.className="sw-close",fe.className="sw-message",fe.setAttribute("role","status"),fe.setAttribute("aria-live","polite");for(let T of[Y,ne,Pe,officialResumeButton,be,ve])T.type="button";D.append(F,G,W),we.append(Y,ne,Pe,officialResumeButton,be,ve),S.append(D,we,fe),h.before(S),S.hidden=!0;let Q=null,openingRecovery=null,se=Ct({dateIso:p,transport:t,bridge:o,storage:e.sessionStorage,randomUUID:()=>e.crypto.randomUUID(),setTimer:e.setTimeout.bind(e),clearTimer:e.clearTimeout.bind(e),onStatus(T){try{e.opener&&!e.opener.closed&&e.opener.postMessage({type:"BNX_SCALE_WORKSPACE_STATUS",...T},e.location.origin)}catch{}},onState:We});return openingRecovery=BNXScaleOpeningRecoveryV1.mountScaleOpeningRecovery({document:n,host:S,controller:se}),Q=BNXMountScaleRibbonActionsV232({environment:e,transport:__driveTransport,controller:se,editor:o,dateIso:p,head:S,save:Y,finalize:ne,close:ve,calendarPdf:Be,getGeneration:i,pdfClient:a,archiveClient:sqlArchiveClient,getActorId:s}),o.onRender(()=>We(se.getState())),o.onChange(()=>se.changed()),o.onBuildConfirmed(T=>{se.onBuildConfirmed(T).catch(()=>{})}),e.BNXScaleWorkspaceLifecycle=Object.freeze({hasSavedDraft:()=>se.hasSavedDraft()}),Y.addEventListener("click",()=>{se.save()}),ne.addEventListener("click",()=>{se.finalize()}),Pe.addEventListener("click",()=>{se.check()}),officialResumeButton.addEventListener("click",()=>{se.resume()}),be.addEventListener("click",()=>{e.confirm("Carregar a vers\xE3o salva substituir\xE1 os ajustes desta janela. Deseja continuar?")&&se.initialize(!0)}),ve.addEventListener("click",()=>e.close()),e.addEventListener("beforeunload",T=>{let Se=se.getState();!Se.ready||!Se.dirty&&!Se.pending&&!Se.finalizing&&!Se.busy&&(!Se.knownSaved||se.hasSavedDraft())&&!o.isBusy()||(T.preventDefault(),T.returnValue="")}),Object.freeze({setReady(T){l=T?.ready===!0,Q.setReady(T),se.setReady({...T,actorId:s()})},destroy(){openingRecovery?.destroy(),Q.destroy(),se.destroy()}})}n.body.classList.add("sw-parent"),e.BNXScaleWorkspaceParentMode=!0;const homeDailyPdf=BNXHomeDailyScaleV1.mountHomeDailyScaleShortcut({environment:e,calendar:month=>t.calendar(month),selectPdf:day=>(a?.canUse?.()?Fe(day,null):null)||Be(day,null),resolveView:async pdf=>{if(pdf.provider!=="native")return pdf.viewUrl;if(!a?.canUse?.())throw Error("Esta consulta de PDF não está liberada para sua conta.");const artifact=ze(pdf.artifact,"ready"),result=await a.links({requestId:e.crypto.randomUUID(),artifactId:artifact.artifactId,dateIso:artifact.dateIso});if(!a.canUse()||result.status!=="ready"||!et(artifact,result.artifact)||result.artifact.pdfSha256!==artifact.pdfSha256||result.artifact.bytes!==artifact.bytes||!result.links)throw Error("O PDF ainda não está disponível para abrir. Consulte novamente em instantes.");const links=ke(result.links,result.artifact);return{url:links.view,isCurrent:()=>{try{ke(links,result.artifact);return true}catch{return false}}};},openViewer:()=>ta(e),getActorId:s,getGeneration:i});let R=r("section"),j=r("div"),M=r("h2","Escalas por dia"),H=r("div"),B=r("div","M\xEAs "),K=r("input"),te=r("button","Atualizar calend\xE1rio"),L=r("button","Abrir nesta aba"),V=r("div"),ae=r("div"),oe=r("p"),ie=["Janeiro","Fevereiro","Mar\xE7o","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"],he=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],de=r("div"),ce=r("button"),g=r("div"),P=r("div"),q=r("button","\u2039"),J=r("strong"),I=r("button","\u203A"),w=r("div"),$=r("p");de.className="sw-month-selector",g.className="sw-month-panel",g.id="scale-workspace-month-picker",g.hidden=!0,g.setAttribute("role","dialog"),g.setAttribute("aria-label","Escolher m\xEAs das escalas"),ce.type=q.type=I.type="button",ce.setAttribute("aria-controls",g.id),ce.setAttribute("aria-expanded","false"),P.className="sw-month-year",J.setAttribute("aria-live","polite"),q.setAttribute("aria-label","Ano anterior"),I.setAttribute("aria-label","Pr\xF3ximo ano"),P.append(q,J,I),w.className="sw-month-grid",$.className="sw-month-help",$.setAttribute("role","status"),g.append(P,w,$),de.append(ce,g);let C="",z=0,le=!1,me="",ge=new Map;function Ve(S,D){Array.isArray(S.availableMonths)&&ge.set(D.slice(0,4),new Set(S.availableMonths))}function xe(){let S=f||x(),D=C||S.slice(0,4),F=ge.get(D);ce.textContent=ie[Number(S.slice(5))-1]+" de "+S.slice(0,4),ce.setAttribute("aria-label","M\xEAs das escalas: "+ce.textContent),ce.disabled=!l,J.textContent=D,q.disabled=Number(D)<=1900,I.disabled=Number(D)>=2200;let G=w.contains(n.activeElement)?n.activeElement?.dataset?.month:"";w.textContent="";for(let W=0;W<12;W++){let we=D+"-"+String(W+1).padStart(2,"0"),Y=F?.has(we)===!0,ne=r("button",he[W]);ne.type="button",ne.className="sw-month-option",ne.dataset.hasScales=String(Y),ne.dataset.month=we,ne.setAttribute("aria-pressed",String(we===S)),ne.setAttribute("aria-label",ie[W]+" de "+D+(Y?" \xB7 Cont\xE9m escalas":F?" \xB7 Sem escalas":" \xB7 Disponibilidade em consulta")),ne.title=ie[W]+" de "+D+(Y?" \xB7 Cont\xE9m escala salva ou PDF arquivado":F?" \xB7 Sem escala salva ou PDF arquivado":""),ne.addEventListener("click",()=>{Ne(),Je(we),ce.focus()}),w.appendChild(ne)}G&&G.slice(0,4)===D&&w.querySelector('[data-month="'+G+'"]')?.focus({preventScroll:!0}),$.textContent=le?"Consultando meses com escalas\u2026":me||(F?F.size?"Em azul: meses com escalas salvas ou PDFs arquivados. Os demais meses tamb\xE9m podem ser selecionados.":"Nenhum m\xEAs deste ano cont\xE9m escalas salvas ou PDFs arquivados. Selecione um m\xEAs para come\xE7ar.":"Consultando os meses dispon\xEDveis\u2026")}function Ne(){g.hidden=!0,ce.setAttribute("aria-expanded","false")}async function Ke(){if(!l||!C)return;let S=C,D=++z,F=s(),G=i();le=!0,me="",xe();try{let W=await t.calendar(S+"-01");if(!l||D!==z||F!==s()||G!==i()||C!==S)return;Ve(W,S+"-01")}catch{l&&D===z&&C===S&&(me="N\xE3o foi poss\xEDvel conferir os meses deste ano. Voc\xEA pode selecionar um m\xEAs para consult\xE1-lo.")}finally{l&&D===z&&C===S&&(le=!1,xe())}}function Je(S){z++,le=!1,me="",f=/^\d{4}-\d{2}$/.test(S)&&Z(S+"-01")?S:x(),K.value=f,C=f.slice(0,4),k=[],$e()}ce.addEventListener("click",()=>{if(l){if(!g.hidden){Ne();return}z++,le=!1,me="",C=(f||x()).slice(0,4),g.hidden=!1,ce.setAttribute("aria-expanded","true"),xe(),ge.has(C)||Ke()}});for(let[S,D]of[[q,-1],[I,1]])S.addEventListener("click",()=>{C=String(Number(C)+D).padStart(4,"0"),me="",xe(),ge.has(C)?(z++,le=!1,xe()):Ke()});de.addEventListener("keydown",S=>{S.key==="Escape"&&!g.hidden&&(S.preventDefault(),Ne(),ce.focus())});let wt=S=>{de.contains(S.target)||Ne()};n.addEventListener("click",wt),R.className="sw-calendar",R.setAttribute("aria-label","Calend\xE1rio de escalas"),j.className="sw-calendar-head",H.className="sw-calendar-tools",K.type="month",K.hidden=!0,K.setAttribute("aria-label","M\xEAs das escalas"),te.type=L.type="button",L.hidden=!0,B.append(K,de),j.append(M),H.append(B,te,L),V.className="sw-calendar-grid",V.setAttribute("aria-label","Dias do m\xEAs"),ae.className="sw-legend";for(let[S,D]of[["empty","Sem rascunho"],["draft","Rascunho"],["finalized","Finalizada"],["archived","PDF no Drive"],["drive-complete","Cópia e PDF prontos"]]){let F=r("span",D);F.className=S,ae.appendChild(F)}oe.className="sw-message",oe.setAttribute("role","status"),oe.setAttribute("aria-live","polite"),R.append(j,H,V,ae,oe),h.insertBefore(R,h.firstChild.nextSibling),R.hidden=!0;e.BNXScaleExtraCalendar?.setRepaint((month)=>{if(l&&f===month)Oe();});let at=sa({environment:e,getActorId:s,getGeneration:i,getVerifiedSession:getVerifiedWindowSession,storageKey:windowSessionKey,issuer:windowSessionIssuer,canNavigateSameTab:()=>l&&!h.hidden&&!R.hidden&&e.BNXScaleWorkspaceParentMode===true&&o.isBusy?.()!==true,onOpenError(date){if(!l)return;v=date;L.hidden=!1;u="N\xE3o foi poss\xEDvel preparar a nova janela. Voc\xEA pode abrir a escala nesta aba.";Oe()},onStatus(S){if(y.set(S.dateIso,S),S.status!=="empty"){let D=S.dateIso.slice(0,4),F=ge.get(D);F&&F.add(S.dateIso.slice(0,7))}Oe()}});
+function Ot({environment:e=window,transport:t,pdfTransport:a=null,archiveTransport:sqlArchiveClient=null,getActorId:s,getGeneration:i=()=>0,getVerifiedWindowSession,windowSessionKey,windowSessionIssuer}={}){let n=e.document,o=e.BNXCentralScaleEditor,p=na(e.location),h=n.getElementById("scale-page");if(!h||!o||!t)return{setReady(){}};let __driveTransport=t;t=Pt({legacy:t,native:a,getGeneration:i}),o.configure({captureScaleWorkspace:Et,applyScaleWorkspace:At});let r=(S,D)=>{let F=n.createElement(S);return D!==void 0&&(F.textContent=D),F},c=r("style");c.setAttribute("data-scale-workspace-style",""),c.textContent=oa+BNXScaleCalendarDriveStyle+"\n#scale-page .sw-drive-slot {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  align-items: start;\n  justify-items: start;\n}\n#scale-page .sw-drive-slot::before, #scale-page .sw-drive-slot > .sw-drive-status {\n  grid-area: 1 / 1;\n}\n#scale-page .sw-drive-slot::before {\n  content: 'Precisa de conferência';\n  visibility: hidden;\n  pointer-events: none;\n  box-sizing: border-box;\n  max-width: 100%;\n  border: 1px solid transparent;\n  padding: 4px 6px 9px 22px;\n  font-size: 11px;\n  font-weight: 700;\n  line-height: 1.25;\n  overflow-wrap: anywhere;\n}\n@media (max-width: 680px) {\n  #scale-page .sw-drive-slot::before { padding: 3px; font-size: 10px; }\n}\n",n.head.appendChild(c),n.documentElement.setAttribute("data-scale-workspace-mounted","1");let d=n.getElementById("scale-workspace-loading");d&&(d.hidden=!0);let l=!1,E=!1,_="",O=-1,m=0,k=[],u="",N=!1,f="",v="",y=new Map,A=new Map,b="";function x(){let S=new Date;return S.getFullYear()+"-"+String(S.getMonth()+1).padStart(2,"0")}if(p){let We=function(T){S.hidden=!T.ready,W.textContent=T.status==="finalized"?"Finalizada":T.status==="draft"?"Rascunho":"Nova escala",W.dataset.status=T.status,fe.textContent=T.message,Y.disabled=!T.editable||T.openingReady!==true||T.busy||T.pending||T.conflict||T.finalizing||!o.isReady()||o.isBusy(),ne.disabled=Y.disabled||o.isBusy(),Pe.hidden=!T.pending,Pe.disabled=T.busy,Pe.textContent=T.finalizing?"Conferir escala oficial":"Consultar tentativa",officialResumeButton.hidden=!T.resumeAllowed,officialResumeButton.disabled=T.busy||!T.resumeAllowed,be.hidden=!T.conflict,be.disabled=T.busy,o.lock(T.busy||T.finalizing||!T.editable||T.openingReady!==true),openingRecovery?.paint(T),Q?.paint(T)};n.body.classList.add("sw-compact"),e.BNXScaleWorkspaceParentMode=!1,n.title="Escala "+p.split("-").reverse().join("/")+" \xB7 BravoNexo";let S=r("header"),D=r("div"),F=r("h1","Escala de "+p.split("-").reverse().join("/")),G=r("small","BravoNexo Central \xB7 v2.111.0"),W=r("span"),we=r("div"),Y=r("button","Salvar rascunho"),ne=r("button","Finalizar escala"),Pe=r("button","Consultar tentativa"),officialResumeButton=r("button","Retomar finalização"),be=r("button","Carregar vers\xE3o salva"),ve=r("button","Fechar janela"),fe=r("p");Y.id="scale-workspace-save",ne.id="scale-workspace-finalize",S.className="sw-window-head",we.className="sw-window-actions",W.className="sw-window-status",ne.className="sw-finalize",ve.className="sw-close",fe.className="sw-message",fe.setAttribute("role","status"),fe.setAttribute("aria-live","polite");for(let T of[Y,ne,Pe,officialResumeButton,be,ve])T.type="button";D.append(F,G,W),we.append(Y,ne,Pe,officialResumeButton,be,ve),S.append(D,we,fe),h.before(S),S.hidden=!0;let Q=null,openingRecovery=null,se=Ct({dateIso:p,transport:t,bridge:o,storage:e.sessionStorage,randomUUID:()=>e.crypto.randomUUID(),setTimer:e.setTimeout.bind(e),clearTimer:e.clearTimeout.bind(e),onStatus(T){try{e.opener&&!e.opener.closed&&e.opener.postMessage({type:"BNX_SCALE_WORKSPACE_STATUS",...T},e.location.origin)}catch{}},onState:We});return openingRecovery=BNXScaleOpeningRecoveryV1.mountScaleOpeningRecovery({document:n,host:S,controller:se}),Q=BNXMountScaleRibbonActionsV232({environment:e,transport:__driveTransport,controller:se,editor:o,dateIso:p,head:S,save:Y,finalize:ne,close:ve,calendarPdf:Be,getGeneration:i,pdfClient:a,archiveClient:sqlArchiveClient,getActorId:s}),o.onRender(()=>We(se.getState())),o.onChange(()=>se.changed()),o.onBuildConfirmed(T=>{se.onBuildConfirmed(T).catch(()=>{})}),e.BNXScaleWorkspaceLifecycle=Object.freeze({hasSavedDraft:()=>se.hasSavedDraft()}),Y.addEventListener("click",()=>{se.save()}),ne.addEventListener("click",()=>{se.finalize()}),Pe.addEventListener("click",()=>{se.check()}),officialResumeButton.addEventListener("click",()=>{se.resume()}),be.addEventListener("click",()=>{e.confirm("Carregar a vers\xE3o salva substituir\xE1 os ajustes desta janela. Deseja continuar?")&&se.initialize(!0)}),ve.addEventListener("click",()=>e.close()),e.addEventListener("beforeunload",T=>{let Se=se.getState();!Se.ready||!Se.dirty&&!Se.pending&&!Se.finalizing&&!Se.busy&&(!Se.knownSaved||se.hasSavedDraft())&&!o.isBusy()||(T.preventDefault(),T.returnValue="")}),Object.freeze({setReady(T){l=T?.ready===!0,Q.setReady(T),se.setReady({...T,actorId:s()})},destroy(){openingRecovery?.destroy(),Q.destroy(),se.destroy()}})}n.body.classList.add("sw-parent"),e.BNXScaleWorkspaceParentMode=!0;const homeDailyPdf=BNXHomeDailyScaleV1.mountHomeDailyScaleShortcut({environment:e,calendar:month=>t.calendar(month),selectPdf:day=>(a?.canUse?.()?Fe(day,null):null)||Be(day,null),resolveView:async pdf=>{if(pdf.provider!=="native")return pdf.viewUrl;if(!a?.canUse?.())throw Error("Esta consulta de PDF não está liberada para sua conta.");const artifact=ze(pdf.artifact,"ready"),result=await a.links({requestId:e.crypto.randomUUID(),artifactId:artifact.artifactId,dateIso:artifact.dateIso});if(!a.canUse()||result.status!=="ready"||!et(artifact,result.artifact)||result.artifact.pdfSha256!==artifact.pdfSha256||result.artifact.bytes!==artifact.bytes||!result.links)throw Error("O PDF ainda não está disponível para abrir. Consulte novamente em instantes.");const links=ke(result.links,result.artifact);return{url:links.view,isCurrent:()=>{try{ke(links,result.artifact);return true}catch{return false}}};},openViewer:()=>ta(e),getActorId:s,getGeneration:i});let R=r("section"),j=r("div"),M=r("h2","Escalas por dia"),H=r("div"),B=r("div","M\xEAs "),K=r("input"),te=r("button","Atualizar calend\xE1rio"),L=r("button","Abrir nesta aba"),V=r("div"),ae=r("div"),oe=r("p"),ie=["Janeiro","Fevereiro","Mar\xE7o","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"],he=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],de=r("div"),ce=r("button"),g=r("div"),P=r("div"),q=r("button","\u2039"),J=r("strong"),I=r("button","\u203A"),w=r("div"),$=r("p");de.className="sw-month-selector",g.className="sw-month-panel",g.id="scale-workspace-month-picker",g.hidden=!0,g.setAttribute("role","dialog"),g.setAttribute("aria-label","Escolher m\xEAs das escalas"),ce.type=q.type=I.type="button",ce.setAttribute("aria-controls",g.id),ce.setAttribute("aria-expanded","false"),P.className="sw-month-year",J.setAttribute("aria-live","polite"),q.setAttribute("aria-label","Ano anterior"),I.setAttribute("aria-label","Pr\xF3ximo ano"),P.append(q,J,I),w.className="sw-month-grid",$.className="sw-month-help",$.setAttribute("role","status"),g.append(P,w,$),de.append(ce,g);let C="",z=0,le=!1,me="",ge=new Map;function Ve(S,D){Array.isArray(S.availableMonths)&&ge.set(D.slice(0,4),new Set(S.availableMonths))}function xe(){let S=f||x(),D=C||S.slice(0,4),F=ge.get(D);ce.textContent=ie[Number(S.slice(5))-1]+" de "+S.slice(0,4),ce.setAttribute("aria-label","M\xEAs das escalas: "+ce.textContent),ce.disabled=!l,J.textContent=D,q.disabled=Number(D)<=1900,I.disabled=Number(D)>=2200;let G=w.contains(n.activeElement)?n.activeElement?.dataset?.month:"";w.textContent="";for(let W=0;W<12;W++){let we=D+"-"+String(W+1).padStart(2,"0"),Y=F?.has(we)===!0,ne=r("button",he[W]);ne.type="button",ne.className="sw-month-option",ne.dataset.hasScales=String(Y),ne.dataset.month=we,ne.setAttribute("aria-pressed",String(we===S)),ne.setAttribute("aria-label",ie[W]+" de "+D+(Y?" \xB7 Cont\xE9m escalas":F?" \xB7 Sem escalas":" \xB7 Disponibilidade em consulta")),ne.title=ie[W]+" de "+D+(Y?" \xB7 Cont\xE9m escala salva ou PDF arquivado":F?" \xB7 Sem escala salva ou PDF arquivado":""),ne.addEventListener("click",()=>{Ne(),Je(we),ce.focus()}),w.appendChild(ne)}G&&G.slice(0,4)===D&&w.querySelector('[data-month="'+G+'"]')?.focus({preventScroll:!0}),$.textContent=le?"Consultando meses com escalas\u2026":me||(F?F.size?"Em azul: meses com escalas salvas ou PDFs arquivados. Os demais meses tamb\xE9m podem ser selecionados.":"Nenhum m\xEAs deste ano cont\xE9m escalas salvas ou PDFs arquivados. Selecione um m\xEAs para come\xE7ar.":"Consultando os meses dispon\xEDveis\u2026")}function Ne(){g.hidden=!0,ce.setAttribute("aria-expanded","false")}async function Ke(){if(!l||!C)return;let S=C,D=++z,F=s(),G=i();le=!0,me="",xe();try{let W=await t.calendar(S+"-01");if(!l||D!==z||F!==s()||G!==i()||C!==S)return;Ve(W,S+"-01")}catch{l&&D===z&&C===S&&(me="N\xE3o foi poss\xEDvel conferir os meses deste ano. Voc\xEA pode selecionar um m\xEAs para consult\xE1-lo.")}finally{l&&D===z&&C===S&&(le=!1,xe())}}function Je(S){z++,le=!1,me="",f=/^\d{4}-\d{2}$/.test(S)&&Z(S+"-01")?S:x(),K.value=f,C=f.slice(0,4),k=[],$e()}ce.addEventListener("click",()=>{if(l){if(!g.hidden){Ne();return}z++,le=!1,me="",C=(f||x()).slice(0,4),g.hidden=!1,ce.setAttribute("aria-expanded","true"),xe(),ge.has(C)||Ke()}});for(let[S,D]of[[q,-1],[I,1]])S.addEventListener("click",()=>{C=String(Number(C)+D).padStart(4,"0"),me="",xe(),ge.has(C)?(z++,le=!1,xe()):Ke()});de.addEventListener("keydown",S=>{S.key==="Escape"&&!g.hidden&&(S.preventDefault(),Ne(),ce.focus())});let wt=S=>{de.contains(S.target)||Ne()};n.addEventListener("click",wt),R.className="sw-calendar",R.setAttribute("aria-label","Calend\xE1rio de escalas"),j.className="sw-calendar-head",H.className="sw-calendar-tools",K.type="month",K.hidden=!0,K.setAttribute("aria-label","M\xEAs das escalas"),te.type=L.type="button",L.hidden=!0,B.append(K,de),j.append(M),H.append(B,te,L),V.className="sw-calendar-grid",V.setAttribute("aria-label","Dias do m\xEAs"),ae.className="sw-legend";for(let[S,D]of[["empty","Sem rascunho"],["draft","Rascunho"],["finalized","Finalizada"],["archived","PDF no Drive"],["drive-complete","Cópia e PDF prontos"]]){let F=r("span",D);F.className=S,ae.appendChild(F)}oe.className="sw-message",oe.setAttribute("role","status"),oe.setAttribute("aria-live","polite"),R.append(j,H,V,ae,oe),h.insertBefore(R,h.firstChild.nextSibling),R.hidden=!0;e.BNXScaleExtraCalendar?.setRepaint((month)=>{if(l&&f===month)Oe();});let at=sa({environment:e,getActorId:s,getGeneration:i,getVerifiedSession:getVerifiedWindowSession,storageKey:windowSessionKey,issuer:windowSessionIssuer,canNavigateSameTab:()=>l&&!h.hidden&&!R.hidden&&e.BNXScaleWorkspaceParentMode===true&&o.isBusy?.()!==true,onOpenError(date){if(!l)return;v=date;L.hidden=!1;u="N\xE3o foi poss\xEDvel preparar a nova janela. Voc\xEA pode abrir a escala nesta aba.";Oe()},onStatus(S){if(y.set(S.dateIso,S),S.status!=="empty"){let D=S.dateIso.slice(0,4),F=ge.get(D);F&&F.add(S.dateIso.slice(0,7))}Oe()}});
 let driveStatusByDate = new Map();
 let driveCheckTimer = null;
 let driveCheckScope = null;
@@ -2354,7 +2354,7 @@ const renderSidebarIdentity = __bnxCreateSidebarMilitaryIdentity({
     return response.json();
   }
 });
-let browserSession,rememberAfterLogin=false;const accessRetryUi=BNXMountAccessRetryControl({document:e,form:a,reconsult:()=>m.reconsultAccess()});function N(_){
+let browserSession,rememberAfterLogin=false;const accessRetryUi=BNXMountAccessRetryControl({document:e,form:a,reconsult:()=>m.reconsultAccess()});let sadChiefUi;function N(_){
     if(rememberAfterLogin&&["ready","delegated"].includes(_.phase)){
       rememberAfterLogin=false;
       if(!browserSession.remember(m.getActorId()))t.showToast?.("A sessão não pôde ser lembrada neste navegador.");
@@ -2362,6 +2362,7 @@ let browserSession,rememberAfterLogin=false;const accessRetryUi=BNXMountAccessRe
     accessRetryUi.paint(_);t.BNXScaleOpeningState?.(_.phase==="access-retry"?"login":_.phase);let v=_.phase==="ready",S=_.phase==="delegated"||_.phase==="delegated-denied";s.hidden=!v,s.inert=!v,r.hidden=v||S,n.hidden=!v,c.disabled=_.phase!=="login",i.textContent=_.message,_.loginStage&&(i.dataset.loginStage=_.loginStage),_.phase==="ready"&&(i.dataset.loginStage="ready");
   renderSidebarIdentity(_);
   let y=v&&m?.getMode()==="principal";
+  sadChiefUi?.setReady(v);
   t.setRasEligibilityBulkAllowed_?.(v&&(y||m?.canEditArea("ras.aptidao")===true),v?m?.getActorId():null);t.setVacationLaunchAllowed_?.(v&&(y||m?.canEditArea("militares.ferias")===true));t.setVacationBatchAllowed_?.(v&&t.BNXVacationBatchWriter?.isAvailable()===true);t.BNXScaleExtraServicesNavigation?.setReady({ready:v&&(y||m?.canViewArea("escalas.montagem")===true),editable:v&&(y||m?.canEditArea("escalas.montagem")===true)});t.BNXScaleExtraCalendar?.setReady({ready:v&&(y||m?.canViewArea("escalas.montagem")===true)});t.setVacationWingReadAllowed_?.(v&&t.BNXVacationWingReader?.isAvailable()===true,v?m?.getActorId():null);const __pvDelegated=_.phase==="delegated"&&_.session?.permissions?.view===true;const __pvView=v&&(y||m?.canViewArea("guarda.cadastros")===true)||__pvDelegated;__bnxPrivateVehiclesAuth={ready:__pvView,actorId:v?m?.getActorId():__pvDelegated?_.session.user.id:["loading","reconnecting"].includes(_.phase)?__bnxPrivateVehiclesAuth.actorId:null,canView:__pvView,canEdit:v&&(y||m?.canEditArea("guarda.cadastros")===true)||__pvDelegated&&_.session.permissions.edit===true};if (__pvView) __bnxMountPrivateVehicles(__pvDelegated ? 'guard-private-vehicles' : 'guard-private-vehicles-page');
 __bnxPrivateVehiclesUi?.setReady({ready:__bnxPrivateVehiclesAuth.ready,actorId:__bnxPrivateVehiclesAuth.actorId});if(_.session?.mode==="central"?R?.setSession(_.session):(!v||y)&&R?.setSession(null),d?.setReady(v&&(y||m?.canEditArea("militares.ferias")||m?.canEditArea("militares.licencas"))),u?.setAllowEdit(y||!!m?.canEditArea("guarda.cadastros")),u?.setReady(v&&(y||m?.canViewArea("guarda.cadastros"))),__bnxGuardSidebar?.setReady({ready:v,records:v&&(y||m?.canViewArea("guarda.movimentacoes")===true),cadastros:v&&(y||m?.canViewArea("guarda.cadastros")===true)}),h?.setReady(y),__bnxDriverHistoryUi?.setReady({ready:v&&(y||m?.canViewArea("viaturas.livro")===!0),actorId:v?m?.getActorId():null}),SW?.setReady({ready:v&&(y||m?.canViewArea("escalas.montagem")===!0),editable:y||m?.canEditArea("escalas.montagem")===!0}),BO?.setReady({ready:v&&m?.canViewArea("boletins.notas")===!0,editable:v&&m?.canEditArea("boletins.notas")===!0,actorId:v?m?.getActorId():null}),BC?.setReady({ready:v&&y,editable:v&&y,actorId:y?m?.getActorId():null}),BNXHomeDailyScaleV1.syncHomeBulletinShortcuts(e,{calendarReady:v&&y,notesReady:v&&m?.canViewArea("boletins.notas")===!0}),v&&_.session?.mode==="central"&&R?.selectLanding(),S){O();let f=_.phase==="delegated"&&_.session?.permissions?.view===!0,T=f&&_.session.permissions.edit===!0,w=!T&&!!g.getPending();b.root.hidden=!1,b.root.inert=!1,b.heading.textContent=_.phase==="delegated-denied"||_.accessUnresolved===!0?"Acesso à Central":"Guarda \xB7 Cadastros externos",b.privateVehicles.hidden=_.phase==="delegated-denied"||_.accessUnresolved===!0,b.privateVehicles.disabled=!f,b.identity.textContent=_.session.user.name+" \xB7 "+_.session.user.email,b.message.textContent=w?"H\xE1 uma tentativa de altera\xE7\xE3o aguardando confer\xEAncia e sua permiss\xE3o de edi\xE7\xE3o n\xE3o est\xE1 dispon\xEDvel. Solicite a confer\xEAncia \xE0 administra\xE7\xE3o; nenhum envio ser\xE1 repetido.":_.message||(T?"Voc\xEA pode consultar e corrigir os Cadastros externos. As outras \xE1reas n\xE3o est\xE3o dispon\xEDveis neste acesso.":"Somente consulta aos Cadastros externos. As outras \xE1reas n\xE3o est\xE3o dispon\xEDveis neste acesso."),b.message.setAttribute("data-denied",String(!f||w)),p.setAllowEdit(T),p.setReady(f&&!w)}else b&&(b.root.hidden=!0,b.root.inert=!0,p.setReady(!1))}N({phase:"loading",message:"Preparando o acesso\u2026"});let m,I;try{let _=Qc(JSON.parse(e.getElementById("central-public-config").textContent));if(I=_,!_.supabaseUrl||!_.publishableKey||!_.apiUrl){N({phase:"closed",message:"A conex\xE3o da Central ainda est\xE1 sendo preparada."});return}let v=To(_.supabaseUrl,_.publishableKey,{auth:{storage:(browserSession=BNXRememberedBrowserSession({
     key:Ui,issuer:_.supabaseUrl+"/auth/v1",tabStorage:rh(t.sessionStorage),browserStorage:(()=>{try{return t.localStorage}catch{return null}})()
@@ -2421,6 +2422,189 @@ t.BNXGuardSidebarNavigation = Object.freeze({
   canLeave: page => __bnxGuardSidebar.canLeave(page)
 });
 t.BNXScaleExtraServicesNavigation=BNXScaleExtraServicesV1.mountScaleExtraServices({environment:t,document:e,supabaseUrl:_.supabaseUrl,publishableKey:_.publishableKey,getAccessToken:()=>m.getAccessToken(),getActorId:()=>m.getActorId(),getGeneration:()=>m.getGeneration(),canView:()=>m?.canViewArea("escalas.montagem")===true,canEdit:()=>m?.canEditArea("escalas.montagem")===true});t.BNXScaleExtraCalendar=BNXScaleExtraCalendarV1.mountScaleExtraCalendar({environment:t,supabaseUrl:_.supabaseUrl,publishableKey:_.publishableKey,getAccessToken:()=>m.getAccessToken(),getActorId:()=>m.getActorId(),getGeneration:()=>m.getGeneration(),canView:()=>m?.canViewArea("escalas.montagem")===true});const workspaceAuthSync=BNXScaleWorkspaceV1.createCentralAuthRefreshSync({auth:v.auth,storage:browserSession.storage,storageKey:Ui,getGeneration:()=>m.getGeneration(),setTimer:t.setTimeout.bind(t),clearTimer:t.clearTimeout.bind(t)});t.addEventListener("pagehide",event=>{if(!event.persisted)workspaceAuthSync.dispose();});SW=BNXScaleWorkspaceV1.mountScaleWorkspace({environment:t,windowSessionKey:Ui,windowSessionIssuer:_.supabaseUrl+"/auth/v1",getVerifiedWindowSession:async({actorId,generation})=>{const current=()=>m.getActorId()===actorId&&m.getGeneration()===generation&&m.canViewArea("escalas.montagem");if(!current())return null;const{data,error}=await v.auth.getSession();return !error&&current()&&data?.session?.user?.id===actorId?data.session:null},archiveTransport:BNXScaleWorkspaceV1.createSqlArchiveClient({enabled:true,publishableKey:_.publishableKey,fetchImpl:t.fetch.bind(t),getAccessToken:()=>m.getAccessToken(),getActorId:()=>m.getActorId(),getGeneration:()=>m.getGeneration(),canEdit:()=>scaleBuildEnabled&&m?.canEditArea("escalas.montagem")===true,onAuthFailure:()=>m.lock()}),pdfTransport:BNXScaleWorkspaceV1.createNativeScalePdfClient({publishableKey:_.publishableKey,fetchImpl:t.fetch.bind(t),getAccessToken:()=>m.getAccessToken(),getGeneration:()=>m.getGeneration(),isOwner:()=>t.BNXScalePdfAccess(),canEdit:()=>scaleBuildEnabled&&m?.canEditArea("escalas.montagem")===true,onAuthFailure:()=>m.lock()}),transport:BNXScaleWorkspaceV1.createScaleWorkspaceClient({publishableKey:_.publishableKey,fetchImpl:t.fetch.bind(t),getAccessToken:()=>m.getAccessToken(),getGeneration:()=>m.getGeneration(),canReadArchiveStatuses:()=>scaleBuildEnabled&&m.canViewArea("escalas.montagem")===true,onAuthFailure:()=>m.lock()}),getActorId:()=>m?.getActorId(),getGeneration:()=>m.getGeneration()});
+    sadChiefUi=(function mountScaleSadChief(t, config, m) {
+  const doc = t.document;
+  const host = doc.querySelector('.sw-calendar-tools') || doc.querySelector('.sw-window-head > .sw-window-actions');
+  if (!host) return { setReady() {} };
+
+  function node(tag, className, text) {
+    const element = doc.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    if (tag === 'button') element.type = 'button';
+    return element;
+  }
+  const action = node('button', '', 'Chefe da SAD');
+  action.id = 'scale-sad-chief-action';
+  action.hidden = true;
+  const dialog = node('dialog', 'sx-dialog sx-page');
+  dialog.id = 'scale-sad-chief-dialog';
+  dialog.style.maxWidth = '480px';
+  dialog.style.overflowWrap = 'anywhere';
+  action.setAttribute('aria-haspopup', 'dialog');
+  action.setAttribute('aria-controls', dialog.id);
+  const header = node('div', 'sx-dialog-head');
+  const title = node('h2', '', 'Chefe da SAD');
+  title.id = 'scale-sad-chief-title';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const close = node('button', 'sx-close', 'Fechar');
+  header.append(title, close);
+  const body = node('div', 'sx-dialog-body');
+  const help = node('p', 'sx-dialog-help', 'A escolha vale para as próximas escalas que forem finalizadas, inclusive os rascunhos em andamento. As versões já finalizadas permanecem como estão.');
+  const current = node('strong');
+  current.id = 'scale-sad-chief-current';
+  const summary = node('div', 'sx-summary');
+  summary.style.gap = '6px';
+  summary.append(node('span', '', 'Chefe definido para as próximas finalizações'), current);
+  const form = node('form');
+  const label = node('label', 'sx-field', 'RG do militar');
+  const input = node('input');
+  input.id = 'scale-sad-chief-rg';
+  input.inputMode = 'numeric';
+  input.autocomplete = 'off';
+  input.maxLength = 30;
+  const search = node('button', 'sx-small', 'Conferir RG');
+  search.type = 'submit';
+  search.style.whiteSpace = 'nowrap';
+  const row = node('div', 'sx-group');
+  row.style.flexWrap = 'wrap';
+  row.append(input, search);
+  input.style.flex = '1 1 130px';
+  label.htmlFor = input.id;
+  form.append(label, row);
+  const status = node('p', 'sx-status');
+  status.id = 'scale-sad-chief-status';
+  status.setAttribute('role', 'status');
+  input.setAttribute('aria-describedby', status.id);
+  body.append(help, summary, form, status);
+  const footer = node('div', 'sx-dialog-foot');
+  const retry = node('button', '', 'Tentar novamente');
+  const save = node('button', 'sx-save', 'Salvar chefe da SAD');
+  save.id = 'scale-sad-chief-save';
+  footer.append(retry, save);
+  dialog.append(header, body, footer);
+  doc.body.append(dialog);
+  host.append(action);
+
+  let actor = null, generation, pending = null, state = null, candidate = null;
+  const authorized = () => actor && actor === m.getActorId() && generation === m.getGeneration() &&
+    m.canViewArea('escalas.montagem') === true;
+  const rg = () => /^[\d. /-]{1,30}$/.test(input.value) ? input.value.replace(/\D/g, '').replace(/^0+/, '') : '';
+  const labelFor = person => person.displayName + ' · RG ' + person.rg;
+  const validPerson = person => person && typeof person.id === 'string' &&
+    /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(person.id) &&
+    typeof person.rg === 'string' && /^[1-9]\d{2,11}$/.test(person.rg) &&
+    typeof person.displayName === 'string' && person.displayName.trim() && person.displayName.length <= 300;
+  function paint(message, error = false) {
+    const canManage = state?.canManage === true;
+    summary.hidden = !state;
+    current.textContent = !state ? '' : state.current ? labelFor(state.current) :
+      'Ainda não definido. A assinatura ficará sem nome até a primeira escolha.';
+    form.hidden = save.hidden = !canManage;
+    input.disabled = search.disabled = !canManage || !!pending;
+    save.disabled = !canManage || !!pending || !candidate || candidate.rg !== rg();
+    retry.hidden = !!pending || !!state;
+    footer.hidden = retry.hidden && save.hidden;
+    status.className = error ? 'sx-error' : 'sx-status';
+    status.textContent = message;
+  }
+  function reset() {
+    pending?.abort();
+    pending = state = candidate = null;
+    input.value = '';
+    paint('');
+  }
+  function setReady(ready) {
+    const next = ready && m.canViewArea('escalas.montagem') === true ? m.getActorId() : null;
+    if (!next || actor !== next || generation !== m.getGeneration()) {
+      if (dialog.open) dialog.close();
+      reset();
+    }
+    actor = next;
+    generation = m.getGeneration();
+    action.hidden = !actor;
+  }
+
+  async function request(kind, warning = '') {
+    if (!dialog.open || pending || !authorized()) return;
+    const writing = kind === 'save', reading = kind === 'read';
+    if (!reading && !state?.canManage) return;
+    const number = reading ? null : rg(), selected = candidate;
+    if (writing && (!selected || selected.rg !== number)) return;
+    candidate = null;
+    if (!reading && !/^[1-9]\d{2,11}$/.test(number)) {
+      paint('Informe o RG completo, com 3 a 12 dígitos.', true);
+      input.focus();
+      return;
+    }
+    const controller = pending = new t.AbortController();
+    const active = () => pending === controller && dialog.open && authorized();
+    const timer = t.setTimeout(() => controller.abort(), 20000);
+    paint(writing ? 'Salvando…' : reading ? 'Consultando a configuração…' : 'Conferindo RG…');
+    try {
+      const token = await m.getAccessToken();
+      if (!active()) return;
+      if (!token || controller.signal.aborted) throw Error();
+      const args = { p_rg: number };
+      if (writing) Object.assign(args, {
+        p_expected_revision: state.revision, p_expected_id: selected.id, p_request_id: t.crypto.randomUUID()
+      });
+      const method = writing ? 'central_scale_sad_chief_save_v1' : 'central_scale_sad_chief_v1';
+      const response = await t.fetch(config.supabaseUrl + '/rest/v1/rpc/' + method, {
+        method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal,
+        headers: { apikey: config.publishableKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args)
+      });
+      if (!active()) return;
+      if (response.status === 401) { setReady(false); m.lock(); return; }
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!active()) return;
+      if (!result || result.code || !Number.isSafeInteger(result.revision) || result.revision < 0 ||
+          typeof result.canManage !== 'boolean' || (result.current !== null && !validPerson(result.current)) ||
+          (result.candidate !== null && !validPerson(result.candidate))) throw Error();
+      if (writing && (result.current?.id !== selected.id || result.current.rg !== number ||
+          result.revision <= state.revision)) throw Error();
+      pending = null;
+      state = result;
+      if (writing || reading || !state.canManage) input.value = '';
+      if (warning) paint(warning, true);
+      else if (writing) paint('Chefe da SAD salvo para as próximas finalizações.');
+      else if (!state.canManage) paint('Seu acesso permite apenas consultar esta configuração.');
+      else if (reading) { paint(''); input.focus(); }
+      else if (number !== rg()) paint('Confira o novo RG para continuar.');
+      else if (result.candidate?.rg !== number) paint('Não foi possível identificar um único militar com esse RG. Confira o número.', true);
+      else if (result.candidate.id === result.current?.id) paint('Esse militar já está definido como chefe da SAD.');
+      else {
+        candidate = result.candidate;
+        paint('Confirme o militar antes de salvar. ' + labelFor(candidate));
+      }
+    } catch {
+      if (!active()) return;
+      pending = state = candidate = null;
+      if (reading) paint('Não foi possível consultar a configuração. Tente novamente.', true);
+      // A lost write response may already be committed. Refresh once, never replay it.
+      else return request('read', writing
+        ? 'Não foi possível confirmar a alteração. Confira acima a configuração atual antes de tentar novamente.'
+        : 'Não foi possível conferir o RG. A configuração foi atualizada. Consulte o militar novamente.');
+    } finally {
+      t.clearTimeout(timer);
+    }
+  }
+  action.addEventListener('click', () => {
+    if (!authorized() || dialog.open) return;
+    reset();
+    dialog.showModal();
+    void request('read');
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
+  form.addEventListener('submit', event => { event.preventDefault(); void request('lookup'); });
+  input.addEventListener('input', () => { candidate = null; paint(''); });
+  save.addEventListener('click', () => { void request('save'); });
+  retry.addEventListener('click', () => { void request('read'); });
+  return { setReady };
+})(t,_,m);
     t.BNXScalePdfAccess=()=>scaleBuildEnabled&&m?.canViewArea("escalas.montagem")===true;
     const verifyBrowserSession=()=>{
       if(m.getActorId()&&browserSession.lost())m.lock("Você saiu da Central neste navegador.");
