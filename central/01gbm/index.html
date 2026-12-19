@@ -2485,7 +2485,12 @@
     .ras-admin-preview { margin-top: 14px; padding: 14px; border: 1px solid #b9d5df; border-radius: 11px; background: #f5fafc; }
     .ras-admin-preview h3 { margin: 0 0 5px; color: #173f53; font-size: 16px; }
     .ras-admin-preview p { margin: 0 0 12px; color: #58717f; }
-    .ras-admin-preview-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .ras-admin-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; color: #173f53; }
+    .ras-admin-preview-actions > strong { margin-right: auto; font-size: 13px; }
+    .ras-admin-preview .ras-admin-check input:focus-visible { outline: 2px solid #176b78; outline-offset: 3px; }
+    .ras-admin-preview .ras-review-held td { color: #526779; background: #eef2f5; }
+    .ras-admin-preview .ras-review-revised td { background: #fff5d9; }
+    .ras-admin-preview .ras-review-change { display: block; margin-top: 4px; font-weight: 600; color: #79500e; }
     .ras-admin-unassigned { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #c58a30; background: #fff9ef; color: #75551e; }
     .ras-admin-modal-card { width: min(850px, calc(100vw - 28px)); max-width: 850px; }
     .ras-batch-modal-card { display: flex; width: min(1280px, calc(100vw - 28px)); max-width: 1280px; max-height: calc(100vh - 36px); flex-direction: column; }
@@ -3060,7 +3065,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=5f64ca3450c5bcfe4879" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=e9782230c8060962e17a" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4485,13 +4490,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.111.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.112.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.111.0">v2.111.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.112.0">v2.112.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -7643,6 +7648,7 @@
       rasAdminSelected: [],
       rasAdminConfirmationToken: '',
       rasAdminPreview: null,
+      rasAdminReview: null,
       rasBatchRows: [],
       rasBatchReviewItems: [],
       rasBatchKey: '',
@@ -10180,11 +10186,199 @@
       elements.rasAdminMessage.hidden = !message;
     }
 
+    // Inserted in the Central page beside renderRasAdmin. Only the server can
+    // calculate grants and issue a confirmation for a particular set of vacancies.
     function invalidateRasAdminPreview() {
+      const review = state.rasAdminReview;
+      if (review) {
+        clearTimeout(review.timer);
+        if (review.loading) state.rasAdminBusy = false;
+      }
+      state.rasAdminReview = null;
       state.rasAdminConfirmationToken = '';
       state.rasAdminPreview = null;
       elements.rasAdminPreview.innerHTML = '';
       elements.rasAdminPreview.hidden = true;
+    }
+
+    function rasDistributionMatches_(plan, ids) {
+      if (!plan || !Array.isArray(plan.grants) || !Array.isArray(plan.unassigned)) return false;
+      const remaining = new Set(ids);
+      if (!remaining.size || remaining.size !== ids.length || remaining.has('')) return false;
+      for (const item of plan.grants) if (!remaining.delete(item?.opportunityId)) return false;
+      for (const item of plan.unassigned) if (!remaining.delete(item?.id)) return false;
+      return remaining.size === 0;
+    }
+
+    function rasDistributionReady_() {
+      const review = state.rasAdminReview;
+      return Boolean(review && !review.loading && !review.timer && !review.failed &&
+        !state.rasAdminBusy && !state.rasAdminLoading && state.rasAdminConfirmationToken &&
+        state.rasAdminPreview?.grants.length &&
+        rasDistributionMatches_(state.rasAdminPreview, state.rasAdminSelected));
+    }
+
+    function previewRasAdminDistribution() {
+      if (state.rasAdminBusy || state.rasAdminLoading || !state.rasAdminSelected.length) return;
+      invalidateRasAdminPreview();
+      state.rasAdminReview = { original: null, previous: new Map(), timer: null, loading: false, failed: false };
+      requestRasDistributionPreview_();
+    }
+
+    function requestRasDistributionPreview_() {
+      const review = state.rasAdminReview;
+      const ids = state.rasAdminSelected.slice();
+      if (!review || !ids.length || review.loading) return;
+      review.timer = null;
+      if (state.rasAdminBusy || state.rasAdminLoading) {
+        review.failed = true;
+        renderRasAdmin();
+        return;
+      }
+      review.loading = true;
+      review.failed = false;
+      state.rasAdminConfirmationToken = '';
+      setRasAdminBusy(true);
+      setRasAdminMessage(review.original ? 'Recalculando as vagas marcadas…' : 'Calculando a distribuição pela fila contínua…', false);
+      function fail(error) {
+        if (review !== state.rasAdminReview) return;
+        review.loading = false;
+        review.failed = true;
+        if (!review.original) invalidateRasAdminPreview();
+        setRasAdminBusy(false);
+        setRasAdminMessage(error?.message || 'Não foi possível calcular a distribuição. Simule novamente.', true);
+      }
+      BNX_rpc.run
+        .withSuccessHandler(function(result) {
+          if (review !== state.rasAdminReview || !review.loading) return;
+          const plan = result?.plan;
+          if (!rasDistributionMatches_(plan, ids) || !rasDistributionMatches_(plan, state.rasAdminSelected) ||
+              (plan.grants.length && (typeof result.confirmationToken !== 'string' || !result.confirmationToken.trim()))) {
+            fail(new Error('A resposta não corresponde às vagas selecionadas. Recalcule antes de distribuir.'));
+            return;
+          }
+          if (!review.original) review.original = plan;
+          // Compare with the last candidate actually shown, even after a vacancy was held and reselected.
+          for (const prior of state.rasAdminPreview?.grants || []) review.previous.set(prior.opportunityId, prior);
+          review.loading = false;
+          state.rasAdminPreview = plan;
+          state.rasAdminConfirmationToken = plan.grants.length ? result.confirmationToken : '';
+          setRasAdminBusy(false);
+          const count = plan.grants.length;
+          setRasAdminMessage('Simulação concluída com ' + count + (count === 1 ? ' concessão prevista.' : ' concessões previstas.'), false);
+        })
+        .withFailureHandler(fail)
+        .previewRasDistributionAdmin(ids);
+    }
+
+    function changeRasDistributionSelection_(index, checked) {
+      const review = state.rasAdminReview;
+      if (!review?.original || review.loading || state.rasAdminBusy || state.rasAdminLoading) return;
+      const pool = review.original.grants.map(grant => grant.opportunityId);
+      const id = pool[index];
+      if (!id) return;
+      const selected = new Set(state.rasAdminSelected);
+      if (checked) selected.add(id);
+      else selected.delete(id);
+      // Never let a previously unassigned vacancy fill a slot freed at a cycle boundary.
+      state.rasAdminSelected = pool.filter(key => selected.has(key));
+      state.rasAdminConfirmationToken = '';
+      clearTimeout(review.timer);
+      review.failed = false;
+      review.timer = state.rasAdminSelected.length ? setTimeout(function() {
+        if (review === state.rasAdminReview) requestRasDistributionPreview_();
+      }, 350) : null;
+      setRasAdminMessage('', false);
+      renderRasAdmin();
+    }
+
+    function renderRasAdminPreview(plan) {
+      const review = state.rasAdminReview;
+      if (!review?.original) return;
+      const host = elements.rasAdminPreview;
+      const focused = host.contains(document.activeElement) ? document.activeElement.dataset.rasDistribute : null;
+      const scroll = host.querySelector('.table-wrap')?.scrollLeft || 0;
+      const selected = new Set(state.rasAdminSelected);
+      const busy = state.rasAdminBusy || state.rasAdminLoading;
+      const pending = Boolean(review.timer || review.loading);
+      const fresh = !pending && !review.failed && selected.size > 0;
+      const current = new Map(plan.grants.map(g => [g.opportunityId, g]));
+      const open = new Map(rasAdminOpenOpportunities().map(item => [item.id, item]));
+      let changed = false;
+      let held = 0;
+      const rows = review.original.grants.map(function(first, index) {
+        const id = first.opportunityId;
+        const checked = selected.has(id);
+        const grant = current.get(id);
+        const prior = review.previous.get(id) || first;
+        const item = open.get(id) || first;
+        const service = [formatRasOpportunityDate_(first.date), item.startTime, first.origin, item.location, item.role].filter(Boolean).join(' • ');
+        const revised = fresh && checked && grant && grant.rg !== prior.rg;
+        if (revised) changed = true;
+        if (!checked) held++;
+        const input = '<input type="checkbox" data-ras-distribute="' + index + '" aria-label="Distribuir ' +
+          escapeHtml([service, id].filter(Boolean).join(' • ')) + '"' + (checked ? ' checked' : '') + (busy ? ' disabled' : '') + '>';
+        const label = '<td><strong>' + escapeHtml(service) + '</strong><br><small>' + escapeHtml(id) + '</small></td>';
+        const previous = revised ? '<small class="ras-review-change">Indicação anterior · ' +
+          escapeHtml([prior.rank, prior.name, 'RG ' + prior.rg].filter(Boolean).join(' ')) + '</small>' : '';
+        let detail;
+        if (!checked) detail = '<td>' + rasPersonHtml(grant || prior) + '</td><td colspan="2"><strong>Fica em aberto</strong></td>';
+        else if (!fresh) detail = '<td colspan="3">' + (pending ? 'Recalculando…' : 'Aguardando recálculo') + '</td>';
+        else if (!grant) detail = '<td colspan="3">Sem concessão nesta simulação</td>';
+        else detail = '<td>' + rasPersonHtml(grant) + previous + '</td><td>' +
+          (Number(grant.preferenceOrder) ? Number(grant.preferenceOrder) + 'ª opção' : '—') + '</td><td>' +
+          rasHours(grant.balanceBefore) + ' → <strong>' + rasHours(grant.balanceAfter) + '</strong></td>';
+        return '<tr' + (!checked ? ' class="ras-review-held"' : revised ? ' class="ras-review-revised"' : '') +
+          '><td class="ras-admin-check">' + input + '</td>' + label + detail + '</tr>';
+      }).join('');
+      const notices = [];
+      function notice(text, items) {
+        if (items.length) notices.push('<div class="ras-admin-unassigned"><strong>' + text + '</strong> ' +
+          items.map(item => escapeHtml([item.id, formatRasOpportunityDate_(item.date), item.origin].filter(Boolean).join(' • '))).join('; ') + '</div>');
+      }
+      if (fresh && plan.cycleBoundaryReached) notices.push('<div class="ras-admin-unassigned">' +
+        escapeHtml(plan.message || 'Esta distribuição atinge o limite do ciclo.') + '</div>');
+      if (fresh) {
+        notice('Sem militar selecionado', plan.unassigned.filter(item => item.reason !== 'CYCLE_LIMIT'));
+        notice('Reavaliar no próximo ciclo', plan.unassigned.filter(item => item.reason === 'CYCLE_LIMIT'));
+      }
+      notice('Fora do recálculo por falta de candidato ou limite do ciclo', review.original.unassigned.filter(item => !selected.has(item.id)));
+      if (changed) notices.push('<div class="ras-admin-unassigned">A fila indicou outro militar nas linhas destacadas. Confira antes de confirmar.</div>');
+      const count = fresh ? plan.grants.length : 0;
+      const unsafe = fresh && plan.grants.some(grant => !isOperationalMilitaryRg(grant.rg));
+      let action = '';
+      if (unsafe) notices.push('<div class="ras-admin-unassigned">Distribuição bloqueada. Há militar fora do efetivo atual. Atualize e simule novamente.</div>');
+      else if (review.failed) action = '<button type="button" data-ras-recalculate>Recalcular seleção</button>';
+      else if (count) action = '<button class="primary" type="button" data-ras-admin-execute>Confirmar e distribuir ' +
+        count + (count === 1 ? ' vaga' : ' vagas') + '</button>';
+      const summary = pending ? 'Recalculando a fila…' : review.failed ? 'Falha no recálculo. Nenhuma vaga foi distribuída.' :
+        !selected.size ? 'Marque pelo menos uma vaga para distribuir.' :
+        count + (count === 1 ? ' vaga para distribuir' : ' vagas para distribuir');
+      host.innerHTML = '<h3>Simulação da distribuição</h3>' +
+        '<p>Desmarque as vagas que devem ficar em aberto. A fila e os saldos serão recalculados antes da confirmação.</p>' +
+        (rows ? '<div class="table-wrap"><table><thead><tr><th class="ras-admin-check">Distribuir</th><th>Serviço</th><th>Militar</th><th>Preferência</th><th>Saldo</th></tr></thead><tbody>' +
+          rows + '</tbody></table></div>' : '<div class="empty">Nenhuma concessão válida foi encontrada nesta simulação.</div>') +
+        notices.join('') + '<div class="ras-admin-preview-actions"><strong role="status">' + summary +
+        (held ? ' · ' + held + (held === 1 ? ' desmarcada' : ' desmarcadas') : '') + '</strong>' + action + '</div>';
+      host.hidden = false;
+      host.querySelectorAll('[data-ras-distribute]').forEach(function(box) {
+        box.addEventListener('change', function() {
+          if (host.contains(box)) changeRasDistributionSelection_(Number(box.dataset.rasDistribute), box.checked);
+        });
+        if (box.dataset.rasDistribute === focused) box.focus({ preventScroll: true });
+      });
+      const table = host.querySelector('.table-wrap');
+      if (table) table.scrollLeft = scroll;
+      const retry = host.querySelector('[data-ras-recalculate]');
+      if (retry) {
+        retry.disabled = busy;
+        retry.addEventListener('click', requestRasDistributionPreview_);
+      }
+      const execute = host.querySelector('[data-ras-admin-execute]');
+      if (execute) {
+        execute.disabled = !rasDistributionReady_();
+        execute.addEventListener('click', executeRasAdminDistribution);
+      }
     }
 
     function setRasAdminBusy(busy) {
@@ -10406,42 +10600,6 @@
       if (state.rasAdminPreview) renderRasAdminPreview(state.rasAdminPreview);
     }
 
-    function renderRasAdminPreview(plan) {
-      const grants = plan && Array.isArray(plan.grants) ? plan.grants : [];
-      const unassigned = plan && Array.isArray(plan.unassigned) ? plan.unassigned : [];
-      const unsafeGrants = grants.filter(function(grant) { return !isOperationalMilitaryRg(grant && grant.rg); });
-      const rows = grants.map(function(grant) {
-        return '<tr><td><strong>' + escapeHtml([formatRasOpportunityDate_(grant.date), grant.origin].filter(Boolean).join(' • ') || grant.opportunityId) + '</strong><br><small>' +
-          escapeHtml(grant.opportunityId || '') + '</small></td><td>' + rasPersonHtml(grant) + '</td><td>' +
-          (Number(grant.preferenceOrder || 0) ? Number(grant.preferenceOrder) + 'ª opção' : '—') + '</td><td>' +
-          rasHours(grant.balanceBefore) + ' → <strong>' + rasHours(grant.balanceAfter) + '</strong></td></tr>';
-      }).join('');
-      const noCandidate = unassigned.filter(function(item) { return item.reason !== 'CYCLE_LIMIT'; });
-      const deferred = unassigned.filter(function(item) { return item.reason === 'CYCLE_LIMIT'; });
-      const unassignedHtml = noCandidate.length
-        ? '<div class="ras-admin-unassigned"><strong>Sem militar selecionado:</strong> ' + noCandidate.map(function(item) {
-            return escapeHtml([item.id, formatRasOpportunityDate_(item.date), item.origin].filter(Boolean).join(' • '));
-          }).join('; ') + '</div>'
-        : '';
-      const boundaryHtml = plan && plan.cycleBoundaryReached
-        ? '<div class="ras-admin-unassigned"><strong>Limite deste ciclo:</strong> ' + escapeHtml(plan.message || 'Esta distribuição alcança a quantidade do ciclo. As oportunidades restantes e suas preferências permanecem abertas; faça outra simulação após a virada.') +
-          (deferred.length ? '<br><strong>Reavaliar no próximo ciclo:</strong> ' + deferred.map(function(item) { return escapeHtml([item.id, formatRasOpportunityDate_(item.date), item.origin].filter(Boolean).join(' • ')); }).join('; ') : '') + '</div>'
-        : '';
-      const executeHtml = grants.length && !unsafeGrants.length
-        ? '<div class="ras-admin-preview-actions"><button class="primary" type="button" data-ras-admin-execute>Confirmar e distribuir ' + grants.length + (grants.length === 1 ? ' vaga' : ' vagas') + '</button></div>'
-        : (unsafeGrants.length ? '<div class="ras-admin-unassigned"><strong>Distribuição bloqueada:</strong> a simulação contém militar fora do efetivo atual. Atualize os dados e simule novamente.</div>' : '');
-      elements.rasAdminPreview.innerHTML =
-        '<h3>Simulação da distribuição</h3><p>Confira os militares e os saldos. Nada foi gravado ainda.</p>' +
-        (rows ? '<div class="table-wrap"><table><thead><tr><th>Serviço</th><th>Militar</th><th>Preferência</th><th>Saldo</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">Nenhuma concessão válida foi encontrada nesta simulação.</div>') +
-        boundaryHtml + unassignedHtml + executeHtml;
-      elements.rasAdminPreview.hidden = false;
-      const executeButton = elements.rasAdminPreview.querySelector('[data-ras-admin-execute]');
-      if (executeButton) {
-        executeButton.disabled = state.rasAdminBusy;
-        executeButton.addEventListener('click', executeRasAdminDistribution);
-      }
-    }
-
     function selectAllRasAdminOpportunities() {
       state.rasAdminSelected = rasAdminOpenOpportunities().map(function(item) { return String(item.id || ''); }).filter(Boolean);
       invalidateRasAdminPreview();
@@ -10493,32 +10651,11 @@
         .cancelRasOpportunitiesAdmin(ids);
     }
 
-    function previewRasAdminDistribution() {
-      const ids = state.rasAdminSelected.slice();
-      if (!ids.length) return;
-      setRasAdminBusy(true);
-      setRasAdminMessage('Calculando a distribuição pela fila contínua…', false);
-      BNX_rpc.run
-        .withSuccessHandler(function(result) {
-          state.rasAdminConfirmationToken = result && result.confirmationToken ? result.confirmationToken : '';
-          state.rasAdminPreview = result && result.plan ? result.plan : { grants: [], unassigned: [] };
-          setRasAdminBusy(false);
-          const count = state.rasAdminPreview.grants ? state.rasAdminPreview.grants.length : 0;
-          setRasAdminMessage('Simulação concluída: ' + count + (count === 1 ? ' concessão prevista.' : ' concessões previstas.'), false);
-          renderRasAdmin();
-        })
-        .withFailureHandler(function(error) {
-          invalidateRasAdminPreview();
-          setRasAdminBusy(false);
-          setRasAdminMessage(error && error.message ? error.message : String(error), true);
-        })
-        .previewRasDistributionAdmin(ids);
-    }
-
     function executeRasAdminDistribution() {
       const token = state.rasAdminConfirmationToken;
       const grants = state.rasAdminPreview && Array.isArray(state.rasAdminPreview.grants) ? state.rasAdminPreview.grants : [];
-      if (!token || !grants.length) {
+      if (state.rasAdminBusy) return;
+      if (!rasDistributionReady_()) {
         setRasAdminMessage('A simulação expirou ou não possui concessões. Simule novamente.', true);
         return;
       }
@@ -10526,7 +10663,9 @@
         setRasAdminMessage('A distribuição foi bloqueada porque contém cadastro fora do efetivo atual. Atualize e simule novamente.', true);
         return;
       }
-      if (!window.confirm('Confirmar e gravar ' + grants.length + (grants.length === 1 ? ' concessão de RAS?' : ' concessões de RAS?'))) return;
+      const deferredCount = state.rasAdminReview.original.grants.filter(g => !state.rasAdminSelected.includes(g.opportunityId)).length;
+      const reminder = deferredCount ? '\n\n' + deferredCount + (deferredCount === 1 ? ' vaga desmarcada ficará em aberto com as inscrições preservadas.' : ' vagas desmarcadas ficarão em aberto com as inscrições preservadas.') : '';
+      if (!window.confirm('Confirmar e gravar ' + grants.length + (grants.length === 1 ? ' concessão de RAS?' : ' concessões de RAS?') + reminder)) return;
       setRasAdminBusy(true);
       setRasAdminMessage('Gravando a distribuição e atualizando os saldos…', false);
       BNX_rpc.run
