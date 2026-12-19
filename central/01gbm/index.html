@@ -2480,6 +2480,16 @@
     .ras-cycle-config-form button { min-height: 38px; }
     .ras-cycle-config-help { margin: 9px 0 0; color: #58717f; font-size: 11px; line-height: 1.5; }
     .ras-cycle-config .ras-admin-message { margin: 9px 0 0; }
+    .ras-manual-grant { min-height: 36px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: #155347; border: 1px solid #95c6b7; background: #eef9f4; border-radius: 7px; white-space: nowrap; }
+    .ras-manual-grant:hover:not(:disabled) { background: #daf2e7; border-color: #38876e; }
+    .ras-manual-grant:focus-visible { outline: 3px solid #2477a7; outline-offset: 2px; }
+    #ras-manual-service { padding: 12px 14px; border: 1px solid #c8dce9; border-left: 4px solid #23628b; border-radius: 8px; color: #143952; background: #f2f8fc; margin-bottom: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    #ras-manual-service small { display: block; margin-top: 3px; color: #446378; }
+    #ras-direct-editor[data-existing-ras] .decision-card { display: flex; flex-direction: column; width: min(670px, calc(100vw - 36px)); max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px); }
+    #ras-direct-editor[data-existing-ras] .decision-body { min-height: 0; overflow-y: auto; grid-template-columns: minmax(0, 1fr); }
+    #ras-direct-editor[data-existing-ras] .decision-footer { flex-wrap: wrap; padding-top: 6px; }
+    #ras-direct-editor[data-existing-ras] .field, #ras-direct-editor[data-existing-ras] select { min-width: 0; }
+    #ras-direct-editor[data-existing-ras] .ras-new-offer-only, #ras-direct-editor[data-existing-ras] #ras-direct-leave-exception { display: none !important; }
     .ras-admin-check { width: 42px; text-align: center; }
     .ras-admin-check input { width: 18px; height: 18px; accent-color: #176b78; cursor: pointer; }
     .ras-admin-preview { margin-top: 14px; padding: 14px; border: 1px solid #b9d5df; border-radius: 11px; background: #f5fafc; }
@@ -3065,7 +3075,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=e9782230c8060962e17a" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=2582547b3c5aa8ce18b1" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4490,13 +4500,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.112.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.113.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.112.0">v2.112.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.113.0">v2.113.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6933,7 +6943,7 @@
             <div id="ras-admin-message" class="ras-admin-message" hidden></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th class="ras-admin-check">Marcar</th><th>Serviço</th><th>Origem/local</th><th>Carga</th><th>Prazo</th><th>Preferências</th><th>Situação</th></tr></thead>
+                <thead><tr><th class="ras-admin-check">Marcar</th><th>Serviço</th><th>Origem/local</th><th>Carga</th><th>Prazo</th><th>Preferências</th><th>Situação</th><th>Concessão manual</th></tr></thead>
                 <tbody id="ras-admin-opportunities"></tbody>
               </table>
             </div>
@@ -7156,19 +7166,20 @@
 
       <div id="ras-direct-editor" class="decision-backdrop" role="dialog" aria-modal="true" aria-labelledby="ras-direct-title" hidden>
         <div class="decision-card ras-admin-modal-card">
-          <div class="decision-head"><strong id="ras-direct-title">Concessão direta de RAS</strong><span>Atribuição administrativa excepcional, sem etapa de preferências. A lista inclui candidatos autorizados; a aptidão será verificada na data do RAS informado.</span></div>
+          <div class="decision-head"><strong id="ras-direct-title">Concessão direta de RAS</strong><span id="ras-direct-description">Atribuição administrativa excepcional, sem etapa de preferências. A lista inclui candidatos autorizados; a aptidão será verificada na data do RAS informado.</span></div>
           <div class="decision-body">
-            <div class="ras-admin-warning"><strong>Atenção:</strong> a operação registra a oportunidade, a concessão, o agendamento, o saldo e a auditoria de uma só vez. Informe uma justificativa formal.</div>
+            <div id="ras-manual-service" hidden><strong></strong><small></small></div>
+            <div class="ras-admin-warning ras-new-offer-only"><strong>Atenção:</strong> a operação registra a oportunidade, a concessão, o agendamento, o saldo e a auditoria de uma só vez. Informe uma justificativa formal.</div>
             <div class="ras-admin-form-grid">
               <div class="field wide"><label for="ras-direct-military-search">Buscar militar por RG ou nome</label><input id="ras-direct-military-search" type="search" maxlength="100" autocomplete="off" placeholder="Digite o RG completo, parte dele ou o nome de guerra" aria-controls="ras-direct-military" aria-describedby="ras-direct-military-search-status"><small id="ras-direct-military-search-status" role="status" aria-live="polite"></small></div>
               <div class="field wide"><label for="ras-direct-military">Militar apto e liberado</label><select id="ras-direct-military"></select></div>
-              <div class="field"><label for="ras-direct-date">Data do RAS</label><input id="ras-direct-date" type="date"></div>
-              <div class="field"><label for="ras-direct-time">Hora inicial</label><input id="ras-direct-time" type="time" value="08:00"></div>
-              <div class="field"><label for="ras-direct-hours">Duração em horas</label><input id="ras-direct-hours" type="number" min="1" step="1" value="24"></div>
-              <div class="field"><label for="ras-direct-origin">Unidade do serviço</label><input id="ras-direct-origin" type="text" maxlength="100" value="1º GBM"></div>
-              <div class="field"><label for="ras-direct-location">Local/viatura</label><input id="ras-direct-location" type="text" maxlength="120"></div>
-              <div class="field"><label for="ras-direct-role">Função</label><input id="ras-direct-role" type="text" maxlength="120" value="Guarnição"></div>
-              <div class="field ras-quota-owner"><label for="ras-direct-quota-owner">Cota utilizada</label><select id="ras-direct-quota-owner" required><option value="">Selecione a cota</option><option value="GBM_1">1º GBM</option><option value="DBM_1_1">DBM 1/1</option></select><small>Selecione a unidade responsável por esta vaga.</small></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-date">Data do RAS</label><input id="ras-direct-date" type="date"></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-time">Hora inicial</label><input id="ras-direct-time" type="time" value="08:00"></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-hours">Duração em horas</label><input id="ras-direct-hours" type="number" min="1" step="1" value="24"></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-origin">Unidade do serviço</label><input id="ras-direct-origin" type="text" maxlength="100" value="1º GBM"></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-location">Local/viatura</label><input id="ras-direct-location" type="text" maxlength="120"></div>
+              <div class="field ras-new-offer-only"><label for="ras-direct-role">Função</label><input id="ras-direct-role" type="text" maxlength="120" value="Guarnição"></div>
+              <div class="field ras-new-offer-only ras-quota-owner"><label for="ras-direct-quota-owner">Cota utilizada</label><select id="ras-direct-quota-owner" required><option value="">Selecione a cota</option><option value="GBM_1">1º GBM</option><option value="DBM_1_1">DBM 1/1</option></select><small>Selecione a unidade responsável por esta vaga.</small></div>
               <div class="field wide"><label for="ras-direct-justification">Justificativa administrativa</label><textarea id="ras-direct-justification" maxlength="500" placeholder="Explique por que a concessão está sendo feita diretamente"></textarea></div>
               <div id="ras-direct-leave-exception" class="field wide" hidden>
                 <div class="ras-admin-warning"><strong>Exceção administrativa: RAS já realizado durante afastamento</strong><p>Use somente para registrar um RAS já realizado que coincide com um afastamento. O afastamento será mantido e a exceção ficará registrada na auditoria.</p><label for="ras-direct-leave-confirmed"><input id="ras-direct-leave-confirmed" type="checkbox" style="width:auto"> Confirmo o registro excepcional do RAS realizado durante afastamento.</label></div>
@@ -10585,7 +10596,8 @@
           (selected ? ' checked' : '') + (state.rasAdminBusy ? ' disabled' : '') + '></td><td><strong>' + escapeHtml(date || '—') + '</strong><br><small>' +
           escapeHtml(item.id || '') + '</small></td><td>' + escapeHtml(origin) + '</td><td>' + rasHours(item.hours) + '</td><td>' +
           escapeHtml(formatRasOpportunityDate_(item.deadline) || '—') + '</td><td>' + rasAdminApplicantsButton_(item) + '</td><td>' +
-          rasStatusHtml(statusKey, item.status) + '</td></tr>';
+          rasStatusHtml(statusKey, item.status) + '</td><td>' +
+          rasManualGrantButton_(item, state.rasAdminBusy || state.rasAdminLoading || !state.rasLoaded || !state.rasAdminLoaded || !hasCycle || !eligibleUsers.length) + '</td></tr>';
       }).join('');
       elements.rasAdminEmpty.hidden = rows.length > 0;
       elements.rasAdminSelectAll.disabled = state.rasAdminBusy || !rows.length || selectedCount === rows.length;
@@ -11259,7 +11271,158 @@
         : 'Nenhum militar autorizado encontrado para esta busca.';
     }
 
-    function openRasDirectGrantEditor() {
+    // This form deliberately has no top-level creation fields in its request.
+    // An old server must reject this action instead of creating another vacancy.
+    function rasExistingOpportunity_(id) {
+      const matches = rasAdminOpenOpportunities().filter(item => item.id === id && rasAdminStatusKey(item.status) === 'open');
+      if (matches.length !== 1 || id.length > 119 || !/^OP-(?!DIR-)[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(id)) return null;
+      const item = matches[0];
+      const day = rasOpportunityDateParts_(item.date);
+      const start = /^([01]\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(String(item.startTime || '').trim());
+      if (!day || !start || !(Number(item.hours) > 0) || !Number.isFinite(Number(item.hours))) return null;
+      const expected = { date: day.iso, startTime: start[1] + ':' + start[2], hours: Number(item.hours),
+        origin: String(item.origin || '').trim(), location: String(item.location || '').trim(), role: String(item.role || '').trim() };
+      return { id, expected, deadline: rasOpportunityDateParts_(item.deadline)?.iso || '',
+        service: [day.label, expected.startTime, rasHours(expected.hours), expected.origin, expected.location, expected.role].filter(Boolean).join(' · ') };
+    }
+
+    function rasManualGrantButton_(item, disabled) {
+      if (rasAdminStatusKey(item.status) !== 'open') return '—';
+      const label = [formatRasOpportunityDate_(item.date), item.startTime, item.origin, item.location, item.role, item.id].filter(Boolean).join(' · ');
+      return '<button type="button" class="ras-manual-grant" data-ras-grant-open="' + escapeHtml(item.id) +
+        '" aria-label="Conceder vaga · ' + escapeHtml(label) + '" aria-haspopup="dialog" aria-controls="ras-direct-editor"' +
+        (disabled ? ' disabled' : '') + '>Conceder vaga</button>';
+    }
+
+    function rasManualDeadlineWarning_(vacancy) {
+      return vacancy.deadline && Date.parse(vacancy.deadline + 'T23:59:59.999-03:00') > Date.now()
+        ? 'Aguarde o fim do prazo de escolhas em ' + formatRasOpportunityDate_(vacancy.deadline) + ' para conceder esta vaga.'
+        : '';
+    }
+
+    function openRasManualGrant_(event) {
+      const target = event.target.closest('[data-ras-grant-open]');
+      if (!target || target.disabled || !elements.rasAdminOpportunities.contains(target) || state.rasAdminBusy ||
+          !elements.rasDirectEditor.hidden || !rasAdminApplicantsAllowed_()) return;
+      const vacancy = rasExistingOpportunity_(target.dataset.rasGrantOpen);
+      if (!vacancy) {
+        setRasAdminMessage('Não foi possível identificar uma única vaga aberta. Atualize as oportunidades.', true);
+        return;
+      }
+      openRasDirectGrantEditor(vacancy);
+      const warning = rasManualDeadlineWarning_(vacancy);
+      if (warning && !elements.rasDirectEditor.hidden) showRasDirectError(warning);
+    }
+
+    function setRasGrantMode_(vacancy) {
+      const editor = elements.rasDirectEditor;
+      const info = document.getElementById('ras-manual-service');
+      const manual = Boolean(vacancy);
+      state.rasExistingGrant = manual ? { ...vacancy, key: newRasDirectGrantKey() } : null;
+      editor.toggleAttribute('data-existing-ras', manual);
+      document.getElementById('ras-direct-title').textContent = manual ? 'Conceder vaga em aberto' : 'Concessão direta de RAS';
+      document.getElementById('ras-direct-description').textContent = manual
+        ? 'Escolha o militar e informe o motivo. A aptidão será conferida na data do serviço.'
+        : 'Atribuição administrativa excepcional, sem etapa de preferências. A lista inclui candidatos autorizados; a aptidão será verificada na data do RAS informado.';
+      info.hidden = !manual;
+      info.querySelector('strong').textContent = manual ? vacancy.service : '';
+      info.querySelector('small').textContent = manual ? vacancy.id + ' · A cota e os dados da vaga serão mantidos.' : '';
+      elements.rasDirectSave.textContent = manual ? 'Conceder esta vaga' : 'Conceder RAS diretamente';
+      if (manual) {
+        elements.rasDirectLeaveException.hidden = true;
+        elements.rasDirectLeaveConfirmed.checked = false;
+      }
+    }
+
+    function saveRasManualGrant_(vacancy) {
+      if (state.rasAdminBusy || elements.rasDirectSave.disabled || elements.rasDirectEditor.hidden || vacancy !== state.rasExistingGrant) return;
+      const latest = rasExistingOpportunity_(vacancy.id);
+      if (!rasAdminApplicantsAllowed_() || !latest || JSON.stringify(latest.expected) !== JSON.stringify(vacancy.expected)) {
+        showRasDirectError('A vaga mudou ou não está disponível. Volte e atualize as oportunidades.');
+        return;
+      }
+      const warning = rasManualDeadlineWarning_(latest);
+      if (warning) {
+        showRasDirectError(warning);
+        return;
+      }
+      const rg = elements.rasDirectMilitary.value;
+      const selected = state.rasDirectSearchUsers.find(user => String(user.rg) === rg);
+      if (!selected || !isOperationalMilitaryRg(rg)) {
+        showRasDirectError('Selecione o militar na lista de resultados.');
+        return;
+      }
+      const justification = elements.rasDirectJustification.value.trim();
+      if (justification.length < 5 || justification.length > 500) {
+        showRasDirectError('Informe uma justificativa administrativa de 5 a 500 caracteres.');
+        return;
+      }
+      const request = { rg, opportunityId: vacancy.id, expected: vacancy.expected, justification, idempotencyKey: vacancy.key };
+      const person = [selected.rank, selected.name, 'RG ' + rg].filter(Boolean).join(' ');
+      if (!window.confirm('Conceder esta vaga a ' + person + '?\n\n' + vacancy.service + '\n' + vacancy.id +
+        '\n\nMotivo · ' + justification + '\n\nA vaga será preenchida e a cota original será mantida.')) return;
+      invalidateRasAdminPreview();
+      setRasAdminBusy(true);
+      elements.rasDirectError.hidden = true;
+      elements.rasDirectSave.disabled = true;
+      elements.rasDirectClose.disabled = true;
+      setRasDirectFieldsBusy_(true);
+      elements.rasDirectSave.textContent = 'Concedendo…';
+
+      function finish(message, confirmed) {
+        if (state.rasExistingGrant !== vacancy) return;
+        elements.rasDirectClose.disabled = false;
+        elements.rasDirectSave.disabled = false;
+        elements.rasDirectSave.textContent = 'Conceder esta vaga';
+        setRasDirectFieldsBusy_(false);
+        if (confirmed) {
+          state.rasAdminSelected = [];
+          state.rasAdminLoaded = false;
+          elements.rasDirectEditor.hidden = true;
+          state.rasExistingGrant = null;
+          refreshScaleRasAfterMutation_(request.expected.date);
+          setRasAdminMessage(message, false);
+          showToast(message);
+        } else showRasDirectError(message);
+        setRasAdminBusy(false);
+        if (confirmed) loadRasData(true);
+      }
+      function checkExisting() {
+        elements.rasDirectSave.textContent = 'Conferindo…';
+        const unresolved = 'Não foi possível confirmar esta concessão. Confira a vaga e o Histórico antes de outro envio.';
+        BNX_rpc.run.withSuccessHandler(function(data) {
+          if (!Array.isArray(data?.records) || !Array.isArray(data.opportunities)) { finish(unresolved, false); return; }
+          const records = data.records.filter(row => /^RAS-MAN-[A-F0-9]{20}$/.test(row?.id) &&
+            row.serviceDetailsResolution === 'explicit' && ['scheduled','completed'].includes(row.situationKey) &&
+            String(row.rg) === rg && row.observations === 'Concessão manual da oportunidade ' + vacancy.id + '.' &&
+            rasOpportunityDateParts_(row.dateIso || row.date)?.iso === request.expected.date &&
+            Number(row.hours) === request.expected.hours && row.serviceUnit === request.expected.origin &&
+            row.serviceRole === request.expected.role && row.serviceLocation === request.expected.location);
+          const opportunities = data.opportunities.filter(item => item?.id === vacancy.id);
+          const record = records[0], opportunity = opportunities[0];
+          if (records.length === 1 && opportunities.length === 1 && opportunity.statusKey === 'distributed' &&
+              String(opportunity.winner?.rg) === rg && opportunity.startTime === request.expected.startTime &&
+              record.cycleId && record.cycleId === opportunity.cycleId) {
+            finish('O Histórico já mostra esta vaga concedida a ' + person + '. Nenhum lançamento foi repetido.', true);
+          } else finish(unresolved, false);
+        }).withFailureHandler(function() { finish(unresolved, false); }).getRasDashboard(true);
+      }
+      BNX_rpc.run.withSuccessHandler(function(result) {
+        if (result?.ok !== true || result.opportunityId !== vacancy.id || !/^RAS-MAN-[A-F0-9]{20}$/.test(result.recordId)) {
+          checkExisting();
+          return;
+        }
+        finish('Vaga ' + vacancy.id + ' concedida a ' + person + '.', true);
+      }).withFailureHandler(function(error) {
+        if (error?.code === 'CENTRAL_BROWSER_REPLAY') { checkExisting(); return; }
+        const message = error?.code === 'RAS_RULE_REJECTED'
+          ? 'Concessão recusada. Confira se a vaga continua aberta, o prazo de escolhas terminou e o militar está apto e sem conflito de horário.'
+          : error?.message || 'Não foi possível confirmar a concessão. Confira o Histórico antes de tentar novamente.';
+        finish(message, false);
+      }).createDirectRasGrantAdmin(request);
+    }
+
+    function openRasDirectGrantEditor(vacancy) {
       if (elements.rasDirectSave.disabled) return;
       const data = state.rasAdminData || {};
       const queue = (state.rasData && Array.isArray(state.rasData.queue)) ? state.rasData.queue : [];
@@ -11299,7 +11462,7 @@
         showToast('Não há candidato autorizado e com acesso liberado para a concessão direta.');
         return;
       }
-      if (!state.rasDirectGrantKey) state.rasDirectGrantKey = newRasDirectGrantKey();
+      if (!vacancy && !state.rasDirectGrantKey) state.rasDirectGrantKey = newRasDirectGrantKey();
       state.rasDirectSearchUsers = users;
       elements.rasDirectMilitarySearch.value = '';
       renderRasDirectMilitarySearch_();
@@ -11316,12 +11479,14 @@
       updateRasDirectLeaveException_();
       setRasDirectFieldsBusy_(false);
       elements.rasDirectError.hidden = true;
+      setRasGrantMode_(vacancy);
       elements.rasDirectEditor.hidden = false;
       elements.rasDirectMilitarySearch.focus();
     }
 
     function closeRasDirectGrantEditor() {
       if (elements.rasDirectSave.disabled) return;
+      state.rasExistingGrant = null;
       elements.rasDirectEditor.hidden = true;
     }
 
@@ -11394,6 +11559,11 @@
 
     function saveRasDirectGrant() {
       if (elements.rasDirectSave.disabled) return;
+      if (elements.rasDirectEditor.hidden) return;
+      if (elements.rasDirectEditor.hasAttribute('data-existing-ras')) {
+        if (state.rasExistingGrant) saveRasManualGrant_(state.rasExistingGrant);
+        return;
+      }
       const request = {
         idempotencyKey: state.rasDirectGrantKey || newRasDirectGrantKey(),
         rg: elements.rasDirectMilitary.value,
@@ -23277,6 +23447,7 @@
     elements.rasAdminClearSelection.addEventListener('click', clearRasAdminSelection);
     elements.rasAdminSimulate.addEventListener('click', previewRasAdminDistribution);
     elements.rasAdminDeleteSelected.addEventListener('click', cancelSelectedRasAdminOpportunities);
+    elements.rasAdminOpportunities.addEventListener('click', openRasManualGrant_);
     elements.rasAdminOpportunities.addEventListener('change', handleRasAdminSelection);
     elements.rasCycleConfigForm.addEventListener('submit', saveRasCycleConfiguration_);
     elements.rasCycleLimit.addEventListener('input', handleRasCycleLimitInput_);
