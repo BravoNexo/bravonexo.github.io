@@ -2490,6 +2490,29 @@
     #ras-direct-editor[data-existing-ras] .decision-footer { flex-wrap: wrap; padding-top: 6px; }
     #ras-direct-editor[data-existing-ras] .field, #ras-direct-editor[data-existing-ras] select { min-width: 0; }
     #ras-direct-editor[data-existing-ras] .ras-new-offer-only, #ras-direct-editor[data-existing-ras] #ras-direct-leave-exception { display: none !important; }
+    .ras-role-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ras-role-actions .ras-role-open { color: #1b4c71; background: #f1f7fd; border-color: #afcadd; }
+    .ras-role-actions .ras-role-open:hover:not(:disabled) { background: #e0effb; border-color: #42759c; }
+    #ras-role-editor { width: min(500px, calc(100vw - 28px)); max-width: none; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-wrap: anywhere; }
+    #ras-role-editor .decision-head { background: #193f5c; color: #fff; padding: 16px 20px; }
+    #ras-role-editor .decision-head strong { color: inherit; font-size: 18px; }
+    #ras-role-editor .decision-head span { color: #e2f1fc; font-size: 14px; }
+    #ras-role-editor .decision-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px; line-height: 1.45; }
+    #ras-role-editor .decision-footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 0 20px 18px; }
+    #ras-role-editor .decision-footer button { min-height: 42px; }
+    #ras-role-editor p { margin: 0; }
+    #ras-role-editor [hidden] { display: none !important; }
+    #ras-role-editor .field { min-width: 0; }
+    #ras-role-editor select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+    #ras-role-info { font-size: 14px; color: #205649; padding: 10px 12px; border-radius: 7px; background: #edf8f4; }
+    #ras-role-group { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    #ras-role-ack { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0; }
+    #ras-role-error { color: #9c2e23; font-size: 14px; }
+    @media (max-width: 480px) {
+      #ras-role-editor .decision-body, #ras-role-editor .decision-head { padding: 14px; }
+      #ras-role-editor .decision-footer { padding: 0 14px 14px; }
+      #ras-role-editor .decision-footer button { flex: 1 1 auto; min-height: 44px; }
+    }
     .ras-admin-check { width: 42px; text-align: center; }
     .ras-admin-check input { width: 18px; height: 18px; accent-color: #176b78; cursor: pointer; }
     .ras-admin-preview { margin-top: 14px; padding: 14px; border: 1px solid #b9d5df; border-radius: 11px; background: #f5fafc; }
@@ -3082,7 +3105,7 @@
     activeTransport(request);
   }});
 })();
-</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=23b42e2e76d8e8f8306d" defer></script><script data-central-ras-direct-recovery>
+</script><style data-central-access-style>#central-access[hidden],#central-session-bar[hidden],#central-workspace[hidden]{display:none!important}#central-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:#eef2f6;color:#16324b;font-family:Arial,sans-serif}.central-access-card{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #d5dee8;border-radius:16px;box-shadow:0 12px 36px #16324b12}.central-access-card h1{font-size:26px;margin:16px 0 8px}.central-access-brand{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#16324b;color:#fff;font-weight:bold}.central-access-card fieldset{border:0;padding:0;margin:20px 0 0;display:grid;gap:10px}.central-access-card input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #bcc9d8;border-radius:8px;font-size:16px}.central-access-card button,#central-sign-out{padding:12px 16px;border:0;border-radius:8px;background:#16324b;color:#fff;cursor:pointer}.central-access-card button:disabled{opacity:.6}#central-access-status{font-size:14px;line-height:1.5}#central-session-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#16324b;color:#fff;font:13px Arial,sans-serif}#central-sign-out{padding:8px 12px;border:1px solid #fff6}#central-workspace:not([hidden]){display:contents}#central-session-compact-identity{display:none}.sw-compact #central-session-compact-identity:not([hidden]){display:inline;overflow-wrap:anywhere}.sw-compact #central-session-compact-identity:not([hidden])+.central-session-main-label{display:none}.central-access-card .central-remember-session{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:32px;cursor:pointer}.central-access-card input#central-remember-session{width:18px;height:18px;margin:0;padding:0;accent-color:#16324b}#central-remember-session-hint{margin-top:-7px;color:#526779;font-size:12px;line-height:1.4;overflow-wrap:anywhere}</style><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script id="central-public-config" type="application/json">{"supabaseUrl":"https://ciqctdckqmopdeoigzfz.supabase.co","publishableKey":"sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT","apiUrl":"https://script.google.com/macros/s/AKfycbzhinhQZLQDd_utwfjPzNg6a_R_vXuNMHbkQXWm9m8AvQL9_6qAXw4YCgqD-TE9hrQc7g/exec","timeoutMs":340000,"rasSqlEnabled":true,"cadastroDirectReadsEnabled":true,"cadastroDirectWritesEnabled":true,"permutasSqlEnabled":true,"scaleSqlEnabled":true,"guardSqlEnabled":true}</script><dialog id="guard-private-vehicles" hidden aria-label="Veículos particulares"></dialog><script src="./private-vehicles.js?v=36db0850e75c521564c5" defer></script><script src="./driver-history-report.js?v=1e1847988d75470c4c46" defer></script><script src="./central-client.js?v=412a28d9f295c137b0cd" defer></script><script data-central-ras-direct-recovery>
 (function(root, factory) {
   'use strict';
   const api = factory();
@@ -4507,13 +4530,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.114.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.115.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.114.0">v2.114.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.115.0">v2.115.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6950,7 +6973,7 @@
             <div id="ras-admin-message" class="ras-admin-message" hidden></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th class="ras-admin-check">Marcar</th><th>Serviço</th><th>Origem/local</th><th>Carga</th><th>Prazo</th><th>Preferências</th><th>Situação</th><th>Concessão manual</th></tr></thead>
+                <thead><tr><th class="ras-admin-check">Marcar</th><th>Serviço</th><th>Origem/local</th><th>Carga</th><th>Prazo</th><th>Preferências</th><th>Situação</th><th>Ações</th></tr></thead>
                 <tbody id="ras-admin-opportunities"></tbody>
               </table>
             </div>
@@ -7201,6 +7224,28 @@
           </div>
         </div>
       </div>
+
+      <dialog id="ras-role-editor" class="ras-history-observation-dialog" aria-labelledby="ras-role-title" aria-describedby="ras-role-service ras-role-info">
+        <div class="decision-head"><strong id="ras-role-title">Corrigir função</strong><span id="ras-role-service"></span></div>
+        <div class="decision-body">
+          <p>Função atual · <strong id="ras-role-current"></strong></p>
+          <div class="field">
+            <label for="ras-role-next">Nova função</label>
+            <select id="ras-role-next" autofocus>
+              <option value="" disabled selected>Selecione a função</option>
+              <option value="Condutor">Condutor</option>
+              <option value="Guarnição">Guarnição</option>
+            </select>
+          </div>
+          <p id="ras-role-info"></p>
+          <label id="ras-role-group" hidden><input type="checkbox" id="ras-role-ack"><span id="ras-role-group-label"></span></label>
+          <div id="ras-role-error" role="alert" hidden><span id="ras-role-detail"></span></div>
+        </div>
+        <div class="decision-footer">
+          <button id="ras-role-close" type="button" class="secondary">Voltar</button>
+          <button id="ras-role-save" type="button" class="primary" disabled>Confirmar correção</button>
+        </div>
+      </dialog>
 
       <dialog id="ras-admin-applicants-dialog" class="ras-history-observation-dialog" aria-labelledby="ras-admin-applicants-title" aria-describedby="ras-admin-applicants-service">
         <div class="decision-head"><strong id="ras-admin-applicants-title">Inscritos na oportunidade</strong><span id="ras-admin-applicants-service"></span></div>
@@ -10654,7 +10699,7 @@
           escapeHtml(item.id || '') + '</small></td><td>' + escapeHtml(origin) + '</td><td>' + rasHours(item.hours) + '</td><td>' +
           escapeHtml(formatRasOpportunityDate_(item.deadline) || '—') + '</td><td>' + rasAdminApplicantsButton_(item) + '</td><td>' +
           rasStatusHtml(statusKey, item.status) + '</td><td>' +
-          rasManualGrantButton_(item, state.rasAdminBusy || state.rasAdminLoading || !state.rasLoaded || !state.rasAdminLoaded || !hasCycle || !eligibleUsers.length) + '</td></tr>';
+          '<div class="ras-role-actions">' + rasManualGrantButton_(item, state.rasAdminBusy || state.rasAdminLoading || !state.rasLoaded || !state.rasAdminLoaded || !hasCycle || !eligibleUsers.length) + rasRoleButton_(item) + '</div></td></tr>';
       }).join('');
       elements.rasAdminEmpty.hidden = rows.length > 0;
       elements.rasAdminSelectAll.disabled = state.rasAdminBusy || !rows.length || selectedCount === rows.length;
@@ -11343,6 +11388,174 @@
         origin: String(item.origin || '').trim(), location: String(item.location || '').trim(), role: String(item.role || '').trim() };
       return { id, expected, deadline: rasOpportunityDateParts_(item.deadline)?.iso || '',
         service: [day.label, expected.startTime, rasHours(expected.hours), expected.origin, expected.location, expected.role].filter(Boolean).join(' · ') };
+    }
+
+    function rasRoleButton_(item) {
+      if (rasAdminStatusKey(item.status) !== 'open') return '';
+      const label = [formatRasOpportunityDate_(item.date), item.startTime, item.origin, item.location, item.role, item.id].filter(Boolean).join(' · ');
+      return '<button type="button" class="ras-manual-grant ras-role-open" data-ras-role="' + escapeHtml(item.id) +
+        '" aria-label="Corrigir função · ' + escapeHtml(label) + '" aria-haspopup="dialog" aria-controls="ras-role-editor"' +
+        (state.rasAdminBusy || state.rasAdminLoading || !state.rasAdminLoaded ? ' disabled' : '') + '>Corrigir função</button>';
+    }
+
+    function rasRoleControl_(name) {
+      return document.getElementById('ras-role-' + name);
+    }
+
+    // A single choice in the military portal may span multiple vacancy IDs.
+    // Compare the same service fields on open and immediately before submission.
+    function rasRoleGroup_(id) {
+      const target = rasExistingOpportunity_(id);
+      if (!target || !target.deadline) return null;
+      const rows = rasAdminOpenOpportunities().filter(row => rasAdminStatusKey(row.status) === 'open');
+      const selected = rows.find(row => row.id === id);
+      const trim = text => String(text ?? '').trim();
+      const expected = {...target.expected, deadline: target.deadline, observations: trim(selected.observations)};
+      const ids = [], otherRoles = new Set(), counts = new Map();
+      for (const row of rows) {
+        counts.set(row.id, (counts.get(row.id) || 0) + 1);
+        if (rasOpportunityDateParts_(row.date)?.iso !== expected.date ||
+            trim(row.startTime).replace(/^(\d\d:\d\d):00$/, '$1') !== expected.startTime ||
+            Number(row.hours) !== expected.hours || trim(row.origin) !== expected.origin ||
+            trim(row.location) !== expected.location || trim(row.observations) !== expected.observations ||
+            rasOpportunityDateParts_(row.deadline)?.iso !== expected.deadline) continue;
+        if (trim(row.role) === expected.role) ids.push(row.id);
+        else otherRoles.add(normalize(trim(row.role)));
+      }
+      if (!ids.includes(id) || ids.length > 100 || ids.some(value => typeof value !== 'string' || value.length > 119 ||
+          !/^OP-(?!DIR-)[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(value) || counts.get(value) !== 1)) return null;
+      return {id, ids: ids.sort(), expected, otherRoles};
+    }
+
+    function rasRoleMessage_(message) {
+      const box = rasRoleControl_('error');
+      rasRoleControl_('detail').textContent = message;
+      box.hidden = !message && !box.querySelector('#ras-central-pending');
+    }
+
+    function updateRasRoleControls_() {
+      const form = state.rasRoleCorrection;
+      if (!form || form.saving || form.blocked) return;
+      const role = rasRoleControl_('next').value;
+      const same = normalize(role) === normalize(form.expected.role);
+      const conflict = form.otherRoles.has(normalize(role));
+      const group = form.ids.length > 1;
+      rasRoleControl_('save').disabled = !['Condutor', 'Guarnição'].includes(role) || same || conflict ||
+        (group && !rasRoleControl_('ack').checked);
+      rasRoleMessage_(role && conflict ? 'Já existe outro grupo de vagas com essa função. A correção uniria duas listas de inscritos.' : '');
+    }
+
+    function openRasRoleCorrection_(id) {
+      const dialog = rasRoleControl_('editor');
+      if (dialog.open || state.rasAdminBusy || !rasAdminApplicantsAllowed_()) return;
+      const form = rasRoleGroup_(id);
+      if (!form) {
+        setRasAdminMessage('Não foi possível identificar o grupo de vagas em aberto. Atualize as oportunidades antes de corrigir.', true);
+        return;
+      }
+      state.rasRoleCorrection = form;
+      const {date, startTime, hours, origin, location, role} = form.expected;
+      const count = form.ids.length;
+      rasRoleControl_('service').textContent = [formatRasOpportunityDate_(date), startTime, rasHours(hours), origin, location]
+        .filter(Boolean).join(' · ');
+      rasRoleControl_('current').textContent = role || 'Não informada';
+      rasRoleControl_('info').textContent = (count > 1 ? 'As ' + count + ' vagas deste grupo serão corrigidas juntas. ' : 'Só a função desta vaga será alterada. ') +
+        'Os inscritos e a ordem das preferências serão mantidos.';
+      rasRoleControl_('group').hidden = count === 1;
+      rasRoleControl_('group-label').textContent = 'Confirmo a correção em todas as ' + count + ' vagas deste grupo.';
+      rasRoleControl_('ack').checked = false;
+      const next = rasRoleControl_('next');
+      next.value = '';
+      for (const option of next.options) option.disabled = !option.value || normalize(option.value) === normalize(role);
+      setRasRoleSending_(false);
+      updateRasRoleControls_();
+      dialog.showModal();
+    }
+
+    function setRasRoleSending_(saving) {
+      const form = state.rasRoleCorrection;
+      form.saving = saving;
+      rasRoleControl_('close').disabled = saving;
+      rasRoleControl_('next').disabled = rasRoleControl_('ack').disabled = saving || Boolean(form.blocked);
+      rasRoleControl_('save').textContent = saving ? 'Aguardando confirmação…' : 'Confirmar correção';
+      rasRoleControl_('save').disabled = true;
+    }
+
+    function saveRasRoleCorrection_() {
+      const form = state.rasRoleCorrection;
+      const dialog = rasRoleControl_('editor');
+      if (!form || !dialog.open || form.saving || form.blocked || state.rasAdminBusy || rasRoleControl_('save').disabled) return;
+      const role = rasRoleControl_('next').value;
+      if (!['Condutor', 'Guarnição'].includes(role) || normalize(role) === normalize(form.expected.role) ||
+          (form.ids.length > 1 && !rasRoleControl_('ack').checked)) return;
+      const current = rasAdminApplicantsAllowed_() && rasRoleGroup_(form.id);
+      if (!current || JSON.stringify(current.expected) !== JSON.stringify(form.expected) ||
+          JSON.stringify(current.ids) !== JSON.stringify(form.ids) || current.otherRoles.has(normalize(role))) {
+        form.blocked = true;
+        setRasRoleSending_(false);
+        rasRoleMessage_('As vagas mudaram ou não estão mais disponíveis. Volte e atualize as oportunidades.');
+        return;
+      }
+      const roleCorrection = {ids: form.ids.slice(), expected: {...form.expected}, role};
+      rasRoleMessage_('');
+      setRasRoleSending_(true);
+      invalidateRasAdminPreview();
+      setRasAdminBusy(true);
+      function finish(result, error) {
+        if (state.rasRoleCorrection !== form || !form.saving) return;
+        const confirmed = result?.ok === true && result.role === role && Array.isArray(result.correctedIds) &&
+          JSON.stringify(result.correctedIds.slice().sort()) === JSON.stringify(form.ids);
+        if (!confirmed) {
+          form.blocked = true;
+          setRasRoleSending_(false);
+          setRasAdminBusy(false);
+          rasRoleMessage_((error?.message || 'Não foi possível confirmar a correção.') +
+            ' Volte e atualize as oportunidades para conferir a função antes de tentar novamente.');
+          return;
+        }
+        state.rasRoleCorrection = null;
+        state.rasAdminLoaded = false;
+        state.rasAdminSelected = [];
+        dialog.close();
+        setRasAdminBusy(false);
+        const message = 'Função corrigida para ' + role + (form.ids.length > 1 ? ' nas ' + form.ids.length + ' vagas.' : '.') +
+          ' Inscrições e preferências mantidas.';
+        setRasAdminMessage(message, false);
+        showToast(message);
+        refreshScaleRasAfterMutation_(form.expected.date);
+        loadRasData(true);
+      }
+      try {
+        BNX_rpc.run.withSuccessHandler(result => finish(result))
+          .withFailureHandler(error => finish(null, error))
+          .createRasOpportunityAdmin({roleCorrection});
+      } catch (error) {
+        finish(null, error);
+      }
+    }
+
+    function bindRasRoleCorrection_() {
+      const dialog = rasRoleControl_('editor');
+      elements.rasAdminOpportunities.addEventListener('click', function(event) {
+        const button = event.target.closest('[data-ras-role]');
+        if (!button || button.disabled || !elements.rasAdminOpportunities.contains(button)) return;
+        openRasRoleCorrection_(button.dataset.rasRole);
+      });
+      rasRoleControl_('next').addEventListener('change', function() {
+        rasRoleControl_('ack').checked = false;
+        updateRasRoleControls_();
+      });
+      rasRoleControl_('ack').addEventListener('change', updateRasRoleControls_);
+      rasRoleControl_('save').addEventListener('click', () => saveRasRoleCorrection_());
+      rasRoleControl_('close').addEventListener('click', function() {
+        if (!state.rasRoleCorrection?.saving) dialog.close();
+      });
+      dialog.addEventListener('cancel', function(event) {
+        if (state.rasRoleCorrection?.saving) event.preventDefault();
+      });
+      dialog.addEventListener('close', function() {
+        if (!dialog.open && !state.rasRoleCorrection?.saving) state.rasRoleCorrection = null;
+      });
     }
 
     function rasManualGrantButton_(item, disabled) {
@@ -23506,6 +23719,7 @@
     elements.rasAdminClearSelection.addEventListener('click', clearRasAdminSelection);
     elements.rasAdminSimulate.addEventListener('click', previewRasAdminDistribution);
     elements.rasAdminDeleteSelected.addEventListener('click', cancelSelectedRasAdminOpportunities);
+    bindRasRoleCorrection_();
     elements.rasAdminOpportunities.addEventListener('click', openRasManualGrant_);
     elements.rasAdminOpportunities.addEventListener('change', handleRasAdminSelection);
     elements.rasCycleConfigForm.addEventListener('submit', saveRasCycleConfiguration_);
