@@ -1155,6 +1155,7 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
   const QUOTA_CODES=['RAS_QUOTA_INVALID','RAS_QUOTA_SELECTION_REQUIRED','RAS_QUOTA_REVISION_INVALID','RAS_QUOTA_ALLOCATION_INVALID','RAS_QUOTA_ALLOCATIONS_INVALID','RAS_QUOTA_ALLOCATIONS_TOTAL','RAS_QUOTA_REQUEST_INVALID','RAS_QUOTA_ASSIGNMENT_INVALID','RAS_QUOTA_OPPORTUNITY_INVALID','RAS_QUOTA_ASSIGNMENT_CONFLICT','RAS_QUOTA_RECEIPT_AMBIGUOUS','RAS_QUOTA_ALLOCATION_CONFLICT','RAS_QUOTA_PAGE_INVALID','RAS_QUOTA_INTENT_INVALID','RAS_QUOTA_INTENT_BINDING_INVALID','RAS_QUOTA_GLOBAL_TOTAL_MISMATCH','RAS_STORAGE_IDEMPOTENCY_CONFLICT'];
   const quotaRefusals=new WeakSet();
   const restRefusals = new WeakSet();
+  const overlapRefusals = new WeakSet();
   function quotaValidationArgs(method,complete){
     const invalid=()=>{throw failure('RAS_REQUEST_INVALID');},owner=v=>['GBM_1','DBM_1_1'].includes(v),rev=v=>Number.isSafeInteger(v)&&v>=0,id=v=>typeof v==='string'&&/^OP-[A-Za-z0-9-]{1,116}$/.test(v),month=v=>typeof v==='string'&&/^[0-9]{4}-(?:0[1-9]|1[0-2])$/.test(v)&&Number(v.slice(0,4))>=1900;
     const allocation=(items,quantity)=>{if(!Array.isArray(items)||items.length!==2)invalid();const seen=new Set();let total=0;for(const item of items){if(!plain(item)||Object.keys(item).sort().join(',')!=='quantity,quotaOwner'||!owner(item.quotaOwner)||seen.has(item.quotaOwner)||!Number.isSafeInteger(item.quantity)||item.quantity<0||item.quantity>100000)invalid();seen.add(item.quotaOwner);total+=item.quantity;}if(total!==quantity)invalid();};
@@ -1405,9 +1406,12 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
           if (value.v === 1 && value.status === 'error' && value.error.code === 'RAS_BUSY') throw failure('RAS_BUSY', BUSY);
           throw failure('RAS_NETWORK');
         }
-        if (!maintenance && method === 'POST' && response.status === 200 && value?.status === 'rejected' &&
-            ['createDirectRasGrantAdmin','correctDirectRasGrantAdmin','createRasRecord','finalizeRasSchedule'].includes(body?.action) &&
-            response.headers.get('X-RAS-Reason') === 'REST_8H') restRefusals.add(value);
+        if (!maintenance && method === 'POST' && response.status === 200 && value?.status === 'rejected') {
+          const reason = response.headers.get('X-RAS-Reason');
+          if (reason === 'REST_8H' && ['createDirectRasGrantAdmin','correctDirectRasGrantAdmin','createRasRecord','finalizeRasSchedule'].includes(body?.action)) restRefusals.add(value);
+          if (reason === 'RAS_OVERLAP' && body?.action === 'createDirectRasGrantAdmin' &&
+              !Object.hasOwn(body.args[0], 'opportunityId') && !Object.hasOwn(body.args[0], 'expected')) overlapRefusals.add(value);
+        }
         return value;
       } catch (e) {
         const authFailure = e?.auth || ['RAS_AUTH_REQUIRED', 'AUTH_REQUIRED'].includes(e?.code);
@@ -1510,6 +1514,11 @@ var Yc=Object.create;var Ki=Object.defineProperty;var Xc=Object.getOwnPropertyDe
         }
         if (response?.status === 'rejected') {
           validateReceipt(response, transaction.requestId);
+          if (overlapRefusals.has(response)) {
+            const error = failure('RAS_RULE_REJECTED', 'O horário informado se sobrepõe a outro RAS deste militar. Confira a data, a hora de início e a duração.');
+            error.reason = 'RAS_OVERLAP';
+            settle(transaction, error); return;
+          }
           if (restRefusals.has(response)) {
             const error = failure('RAS_RULE_REJECTED', 'O intervalo entre os RAS deste militar é menor que 8 horas. Confira as datas e os horários antes de tentar novamente.');
             error.reason = 'REST_8H';
