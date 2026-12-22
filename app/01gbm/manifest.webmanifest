@@ -1,0 +1,16 @@
+{
+  "id": "/app/01gbm/",
+  "name": "BravoNexo",
+  "short_name": "BravoNexo",
+  "description": "Acesso às áreas do BravoNexo para o 1º GBM e o DBM 1/1.",
+  "lang": "pt-BR",
+  "start_url": "/app/01gbm/",
+  "scope": "/app/01gbm/",
+  "display": "standalone",
+  "theme_color": "#143552",
+  "background_color": "#143552",
+  "icons": [
+    { "src": "./icons/bravonexo-192-v1.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bravonexo-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

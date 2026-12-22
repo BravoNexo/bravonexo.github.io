@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#143552">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://ciqctdckqmopdeoigzfz.supabase.co; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/bravonexo-48-v1.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/bravonexo-180-v1.png">
+<link rel="stylesheet" href="./app.css">
+<title>BravoNexo · Portal do Militar</title>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" id="sprites" aria-hidden="true" width="0" height="0">
+ <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="4"/><path d="M4.5 21v-1.8A5.2 5.2 0 0 1 9.7 14h4.6a5.2 5.2 0 0 1 5.2 5.2V21"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 14.5v2"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5.4-3.4 8.3-8 11-4.6-2.7-8-5.6-8-11V5Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+ <symbol id="central" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+ <symbol id="exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol>
+ <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M20 10a8.1 8.1 0 1 0-.7 6M20 4v6h-6"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+</svg>
+<main id="entry">
+  <div class="box">
+    <div class="brandwall">
+      <div class="brand"><img src="./icons/bravonexo-192-v1.png" width="56" height="56" alt=""><div>BravoNexo<small>1º GBM <b>·</b> DBM 1/1</small></div></div>
+      <div class="hero"><div class="eyebrow">Portal do Militar</div><h1>Seu espaço.<br>Seu serviço.<br><em>Uma só entrada.</em></h1></div>
+      <img class="landscape" src="./rio.svg" alt="">
+    </div>
+    <div class="login">
+      <div class="status"><i></i>Piloto restrito</div>
+      <h2>Entrar no BravoNexo</h2>
+      <p>Use o RG e a mesma senha do Gestão de Serviço.</p>
+      <form id="sign-in" method="post" autocomplete="off">
+        <label for="rg">RG</label>
+        <div class="field"><svg><use href="#person"/></svg><input id="rg" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="Somente números" required></div>
+        <label for="password">Senha</label>
+        <div class="field"><svg><use href="#lock"/></svg><input id="password" type="password" placeholder="Sua senha" maxlength="1024" autocomplete="current-password" required><button id="reveal" type="button" aria-pressed="false" aria-label="Mostrar senha"><svg><use href="#eye"/></svg></button></div>
+        <p id="notice" role="alert"></p>
+        <button class="primary" type="submit" id="go" disabled><span>Entrar</span><svg><use href="#next"/></svg></button>
+      </form>
+      <noscript>Ative o JavaScript para entrar.</noscript>
+      <div class="tip"><svg><use href="#shield"/></svg><span>A sessão fica apenas nesta janela. Ao terminar, use <strong>Sair</strong>.</span></div>
+      <button id="install" type="button" hidden>Instalar BravoNexo</button>
+    </div>
+  </div>
+</main>
+<div id="inside" hidden>
+  <header>
+    <div class="wrap head"><div class="brand"><img src="./icons/bravonexo-192-v1.png" width="44" height="44" alt=""><div>BravoNexo<small>1º GBM <b>·</b> DBM 1/1</small></div></div>
+    <span id="identity"></span>
+    <button type="button" id="logout"><svg><use href="#exit"/></svg>Sair</button></div>
+  </header>
+  <nav aria-label="Áreas do BravoNexo"><div class="wrap">
+    <button data-area="personal"><svg><use href="#person"/></svg>Meu espaço</button>
+    <button data-area="service"><svg><use href="#shield"/></svg>Serviço</button>
+    <button data-area="central"><svg><use href="#central"/></svg>Central</button>
+  </div></nav>
+  <main class="wrap content">
+    <div class="headline"><div><div class="eyebrow">Piloto · Somente consulta</div><h1 id="heading">Meu RAS</h1></div>
+      <button id="refresh"><svg><use href="#refresh-icon"/></svg>Atualizar</button></div>
+    <div id="tabs" role="group" aria-label="Consultas do RAS">
+      <button data-view="ras">Oportunidades</button><button data-view="preferences">Preferências</button><button data-view="services">Meus RAS</button>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div id="panel"></div>
+    <footer>BravoNexo · Piloto 1.0 <span>Horário de Brasília</span></footer>
+  </main>
+</div>
+<script type="module" src="./app.mjs"></script>
+</body></html>
