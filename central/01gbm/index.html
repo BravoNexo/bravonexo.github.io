@@ -1310,6 +1310,21 @@
     .ras-history-help { margin: 0; padding: 9px 15px; color: #637583; font-size: 11px; border-bottom: 1px solid #e1e8ec; }
     .ras-history-observation-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 14px; color: #243e51; background: #fff; box-shadow: 0 16px 50px #102b4555; overflow: auto; }
     .ras-history-observation-dialog::backdrop { background: #102b4580; }
+    #ras-stat-applicants { font:inherit; color:inherit; background:none; border:none; min-height:0; padding:0; margin:0; border-radius:6px; opacity:1; cursor:default; }
+    #ras-stat-applicants:enabled { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:4px 10px; margin:-4px 0; background:#edf6fb; color:#174f74; box-shadow:inset 0 0 0 1px #bad2df; cursor:pointer; }
+    #ras-stat-applicants:enabled::after { content:""; width:6px; height:6px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg); }
+    #ras-stat-applicants:enabled:hover { background:#dceef8; }
+    #ras-stat-applicants:focus-visible { outline:3px solid #2477a7; outline-offset:2px; }
+    #ras-registered-dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden; max-height:min(78dvh,760px); }
+    .ras-registered-scroll { overflow:auto; overscroll-behavior:contain; }
+    #ras-registered-table { width:100%; min-width:0; table-layout:fixed; border-spacing:0; border-collapse:separate; font-size:13px; }
+    #ras-registered-table th, #ras-registered-table td { text-align:left; padding:10px 8px; white-space:normal; overflow-wrap:anywhere; line-height:1.3; vertical-align:middle; }
+    #ras-registered-table th { position:sticky; top:0; z-index:1; color:#436076; background:#eaf2f7; }
+    #ras-registered-table tr > :first-child { width:78px; text-align:center; font-weight:700; color:#195477; }
+    #ras-registered-table tr > :last-child { width:82px; text-align:right; padding-right:16px; font-variant-numeric:tabular-nums; }
+    #ras-registered-table tbody tr:nth-child(even) { background:#f6f9fb; }
+    #ras-registered-table tr > .ras-registered-unranked:first-child { color:#657684; font-size:11px; font-weight:500; }
+    #ras-registered-dialog .decision-footer { border-top:1px solid #d8e2e8; padding:10px 16px; }
     .ras-admin-applicant-count { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; padding: 6px 12px; border: 1px solid #bad2df; border-radius: 8px; background: #edf6fb; color: #174f74; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .ras-admin-applicant-count:hover { background: #dceef8; border-color: #78a9c4; }
     .ras-admin-applicant-count:focus-visible { outline: 3px solid #2477a7; outline-offset: 2px; }
@@ -4535,13 +4550,13 @@
 
 </script>
 </head>
-<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.116.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
+<body><section id="scale-opening" aria-label="Abertura da escala"><div class="scale-opening-card"><p id="scale-opening-status" role="status" aria-live="polite">Abrindo escala…</p><button id="scale-opening-reload" type="button" hidden>Recarregar</button></div></section><section id="central-access" aria-labelledby="central-access-title"><div class="central-access-card"><div class="central-access-brand">BN</div><h1 id="central-access-title">Central BravoNexo <small class="central-app-version">v2.117.0</small></h1><p>1º GBM · Acesso administrativo</p><p id="central-access-status" data-login-stage="initializing" role="status" aria-live="polite">Preparando o acesso…</p><form id="central-login-form"><fieldset id="central-login-fields" disabled><label for="central-email">RG ou e-mail</label><input id="central-email" name="username" type="text" placeholder="RG ou e-mail cadastrado" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><label for="central-password">Senha</label><input id="central-password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><label class="central-remember-session" for="central-remember-session"><input id="central-remember-session" name="remember-session" type="checkbox" autocomplete="off" aria-describedby="central-remember-session-hint"><span>Manter minha sessão neste navegador</span></label><small id="central-remember-session-hint">Em computador compartilhado, deixe desmarcado.</small><button type="submit">Entrar</button></fieldset></form><div class="central-pwa-login-actions"><button id="central-pwa-install-login" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span></div></div></section><div id="central-session-bar" hidden><span><span id="central-session-compact-identity" hidden></span><span class="central-session-main-label">Central BravoNexo · Conta autorizada</span></span><div class="central-pwa-session-actions"><button id="central-pwa-install-session" class="central-pwa-install" type="button" data-central-pwa-install aria-controls="central-pwa-help" hidden>Instalar Central</button><span class="central-pwa-status" data-central-pwa-status role="status" aria-live="polite" hidden></span><button id="central-sign-out" type="button">Sair</button></div></div><dialog id="central-pwa-help" aria-labelledby="central-pwa-help-title" hidden><h2 id="central-pwa-help-title">Instalar Central</h2><p id="central-pwa-help-text"></p><p>A Central continua usando a internet e o seu acesso pessoal normalmente.</p><button id="central-pwa-help-close" type="button">Fechar</button></dialog><div id="central-workspace" hidden inert>
   <div class="app">
     <aside class="sidebar">
       <header class="central-sidebar-heading">
         <div class="brand">
           <div class="brand-mark">BN</div>
-          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.116.0">v2.116.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
+          <div><strong>BravoNexo <small id="app-version" class="central-app-version" aria-label="Versão 2.117.0">v2.117.0</small></strong><span>1º GBM • Gestão de efetivo</span></div>
         </div>
         <div id="central-sidebar-identity-card" role="group" aria-labelledby="central-sidebar-identity-label" hidden>
           <span id="central-sidebar-identity-label">Conectado como</span>
@@ -6917,7 +6932,7 @@
             <div class="stat"><span>Agendados</span><strong id="ras-stat-scheduled">—</strong><small>aguardando resultado</small></div>
             <div class="stat"><span>Vagas abertas</span><strong id="ras-stat-open">—</strong><small>recebendo preferências</small></div>
             <div class="stat" title="Vagas para serviços no mês indicado, em todos os ciclos. Inclui as já distribuídas e as concessões diretas; exclui canceladas. Cada vaga é contada uma única vez."><span>RAS ofertados no mês</span><strong id="ras-stat-monthly-offers">—</strong><small id="ras-monthly-offers-period">mês atual · sem cancelados</small></div>
-            <div class="stat" title="Militares distintos com preferência ativa em vagas abertas ou em distribuição, inclusive após o prazo de inscrição. Cada militar é contado uma única vez."><span>Militares inscritos</span><strong id="ras-stat-applicants">—</strong><small>nas vagas abertas · sem repetir militar</small></div>
+            <div class="stat" title="Militares distintos com preferência ativa em vagas abertas ou em distribuição, inclusive após o prazo de inscrição. Cada militar é contado uma única vez."><span>Militares inscritos</span><strong><button id="ras-stat-applicants" type="button" aria-haspopup="dialog" aria-controls="ras-registered-dialog" disabled>—</button></strong><small id="ras-registered-hint">nas vagas abertas · sem repetir militar</small></div>
           </section>
 
           <div class="vacation-help">Todo o controle administrativo é feito aqui no <strong>BravoNexo</strong>. O <strong>Portal dos militares</strong> permite consultar oportunidades, registrar preferências e solicitar o cancelamento de RAS concedidos, sujeito à aprovação administrativa. Depois de cada serviço concedido, finalize o agendamento no Histórico com o resultado efetivo.</div>
@@ -7266,6 +7281,16 @@
         </div>
       </dialog>
 
+      <dialog id="ras-registered-dialog" class="ras-history-observation-dialog" aria-labelledby="ras-registered-title" aria-describedby="ras-registered-summary">
+        <div class="decision-head"><strong id="ras-registered-title">Militares inscritos</strong><span id="ras-registered-summary"></span></div>
+        <div class="ras-registered-scroll" tabindex="0" role="region" aria-label="Inscritos por ordem da fila">
+          <table id="ras-registered-table" aria-labelledby="ras-registered-title" hidden>
+            <thead><tr><th scope="col">Posição</th><th scope="col">Militar</th><th scope="col">RG</th></tr></thead>
+            <tbody id="ras-registered-rows"></tbody>
+          </table>
+        </div>
+        <div class="decision-footer"><button id="ras-registered-close" type="button" class="secondary" autofocus>Fechar</button></div>
+      </dialog>
       <dialog id="ras-admin-applicants-dialog" class="ras-history-observation-dialog" aria-labelledby="ras-admin-applicants-title" aria-describedby="ras-admin-applicants-service">
         <div class="decision-head"><strong id="ras-admin-applicants-title">Inscritos na oportunidade</strong><span id="ras-admin-applicants-service"></span></div>
         <div class="decision-body"><div class="ras-admin-applicants-order"><label for="ras-admin-applicants-order">Ordenar por</label><select id="ras-admin-applicants-order" aria-describedby="ras-admin-applicants-help"><option value="preference">Preferência</option><option value="queue" selected>Prioridade da fila</option><option value="seniority">Antiguidade</option><option value="registration" title="Data da versão ativa das preferências; reenviar preferências atualiza essa data.">Ordem de inscrição</option></select></div><p id="ras-admin-applicants-help">Preferência é a prioridade escolhida pelo militar. Prioridade da fila segue a posição atual na Fila contínua consultada, não uma garantia de concessão. A inscrição considera a versão ativa das preferências.</p><p id="ras-admin-applicants-summary" role="status"></p><ul id="ras-admin-applicants-list" class="ras-admin-applicants-list"></ul></div>
@@ -8868,6 +8893,7 @@
         elements['rasView' + cap].hidden = state.rasTab !== name;
       });
       if (state.rasTab === 'admin' && state.page === 'ras' && !state.rasAdminLoaded && !state.rasAdminLoading) loadRasAdminData(false);
+      syncRasRegistered_();
       if (state.rasTab === 'reports' && state.page === 'ras') BNXRasReportsUi.loadContext(false);
       if (window.BNXRasHistoryQuotaPanel) window.BNXRasHistoryQuotaPanel.activate();
     }
@@ -10069,6 +10095,7 @@
       BNX_rpc.run
         .withSuccessHandler(function(payload) {
           if (requestId !== state.rasAdminRequestId) return;
+          state.rasApplicantsLoadFailed = false;
           state.rasAdminData = payload || {};
           state.rasAdminLoaded = true;
           state.rasAdminLoading = false;
@@ -10088,6 +10115,7 @@
           state.rasAdminLoading = false;
           elements.rasAdminLoading.hidden = true;
           if (!state.rasAdminData) state.rasAdminLoaded = false;
+          state.rasApplicantsLoadFailed = true;
           setRasAdminMessage('Não foi possível carregar a administração do RAS: ' + (error && error.message ? error.message : error), true);
           renderRasAdmin();
           if (window.BNXRasMonthlyBudgetPanel) void window.BNXRasMonthlyBudgetPanel.refresh(true);
@@ -10669,6 +10697,92 @@
       if (!dialog.open) dialog.showModal();
     }
 
+    function collectRasRegistered_(opportunities, total) {
+      if (!Number.isSafeInteger(total) || total < 0 || !Array.isArray(opportunities)) return null;
+      const people = new Map();
+      for (const item of opportunities) {
+        const entries = item.applicants;
+        if (!Array.isArray(entries) || item.preferenceCount == null ||
+            Number(item.preferenceCount) !== entries.length) return null;
+        for (const entry of entries) {
+          const rg = String(entry && entry.rg || '').replace(/\D/g, '');
+          if (!rg) return null;
+          if (!people.has(rg)) people.set(rg, {rg, name: entry.name, rank: entry.rank});
+        }
+      }
+      return people.size === total ? Array.from(people.values()) : null;
+    }
+
+    function rasRegisteredAllowed_() {
+      return state.page === 'ras' && state.rasTab === 'admin' && state.rasLoaded &&
+        !elements.rasContent.hidden && !document.getElementById('ras-page').hidden &&
+        rasAdminApplicantsAllowed_() && state.rasAdminData?.role === 'ADMIN' &&
+        !state.rasApplicantsLoadFailed && Number.isSafeInteger(state.rasData?.totals?.registeredApplicants) &&
+        state.rasData.totals.registeredApplicants >= 0;
+    }
+
+    function syncRasRegistered_() {
+      const button = elements.rasStatApplicants;
+      const enabled = rasRegisteredAllowed_();
+      button.disabled = !enabled;
+      const hint = document.getElementById('ras-registered-hint');
+      hint.textContent = enabled ? 'Ver por ordem da fila' : 'nas vagas abertas · sem repetir militar';
+      if (enabled) button.setAttribute('aria-label', 'Ver militares inscritos por ordem da fila (' + button.textContent + ')');
+      else button.removeAttribute('aria-label');
+      const dialog = document.getElementById('ras-registered-dialog');
+      if (dialog.open) dialog.close();
+    }
+
+    function initializeRasRegistered_() {
+      const button = elements.rasStatApplicants;
+      const dialog = document.getElementById('ras-registered-dialog');
+      const summary = document.getElementById('ras-registered-summary');
+      const rows = document.getElementById('ras-registered-rows');
+      const table = document.getElementById('ras-registered-table');
+      const watch = new MutationObserver(function() {
+        if (dialog.open && !rasRegisteredAllowed_()) dialog.close();
+      });
+      button.addEventListener('click', function() {
+        if (!rasRegisteredAllowed_() || button.disabled || dialog.open) return;
+        const data = state.rasData;
+        const complete = Array.isArray(state.rasAdminData.opportunities) && Array.isArray(data.queue);
+        const people = complete ? collectRasRegistered_(rasAdminOpenOpportunities(), data.totals.registeredApplicants) : null;
+        rows.replaceChildren();
+        table.hidden = !people || !people.length;
+        if (!people) {
+          summary.textContent = 'A lista e o total não conferem. Atualize o Controle de RAS para consultar todos os inscritos.';
+        } else if (!people.length) {
+          summary.textContent = 'Nenhum militar inscrito nas vagas abertas ou em distribuição.';
+        } else {
+          summary.textContent = people.length + (people.length === 1 ? ' militar inscrito' : ' militares inscritos') + ' · Ordem da Fila contínua';
+          const index = rasAdminApplicantQueuePositions_();
+          for (const person of rasAdminApplicantsQueue_.sort(people, index)) {
+            const tr = rows.insertRow();
+            const position = rasAdminApplicantsQueue_.position(person, index);
+            const place = tr.insertCell();
+            place.textContent = position == null ? 'Sem posição' : position + 'º';
+            if (position == null) place.className = 'ras-registered-unranked';
+            tr.insertCell().textContent = [callPlanRank(person.rank), String(person.name || '').trim()].filter(Boolean).join(' ') || 'Militar não identificado';
+            tr.insertCell().textContent = person.rg;
+          }
+        }
+        for (const id of ['central-workspace','ras-page','ras-content','ras-view-admin']) {
+          watch.observe(document.getElementById(id), {attributes:true, attributeFilter:['hidden','inert']});
+        }
+        dialog.showModal();
+        table.parentNode.scrollTop = 0;
+      });
+      document.getElementById('ras-registered-close').addEventListener('click', function() { dialog.close(); });
+      dialog.addEventListener('click', function(event) { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener('close', function() {
+        if (dialog.open) return;
+        watch.disconnect();
+        rows.replaceChildren();
+        summary.textContent = '';
+        if (button.isConnected && rasRegisteredAllowed_()) button.focus({preventScroll:true});
+      });
+    }
+
     function initializeRasAdminApplicants_() {
       const dialog = document.getElementById('ras-admin-applicants-dialog');
       elements.rasAdminOpportunities.addEventListener('click', function(event) {
@@ -10692,6 +10806,7 @@
     }
 
     function renderRasAdmin() {
+      syncRasRegistered_();
       renderRasCancellationRequests_();
       renderRasCycleConfiguration_();
       const data = state.rasAdminData || {};
@@ -23768,6 +23883,7 @@
     window.BNXRasHistoryStickyPanel = window.BNXRasHistoryStickyUi.mount({ document: document, window: window });
     window.BNXRasMonthlyBudgetPanel = window.BNXRasUnitQuotaUi.mount({ document: document, container: document.getElementById('ras-unit-quota-panel'), runner: BNX_rpc.run });
     initializeRasCancellation_();
+    initializeRasRegistered_();
     initializeRasAdminApplicants_();
     elements.rasAddServiceAction.addEventListener('click', openRasBatchEditor);
     elements.rasAddSingleAction.addEventListener('click', openRasOpportunityEditor);
