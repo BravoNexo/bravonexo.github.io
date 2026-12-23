@@ -124,7 +124,8 @@ export function createDriverBook({node,div,identity,localTime,civilLabel,command
     const tabs=div('db-tabs'),content=div('db-body');
     tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Livro de motoristas');
     const error=status('');error.hidden=true;
-    surface.append(banner,stats,tabs,content);container.append(surface);
+    if(!page.review)surface.append(banner);
+    surface.append(stats,tabs,content);container.append(surface);
     const links=[];
     for(const [key,text] of [['new','Lançar'],['fleet','Frota'],['history','Histórico'],['notes','Passagem']]){
       if(key==='new'&&!write)continue;
@@ -153,6 +154,7 @@ export function createDriverBook({node,div,identity,localTime,civilLabel,command
         }
         content.append(heading,node('p','db-notes',page.notes||'Nenhuma observação registrada para a passagem de serviço.'));
         if(page.canNotes&&!page.closed)content.append(node('p','db-muted','Salve as observações durante o serviço. O texto salvo será apresentado no encerramento.'));
+        if(page.review)return;
         const actions=div('db-actions',button('Equipe de serviço','plain',()=>go('service',true)));
         if(page.canNotes && !page.closed){
           const end=button('Encerrar serviço','end',async()=>{
@@ -277,7 +279,9 @@ export function createDriverBook({node,div,identity,localTime,civilLabel,command
         const next=await command('book-list',{cursor});
         if(!live(ticket)||!list.isConnected)return;
         if(next.date!==page.date || next.stamp!==page.stamp || next.role!==page.role ||
-            next.closed!==page.closed || next.canWrite!==page.canWrite){
+            next.closed!==page.closed || next.canWrite!==page.canWrite ||
+            (page.review && (next.holder.since!==page.holder.since || next.holder.name!==page.holder.name ||
+             next.notes!==page.notes || next.holder.confirmedAt!==page.holder.confirmedAt))){
           issue.textContent='O serviço ou o livro mudou. Use Atualizar antes de continuar.';issue.hidden=false;
           more.hidden=true;return;
         }

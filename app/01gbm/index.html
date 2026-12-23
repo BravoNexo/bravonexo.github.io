@@ -22,10 +22,12 @@
 <link rel="stylesheet" href="./private-vehicles.css?v=1.7">
 <link rel="stylesheet" href="./driver-book.css?v=1.8">
 <link rel="stylesheet" href="./driver-forms.css?v=1.8">
+<link rel="stylesheet" href="./service-review.css?v=1.8.1">
 <title>BravoNexo · Portal do Militar</title>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" id="sprites" aria-hidden="true" width="0" height="0">
+ <symbol id="review-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="4"/><path d="M4.5 21v-1.8A5.2 5.2 0 0 1 9.7 14h4.6a5.2 5.2 0 0 1 5.2 5.2V21"/></symbol>
  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 14.5v2"/></symbol>
  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -85,6 +87,22 @@
     <div id="tabs" role="group" aria-label="Meu RAS">
       <button data-view="ras">Oportunidades</button><button data-view="preferences">Preferências</button><button data-view="services">Meus RAS</button>
     </div>
+    <button id="open-review" type="button" hidden>
+      <svg aria-hidden="true"><use href="#review-eye"/></svg>Consulta administrativa
+      <span>Somente leitura</span>
+    </button>
+    <section id="review-nav" aria-label="Consulta administrativa" hidden>
+      <div class="sr-bar">
+        <div><svg aria-hidden="true"><use href="#review-eye"/></svg><strong>Somente leitura</strong></div>
+        <button type="button" id="exit-review">Sair da consulta</button>
+      </div>
+      <div class="sr-tabs" role="group" aria-label="Consultar serviço">
+        <button data-review-tab="drivers">Encarregado</button>
+        <button data-review-tab="commander">Comandante</button>
+        <button data-review-tab="assistant">Adjunto</button>
+        <button data-review-tab="team">Equipe e guarda</button>
+      </div>
+    </section>
     <div id="people-tabs" role="group" aria-label="Áreas do serviço" hidden>
       <button data-people-tab="service">Equipe e guarnições</button>
       <button data-people-tab="book">Encarregado</button>
@@ -97,8 +115,8 @@
     </div>
     <div id="message" role="status" aria-live="polite"></div>
     <div id="panel"></div>
-    <footer>BravoNexo · Piloto 1.8 <span>Horário de Brasília</span></footer>
+    <footer>BravoNexo · Piloto 1.8.1 <span>Horário de Brasília</span></footer>
   </main>
 </div>
-<script type="module" src="./app.mjs?v=1.8"></script>
+<script type="module" src="./app.mjs?v=1.8.1"></script>
 </body></html>

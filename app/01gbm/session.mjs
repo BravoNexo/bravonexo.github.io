@@ -9,7 +9,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'private-owner','private-inside','private-write','private-receipt',
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
   'external-list','external-write','external-receipt',
-  'book-list','book-drivers','book-edit','book-write','book-receipt',
+  'service-review','book-list','book-drivers','book-edit','book-write','book-receipt',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['duty','crews','choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
 const STATUS = Object.freeze({ INVALID: 400, DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
