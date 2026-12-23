@@ -1,0 +1,48 @@
+.ras-op-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  margin-top: 10px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+/* A unidade, a viatura e a função passam inteiras à linha seguinte. */
+.ras-op-key > span {
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.ras-op-tag { padding: 4px 8px; border-radius: 7px; }
+.ras-op-gbm { color: #124f9f; background: #e7edf6; }
+.ras-op-dbm { color: #693aa2; background: #f0ebf6; }
+.ras-op-crew { color: #006858; background: #e5f0ee; }
+.ras-op-driver { color: #914900; background: #f9eddc; }
+.ras-op-neutral { color: #405267; background: #edf3f6; }
+.ras-op-vehicle { color: var(--navy); font-size: 14px; }
+/* Reservar a largura do ícone evita a compressão da sigla no Safari móvel. */
+.ras-op-with-icon { position: relative; padding-left: 37px; line-height: max(21px,1.45em); }
+.ras-op-with-icon svg {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 21px;
+  fill: #000;
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+@media (max-width: 480px) {
+  .ras-op-key { column-gap: 6px; }
+  .ras-op-tag { padding-inline: 6px; font-size: 12px; }
+  .ras-op-vehicle { font-size: 13px; }
+}
+@media (max-width: 355px) {
+  .ras-op-key { column-gap: 5px; }
+  .ras-op-tag { padding-inline: 4px; }
+}

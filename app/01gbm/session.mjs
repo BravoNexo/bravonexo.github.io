@@ -4,9 +4,11 @@ const LOGIN = '/functions/v1/gestao-password-entry';
 const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
-const VIEWS = new Set(['session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
-const STATUS = Object.freeze({ DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403 });
+const POSTS = new Set(['applicants','save','receipt','cancel-request']);
+const VIEWS = new Set(['choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
+const STATUS = Object.freeze({ DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
 const MESSAGES = {
+  NOT_SENT: 'A conferência parou antes do envio.',
   INVALID: 'Confira seu RG e sua senha.',
   EXPIRED: 'Sua sessão terminou. Entre novamente.',
   DENIED: 'Seu acesso não está liberado.',
@@ -71,11 +73,11 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     if (body) headers['Content-Type'] = 'application/json';
     if (access) headers.Authorization = 'Bearer ' + access;
     scope?.pending.add(control);
-    const timeout = setTimeout(() => control.abort(), path === LOGOUT ? 5000 : 30000);
+    const timeout = setTimeout(() => control.abort(), path === LOGOUT ? 5000 : pilot && body ? 100000 : 40000);
     const interrupted = new Promise((_, reject) => control.signal.addEventListener('abort', () => reject(new SessionError()), { once: true }));
     try {
       const response = await Promise.race([interrupted, fetchImpl(origin + path, {
-        method: pilot ? 'GET' : 'POST', headers, ...(body ? { body: JSON.stringify(body) } : {}),
+        method: pilot && !body ? 'GET' : 'POST', headers, ...(body ? { body: JSON.stringify(body) } : {}),
         signal: control.signal, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
       })]);
       if (scope) check(scope);
@@ -112,9 +114,9 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     return access ? exchange(null, LOGOUT, { access }).catch(() => {}) : Promise.resolve();
   }
 
-  async function query(scope, view) {
+  async function query(scope, view, body) {
     check(scope);
-    const data = await exchange(scope, PILOT + view, { access: scope.tokens.access });
+    const data = await exchange(scope, PILOT + view, { body, access: scope.tokens.access });
     check(scope);
     if (!exact(data, ['v', 'status', 'result']) || data.v !== 1 || data.status !== 'ok'
       || !data.result || typeof data.result !== 'object') throw new SessionError();
@@ -167,8 +169,8 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     return result;
   }
 
-  async function read(view) {
-    if (!VIEWS.has(view)) throw new SessionError('MODULE_DENIED');
+  async function invoke(view,body) {
+    if (!(body ? POSTS : VIEWS).has(view)) throw new SessionError('MODULE_DENIED');
     const scope = current;
     check(scope);
     if (!scope.ready) throw new SessionError('BUSY');
@@ -179,7 +181,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
         check(scope);
         if (view === 'session') return identity;
       }
-      const result = await query(scope, view);
+      const result = await query(scope, view, body);
       check(scope);
       return result;
     } catch (error) {
@@ -187,5 +189,6 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
       throw error;
     }
   }
-  return Object.freeze({ login, read, logout: () => close(current) });
+  return Object.freeze({ login, read:view=>invoke(view),
+    command:(view,body)=>invoke(view,body||{}), logout: () => close(current) });
 }
