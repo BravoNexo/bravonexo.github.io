@@ -4,7 +4,7 @@ const LOGIN = '/functions/v1/gestao-password-entry';
 const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
-const POSTS = new Set(['applicants','save','receipt','cancel-request',
+const POSTS = new Set(['calendar','calendar-pdf','applicants','save','receipt','cancel-request',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
 const STATUS = Object.freeze({ DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
@@ -71,6 +71,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
   async function exchange(scope, path, { body, access } = {}) {
     const pilot = path.startsWith(PILOT), control = new AbortController();
     const headers = { apikey: key, Accept: 'application/json' };
+    if(path===PILOT+'calendar-pdf') headers.Accept='application/pdf, application/json';
     if (body) headers['Content-Type'] = 'application/json';
     if (access) headers.Authorization = 'Bearer ' + access;
     scope?.pending.add(control);
@@ -86,6 +87,13 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
       if (path === LOGOUT) return;
       if (response.status === 401 || path === REFRESH && [400, 403].includes(response.status)) throw new SessionError('EXPIRED');
       if (response.status === 429) throw new SessionError('BUSY');
+      if(path===PILOT+'calendar-pdf' && response.status===200) {
+        if(!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw new SessionError();
+        const pdf=await Promise.race([interrupted,response.blob()]);
+        check(scope);
+        if(pdf.size<5 || pdf.size>4194304 || await pdf.slice(0,5).text()!=='%PDF-')throw new SessionError();
+        return {v:1,status:'ok',result:{pdf}};
+      }
       const data = await Promise.race([interrupted, json(response, pilot)]);
       check(scope);
       if (pilot && exact(data, ['v', 'status', 'code']) && data.v === 1 && data.status === 'error'

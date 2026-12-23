@@ -1,4 +1,6 @@
-import { createSession } from './session.mjs?v=1.3';
+import { createSession } from './session.mjs?v=1.4';
+import { renderCalendar } from './calendar.mjs?v=1.4';
+import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
 import { createRasEditor } from './ras-editor.mjs?v=1.2';
 
@@ -50,39 +52,99 @@ function pastEvents(content, description, from, today, rows, render) {
   content.append(group);
 }
 
-function schedule(content, data) {
-  const {today,from,through,finalized,shifts} = data;
-  const next = shifts.filter(item=>item.date>=today);
-  const past = shifts.filter(item=>item.date<today).reverse();
-  const todayText = next[0]?.date===today ? 'Você consta na escala de hoje' :
-    finalized.includes(today) ? 'Nenhuma função vinculada ao seu RG hoje' : 'Escala de hoje sem confirmação';
-  content.append(div('summary',node('strong','',todayText),node('span','',civilLabel(today))));
-  const to = finalized.at(-1);
-  content.append(node('p','caption','Somente escalas finalizadas. Consulta até '+civilLabel(through)+'.'+
-    (to?' Última data confirmada no período — '+civilLabel(to)+'.':'')));
-  function render(day) {
-    const lines = day.roles.map(text=>node('p','event-info',text));
-    if (day.watch.length) {
-      // A escala começa às 08h de Brasília. Os quartos da madrugada pertencem
-      // à mesma escala, mas começam no dia civil seguinte.
-      const byDate = new Map();
-      for (const w of day.watch) {
-        const offset = parseInt(w.start,10)<8 ? 86400000 : 0;
-        const startDate = new Date(Date.parse(day.date+'T12:00:00Z')+offset).toISOString().slice(0,10);
-        if (!byDate.has(startDate)) byDate.set(startDate,[]);
-        byDate.get(startDate).push(pill(w.start+' às '+w.end,'blue'));
-      }
-      for (const [value,periods] of byDate) {
-        lines.push(div('periods',node('span','watch-date','Guarda '+civilLabel(value).slice(0,5)),...periods));
-      }
+let calendarMonth, calendarDate;
+const openPdfs=new Set();
+function releasePdf(url) {
+  if(openPdfs.delete(url))URL.revokeObjectURL(url);
+}
+async function openPdf(date,button) {
+  if(button.disabled)return;
+  const ticket=screen, caption=button.textContent;
+  let popup;
+  try {
+    popup=window.open('about:blank','_blank');
+    if(popup) {
+      popup.opener=null;
+      popup.document.title='Escala de '+civilLabel(date);
+      popup.document.body.textContent='Conferindo o PDF da escala de '+civilLabel(date)+'…';
     }
-    if (day.coffee) lines.push(div('periods',pill('Café da manhã','amber')));
-    return personalEvent(day.date,today,pill('Ala '+day.wing),...lines);
-  }
-  content.append(title('Hoje e próximos dias',next.length),
-    next.length?node('ul','day-list',...next.map(render)):
-    empty('Nenhuma função confirmada neste período. Confira novamente quando saírem novas escalas.'));
-  pastEvents(content,'Últimos 7 dias',from,today,past,render);
+  } catch {popup?.close();popup=null;}
+  button.disabled=true;
+  button.textContent='Conferindo PDF…';
+  button.parentNode.querySelector('.cal-pdf-status')?.remove();
+  const status=node('p','cal-note cal-pdf-status');
+  status.setAttribute('role','status');
+  button.after(status);
+  try {
+    const {pdf}=await session.command('calendar-pdf',{date});
+    if(ticket!==screen || !button.isConnected) {popup?.close();return;}
+    const url=URL.createObjectURL(pdf);
+    openPdfs.add(url);
+    setTimeout(()=>{releasePdf(url);status.remove();},120000);
+    if(popup && !popup.closed) {
+      try {popup.location.replace(url);return;}
+      catch {popup.close();}
+    }
+    const link=node('a','cal-pdf-link','Abrir PDF em nova aba');
+    link.href=url;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    status.append(link);
+  } catch (error) {
+    popup?.close();
+    if(ticket===screen && button.isConnected)status.textContent=error.code==='STALE'?
+      'A versão da escala mudou ou o PDF está indisponível. Use Atualizar para conferir.':
+      'Não foi possível abrir o PDF agora. Confira a conexão e tente novamente.';
+  } finally {button.disabled=false;button.textContent=caption;}
+}
+
+function schedule(content,data) {
+  renderCalendar(content,data,{node,div,pill,selected:calendarDate,openPdf,
+    choose:date=>{calendarDate=date;},
+    changeMonth:month=>{
+      calendarMonth=month;
+      if(calendarDate?.slice(0,7)!==month)calendarDate=null;
+      void show('personal','schedule');
+    }
+  });
+}
+
+// Reuse the same authorized reads as Meu RAS and Minhas permutas. Slow
+// secondary sources must not delay the official roster or the PDF button.
+async function loadCalendar(force,ticket) {
+  calendarMonth??=brasiliaToday().slice(0,7);
+  const main=read('schedule',force);
+  const sources={};
+  const extras=Promise.all(['services','swaps'].map(async view=>{
+    try {sources[view]=await read(view,force);}
+    catch {sources[view]=null;}
+  }));
+  const data=await main;
+  if(ticket!==screen)return;
+  const merged=()=>personalCalendar(data,sources.services,sources.swaps);
+  if('services' in sources && 'swaps' in sources)return merged();
+  const partial=personalCalendar(data,
+    'services' in sources?sources.services:{services:[],truncated:false},
+    'swaps' in sources?sources.swaps:{historyStart:data.from,upcoming:[],history:[]});
+  partial.warnings.push('Conferindo '+[!('services' in sources)&&'RAS',!('swaps' in sources)&&'permutas'].filter(Boolean).join(' e ')+'…');
+  void extras.then(()=>{
+    if(ticket!==screen)return;
+    const panel=get('panel'), fragment=document.createDocumentFragment();
+    const focus=panel.contains(document.activeElement)?document.activeElement:null;
+    const agenda=panel.querySelector('.cal-agenda');
+    const button=panel.querySelector('.cal-pdf'), status=panel.querySelector('.cal-pdf-status');
+    schedule(fragment,merged());
+    if(agenda?.open)fragment.querySelector('.cal-agenda').open=true;
+    if(button && fragment.querySelector('.cal-pdf')) {
+      fragment.querySelector('.cal-pdf').replaceWith(button);
+      if(status)button.after(status);
+    }
+    panel.replaceChildren(fragment);
+    if(focus?.isConnected)focus.focus({preventScroll:true});
+    else if(focus?.matches('.cal-day'))panel.querySelector('.cal-day[aria-pressed="true"]')?.focus({preventScroll:true});
+    else if(focus?.matches('.cal-agenda summary'))panel.querySelector('.cal-agenda summary')?.focus({preventScroll:true});
+  });
+  return partial;
 }
 
 function swaps(content, data) {
@@ -162,7 +224,8 @@ function openEditor() {
 // Reuse one read for both lists. The historic and open RAS endpoints share
 // capacity, so queue them without blocking the two other areas.
 function read(view, force) {
-  const key = view === 'preferences' ? 'ras' : view;
+  const month=calendarMonth;
+  const key = view==='schedule'?'calendar:'+month:view === 'preferences' ? 'ras' : view;
   if (pending.has(key)) return pending.get(key);
   const recent = snapshots.get(key);
   if (!force && recent && (editor?.keep(view) || Date.now()-recent.at < 45000)) return Promise.resolve(recent.data);
@@ -170,6 +233,7 @@ function read(view, force) {
   const gen = generation;
   const run = () => {
     if (gen !== generation) return;
+    if(view==='schedule')return session.command('calendar',{month});
     return session.read(key==='ras'?'choices':key==='services'?'my-services':key);
   };
   const queued = key === 'ras' || key === 'services';
@@ -204,7 +268,7 @@ async function show(area, view=area, force=false) {
   get('message').textContent = 'Consultando…';
   if (!force) window.scrollTo(0,0);
   try {
-    const data = await read(view,force);
+    const data = view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
     if (area === 'service') duty(content,data);
@@ -259,6 +323,8 @@ function reset(message='') {
   swapEditor?.dispose();
   swapEditor=null;
   active = null;
+  calendarMonth=calendarDate=null;
+  for(const url of openPdfs)releasePdf(url);
   personalView = 'ras';
   snapshots.clear();
   pending.clear();
@@ -323,6 +389,8 @@ window.addEventListener('beforeunload',event=>{
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && active?.view==='schedule' && !get('refresh').disabled &&
+     Date.now()-(snapshots.get('calendar:'+calendarMonth)?.at||0)>45000)void show('personal','schedule',true);
   if(document.visibilityState==='visible' && active?.view==='swaps' && !swapEditor.unsaved() &&
      Date.now()-(snapshots.get('swaps')?.at||0)>12000)void show('personal','swaps',true);
   if(document.visibilityState!=='visible'||!editor?.isCurrent(active?.view)||editor.unsaved())return;
