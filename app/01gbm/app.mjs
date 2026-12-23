@@ -1,15 +1,16 @@
-import { createSession } from './session.mjs';
+import { createSession } from './session.mjs?v=1.1';
 
 const get = id => document.getElementById(id);
 const session = createSession({
   url: 'https://ciqctdckqmopdeoigzfz.supabase.co', key: 'sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT',
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
-const headings = {personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
+const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let active, generation = 0, screen = 0, installPrompt;
 const pending = new Map(), snapshots = new Map();
+let personalView = 'ras';
 let rasQueue = Promise.resolve();
 
 function node(tag, css, ...children) {
@@ -78,6 +79,89 @@ function history(content, data) {
   if (data.truncated) content.append(node('p','sub','Esta consulta exibe até 100 registros.'));
 }
 
+const civilLabel = value => value.split('-').reverse().join('/');
+const dateHeading = new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'});
+const dateTile = new Intl.DateTimeFormat('pt-BR',{month:'short',timeZone:'UTC'});
+function personalEvent(value, today, badge, ...items) {
+  const instant = new Date(value+'T12:00:00Z');
+  const date = node('time','date-tile',node('strong','',value.slice(8)),node('span','',dateTile.format(instant).replace('.','')));
+  date.dateTime = value;
+  date.setAttribute('aria-label',civilLabel(value));
+  const weekday = dateHeading.format(instant);
+  const heading = (value===today?'Hoje · ':'')+weekday[0].toUpperCase()+weekday.slice(1)+(value.slice(0,4)===today.slice(0,4)?'':' · '+value.slice(0,4));
+  return node('li','card event'+(value===today?' current':''),date,
+    div('event-body',div('event-heading',node('h3','',heading),badge),...items));
+}
+function pastEvents(content, description, from, today, rows, render) {
+  const group = node('details','history',node('summary','',description+' ('+rows.length+')'));
+  const yesterday = new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+  group.append(node('p','caption','De '+civilLabel(from)+' a '+civilLabel(yesterday)+'.'));
+  group.append(rows.length?node('ul','day-list',...rows.map(render)):empty('Sem registros neste período.'));
+  content.append(group);
+}
+
+function schedule(content, data) {
+  const {today,from,through,finalized,shifts} = data;
+  const next = shifts.filter(item=>item.date>=today);
+  const past = shifts.filter(item=>item.date<today).reverse();
+  const todayText = next[0]?.date===today ? 'Você consta na escala de hoje' :
+    finalized.includes(today) ? 'Nenhuma função vinculada ao seu RG hoje' : 'Escala de hoje sem confirmação';
+  content.append(div('summary',node('strong','',todayText),node('span','',civilLabel(today))));
+  const to = finalized.at(-1);
+  content.append(node('p','caption','Somente escalas finalizadas. Consulta até '+civilLabel(through)+'.'+
+    (to?' Última data confirmada no período — '+civilLabel(to)+'.':'')));
+  function render(day) {
+    const lines = day.roles.map(text=>node('p','event-info',text));
+    if (day.watch.length) {
+      // A escala começa às 08h de Brasília. Os quartos da madrugada pertencem
+      // à mesma escala, mas começam no dia civil seguinte.
+      const byDate = new Map();
+      for (const w of day.watch) {
+        const offset = parseInt(w.start,10)<8 ? 86400000 : 0;
+        const startDate = new Date(Date.parse(day.date+'T12:00:00Z')+offset).toISOString().slice(0,10);
+        if (!byDate.has(startDate)) byDate.set(startDate,[]);
+        byDate.get(startDate).push(pill(w.start+' às '+w.end,'blue'));
+      }
+      for (const [value,periods] of byDate) {
+        lines.push(div('periods',node('span','watch-date','Guarda '+civilLabel(value).slice(0,5)),...periods));
+      }
+    }
+    if (day.coffee) lines.push(div('periods',pill('Café da manhã','amber')));
+    return personalEvent(day.date,today,pill('Ala '+day.wing),...lines);
+  }
+  content.append(title('Hoje e próximos dias',next.length),
+    next.length?node('ul','day-list',...next.map(render)):
+    empty('Nenhuma função confirmada neste período. Confira novamente quando saírem novas escalas.'));
+  pastEvents(content,'Últimos 7 dias',from,today,past,render);
+}
+
+function swaps(content, data) {
+  const {today,historyStart,upcoming,history} = data;
+  const captions = new Map([
+    ['AUTORIZADA',['Autorizada','']],['AGUARDANDO ANÁLISE',['Aguardando análise','amber']],
+    ['CANCELADA',['Cancelada','negative']],['DUPLICADA',['Duplicada','grey']]
+  ]);
+  function render(item) {
+    const [label,tone] = captions.get(item.status);
+    const incoming = item.direction==='in';
+    const counterpart = item.counterpart;
+    const who = incoming ? (counterpart ? 'Você entra no lugar de '+counterpart : 'Você entra') :
+      (counterpart ? counterpart+' entra no seu lugar' : 'Você sai');
+    const direction = incoming ? 'Sua entrada' : 'Sua saída';
+    const line = node('p','event-info',item.status==='AUTORIZADA' ? who :
+      direction+(counterpart?' · '+(incoming?'Sai ':'Entra ')+counterpart:''));
+    return personalEvent(item.date,today,pill(label,tone),line);
+  }
+  const authorized = upcoming.filter(x=>x.status==='AUTORIZADA').length;
+  const pendingCount = upcoming.filter(x=>x.status==='AGUARDANDO ANÁLISE').length;
+  content.append(div('summary',node('strong','',count(authorized,'troca autorizada','trocas autorizadas')),
+    node('span','',count(pendingCount,'solicitação em análise','solicitações em análise'))),
+    node('p','caption','Situação das permutas a partir de '+civilLabel(today)+'. Confira sua função em Minha escala após a finalização.'),
+    title('Hoje e próximas datas',upcoming.length),
+    upcoming.length ? node('ul','day-list',...upcoming.map(render)):empty('Nenhuma permuta para hoje ou para os próximos dias.'));
+  pastEvents(content,'Histórico de 40 dias',historyStart,today,history,render);
+}
+
 function duty(content, data) {
   content.append(title('Serviço de '+data.date.split('-').reverse().join('/'),count(data.mine.length,'função','funções')));
   if (!data.mine.length) content.append(empty('Você não tem função assumida neste serviço.'));
@@ -134,8 +218,12 @@ async function show(area, view=area, force=false) {
   active = {area,view};
   for (const b of document.querySelectorAll('[data-area]')) b.setAttribute('aria-pressed',String(b.dataset.area === area));
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',String(b.dataset.view === view));
-  get('tabs').hidden = area !== 'personal';
-  get('heading').textContent = headings[area];
+  const tool = ['schedule','swaps'].includes(view) ? view : 'ras';
+  if (area === 'personal') personalView = view;
+  get('my-tools').hidden = area !== 'personal';
+  for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
+  get('tabs').hidden = area !== 'personal' || tool !== 'ras';
+  get('heading').textContent = headings[view] || headings[area];
   get('panel').replaceChildren();
   get('panel').setAttribute('aria-busy','true');
   get('refresh').disabled = true;
@@ -148,6 +236,8 @@ async function show(area, view=area, force=false) {
     const content = document.createDocumentFragment();
     if (area === 'service') duty(content,data);
     else if (area === 'central') access(content,data);
+    else if (view === 'schedule') schedule(content,data);
+    else if (view === 'swaps') swaps(content,data);
     else if (view === 'services') history(content,data);
     else portal(content,data,view === 'preferences');
     get('message').textContent = '';
@@ -182,6 +272,7 @@ function reset(message='') {
   ++generation;
   ++screen;
   active = null;
+  personalView = 'ras';
   snapshots.clear();
   pending.clear();
   rasQueue = Promise.resolve();
@@ -231,8 +322,11 @@ get('refresh').addEventListener('click',()=>{ if (active) void show(active.area,
 for (const button of document.querySelectorAll('[data-area]')) {
   button.addEventListener('click',()=> {
     const area = button.dataset.area;
-    void show(area,area === 'personal'?'ras':area);
+    void show(area,area === 'personal'?personalView:area);
   });
+}
+for (const button of document.querySelectorAll('[data-tool]')) {
+  button.addEventListener('click',()=>void show('personal',button.dataset.tool));
 }
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click',()=>void show('personal',button.dataset.view));

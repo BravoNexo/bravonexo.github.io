@@ -4,7 +4,7 @@ const LOGIN = '/functions/v1/gestao-password-entry';
 const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
-const VIEWS = new Set(['session', 'ras', 'services', 'service', 'central']);
+const VIEWS = new Set(['session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
 const STATUS = Object.freeze({ DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403 });
 const MESSAGES = {
   INVALID: 'Confira seu RG e sua senha.',
