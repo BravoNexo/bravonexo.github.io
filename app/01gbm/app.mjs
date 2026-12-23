@@ -1,4 +1,5 @@
-import { createSession } from './session.mjs?v=1.5';
+import { createSession } from './session.mjs?v=1.6';
+import { createPeople } from './people.mjs?v=1.6';
 import { createDuty } from './duty.mjs?v=1.5';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
@@ -13,7 +14,7 @@ const session = createSession({
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
-let editor, swapEditor, duty, active, generation = 0, screen = 0, installPrompt;
+let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 const pending = new Map(), snapshots = new Map();
 let personalView = 'ras';
 let rasQueue = Promise.resolve();
@@ -234,11 +235,17 @@ function read(view, force) {
 
 async function show(area, view=area, force=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
-  if(duty?.busy())return;
+  if(duty?.busy() || people?.busy())return;
   if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   const ticket = ++screen;
+  people.suspend();
   active = {area,view};
+  const accessPanel=area==='service' && view!=='service';
+  get('people-tabs').hidden=area!=='service';
+  for(const button of get('people-tabs').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',String(button.dataset.peopleTab===view));
+  }
   for (const b of document.querySelectorAll('[data-area]')) b.setAttribute('aria-pressed',String(b.dataset.area === area));
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',String(b.dataset.view === view));
   const tool = ['schedule','swaps'].includes(view) ? view : 'ras';
@@ -247,7 +254,7 @@ async function show(area, view=area, force=false) {
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
   get('tabs').hidden = area !== 'personal' || tool !== 'ras';
   get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
-    view==='swaps'?'Piloto · Permutas':view==='service'?'Piloto · Gestão de Serviço':'Piloto · Somente consulta';
+    view==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':'Piloto · Somente consulta';
   get('heading').textContent = headings[view] || headings[area];
   get('panel').replaceChildren();
   get('panel').setAttribute('aria-busy','true');
@@ -256,10 +263,11 @@ async function show(area, view=area, force=false) {
   get('message').textContent = 'Consultando…';
   if (!force) window.scrollTo(0,0);
   try {
-    const data = view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
+    const data = accessPanel?await people.initial(view,force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
-    if (area === 'service') duty.render(content,data);
+    if (accessPanel) people.render(content,data,view);
+    else if (area === 'service') duty.render(content,data);
     else if (area === 'central') access(content,data);
     else if (view === 'schedule') schedule(content,data);
     else if (view === 'swaps') swaps(content,data);
@@ -269,6 +277,7 @@ async function show(area, view=area, force=false) {
   } catch (error) {
     if (ticket !== screen) return;
     if (view==='service') duty.feedback(get('panel'));
+    if (accessPanel) people.feedback(get('panel'));
     if (view==='swaps') {
       const feedback=document.createDocumentFragment();
       swapEditor.render(feedback,{today:null});
@@ -313,6 +322,8 @@ function reset(message='') {
   swapEditor=null;
   duty?.dispose();
   duty=null;
+  people?.dispose();
+  people=null;
   active = null;
   calendarMonth=calendarDate=null;
   for(const url of openPdfs)releasePdf(url);
@@ -351,6 +362,11 @@ get('sign-in').addEventListener('submit',async event => {
     get('entry').hidden = true;
     get('inside').hidden = false;
     editor=openEditor();
+    people=createPeople({node,div,pill,identity,localTime,civilLabel,
+      command:(view,body)=>session.command(view,body),
+      current:view=>gen===generation && active?.area==='service' && active.view===view,
+      go:(view,force=false)=>{if(gen===generation && active?.area==='service')void show('service',view,force);}
+    });
     duty=createDuty({node,div,pill,identity,localTime,civilLabel,
       command:(view,body)=>session.command(view,body),
       readCrews:()=>session.read('crews'),
@@ -378,14 +394,15 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved() || people?.unsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved()){event.preventDefault();event.returnValue=true;}
+  if(editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved() || people?.unsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && active?.area==='service' && !get('refresh').disabled)people?.onReturn(active.view);
   if(document.visibilityState==='visible' && active?.view==='service' && !get('refresh').disabled &&
     !duty.busy() && Date.now()-(snapshots.get('service')?.at||0)>12000)void show('service','service',true);
   if(document.visibilityState==='visible' && active?.view==='schedule' && !get('refresh').disabled &&
@@ -397,6 +414,9 @@ document.addEventListener('visibilitychange',()=>{
   if(at && Date.now()-at>12000)void show(active.area,active.view,true);
 });
 get('refresh').addEventListener('click',()=>{ if (active) void show(active.area, active.view, true); });
+for (const button of document.querySelectorAll('[data-people-tab]')) {
+  button.addEventListener('click',()=>void show('service',button.dataset.peopleTab));
+}
 for (const button of document.querySelectorAll('[data-area]')) {
   button.addEventListener('click',()=> {
     const area = button.dataset.area;

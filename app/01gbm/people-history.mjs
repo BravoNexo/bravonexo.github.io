@@ -1,0 +1,127 @@
+const zone=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+const normalized=value=>value.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ');
+
+export function filterHistory(rows,query,direction) {
+  const q=normalized(query);
+  const digits=/^[\d. -]+$/.test(q)?q.replace(/\D/g,''):'';
+  return rows.filter(row=>(!direction || row.direction===direction) &&
+    (!q || normalized(row.name).includes(q) || (digits && row.rg?.includes(digits))));
+}
+
+export function createPeopleHistory({node,div,command,current,localTime,civilLabel,now}) {
+  const element=div('ph-panel');
+  let retired=false, version=0, busy=false, failed=false, offset=0;
+  let period={start:null,end:null}, cursor=null, rows=[], ids=new Set();
+  const dateField=(label,key,value)=>{
+    const field=node('input','');
+    field.type='date';field.required=true;field.value=value;field.id='people-history-'+key;
+    return [field,node('label','ph-labeled',label,field)];
+  };
+  const clock=Number.isFinite(Date.parse(now))?Date.parse(now):Date.now();
+  let initial=zone.format(clock-48*3600000), today=zone.format(clock);
+  const [start,from]=dateField('De','start',initial), [end,through]=dateField('Até','end',today);
+  const form=node('form','ph-form');
+  const consult=node('button','ph-apply','Consultar');
+  consult.type='submit';
+  const reset=node('button','ph-back','Últimas 48h');
+  reset.type='button';
+  const query=node('input','');
+  query.type='search';query.id='people-history-query';query.maxLength=100;query.autocomplete='off';
+  query.autocapitalize='characters';query.spellcheck=false;query.placeholder='Nome ou RG';
+  const direction=node('select','');
+  direction.id='people-history-direction';direction.name='direction';
+  for(const [val,label] of [['','Todas'],['in','Entrada'],['out','Saída']]) {
+    const option=node('option','',label);option.value=val;direction.append(option);
+  }
+  const status=node('p','ph-status'), warning=node('p','ph-warning'), list=node('ol','ph-list');
+  status.setAttribute('role','status');warning.setAttribute('role','alert');
+  const more=node('button','ph-more');
+  more.type='button';
+  form.append(div('ph-range',from,through,consult,reset),
+    div('ph-range ph-search',node('label','ph-labeled','Buscar',query),node('label','ph-labeled','Movimentação',direction)));
+  element.append(form,status,warning,list,more);
+
+  function item(row) {
+    const enter=row.direction==='in', title=enter?'Entrada':'Saída';
+    const stamp=node('time','',localTime.format(new Date(row.at)));
+    stamp.dateTime=row.at;
+    const li=node('li','ph-event '+(enter?'ph-in':'ph-out'),
+      div('ph-line',node('strong','',row.name),node('span','ph-tag',title)),
+      div('ph-line ph-meta',node('span','',row.category+(row.rg?' · RG '+row.rg:'')),stamp));
+    if(row.reason)li.append(node('p','ph-reason',row.reason));
+    return li;
+  }
+  function paint() {
+    const matches=filterHistory(rows,query.value,direction.value);
+    const shown=matches.slice(0,offset+50), left=matches.length-shown.length;
+    const label=period.start?civilLabel(period.start)+' a '+civilLabel(period.end):'Últimas 48h';
+    const summary=matches.length===0 ?
+      (busy?'Consultando…':cursor || failed?'Sem resultados nas páginas consultadas.':'Nenhuma movimentação encontrada.') :
+      (left?shown.length+' de ':'')+matches.length+(matches.length===1?' movimentação':' movimentações');
+    status.textContent=label+' · '+summary+(busy && rows.length?' · Consultando…':cursor && !busy?' · Há mais registros no período.':'');
+    list.replaceChildren(...shown.map(item));
+    more.hidden=!left && !cursor && !failed;
+    more.disabled=busy && !left;
+    more.textContent=left?'Mostrar mais resultados':failed?'Tentar novamente':busy?'Consultando…':'Consultar mais registros';
+    consult.disabled=reset.disabled=busy;
+  }
+  async function read() {
+    if(busy || retired)return;
+    const token=++version;
+    busy=true;failed=false;warning.textContent='';paint();
+    try {
+      // Cap each round of background work. A visible continuation also
+      // covers periods with many pages or no matching names on the first ones.
+      for(let page=0;page<4;page++) {
+        const data=await command('people-history',{...period,cursor});
+        if(retired || token!==version || !current())return;
+        if(!cursor && !period.start && Number.isFinite(Date.parse(data.asOf))) {
+          const unedited=start.value===initial && end.value===today;
+          initial=zone.format(Date.parse(data.asOf)-48*3600000);
+          today=zone.format(Date.parse(data.asOf));
+          if(unedited){start.value=initial;end.value=today;}
+        }
+        for(const row of data.rows)if(!ids.has(row.id)) {
+          ids.add(row.id);rows.push(row);
+        }
+        cursor=data.next;
+        if(!cursor)break;
+        paint();
+      }
+    } catch(error) {
+      if(retired || token!==version || !current())return;
+      const denied=error.code==='MODULE_DENIED';
+      if(denied) {rows=[];ids.clear();cursor=null;}
+      failed=!denied;
+      warning.textContent=denied?'Sua conta não tem acesso ao histórico de pessoas.':
+        'Não foi possível concluir a consulta.'+(rows.length?' Os registros exibidos são parciais.':'');
+    } finally {
+      if(!retired && token===version && current()){busy=false;paint();}
+    }
+  }
+  function reload(range) {
+    if(busy)return;
+    period=range;offset=0;rows=[];cursor=null;ids.clear();void read();
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!start.value || !end.value || start.value>end.value) {
+      warning.textContent='Informe a data inicial e uma data final igual ou posterior.';return;
+    }
+    reload({start:start.value,end:end.value});
+  };
+  reset.onclick=()=>{start.value=initial;end.value=today;reload({start:null,end:null});};
+  more.onclick=()=>{
+    if(filterHistory(rows,query.value,direction.value).length>offset+50) {offset+=50;paint();}
+    else {offset+=50;void read();}
+  };
+  direction.onchange=()=>{offset=0;paint();};
+  query.oninput=()=>{
+    const a=query.selectionStart,b=query.selectionEnd;
+    query.value=query.value.toUpperCase();
+    if(a!==null && b!==null)query.setSelectionRange(a,b);
+    offset=0;paint();
+  };
+  void read();
+  return {element,dispose(){retired=true;version++;ids.clear();rows=[];element.replaceChildren();}};
+}

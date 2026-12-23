@@ -5,9 +5,10 @@ const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
+  'people-inside','people-search','people-history','people-write','people-receipt',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['duty','crews','choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
-const STATUS = Object.freeze({ DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
+const STATUS = Object.freeze({ INVALID: 400, DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
 const MESSAGES = {
   NOT_SENT: 'A conferência parou antes do envio.',
   INVALID: 'Confira seu RG e sua senha.',
