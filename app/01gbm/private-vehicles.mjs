@@ -1,4 +1,4 @@
-import { reasons } from './people.mjs?v=1.7';
+import { reasons } from './people.mjs?v=1.9';
 
 const view='private', limit=20;
 const clean=value=>value.trim().toUpperCase();
@@ -156,24 +156,35 @@ export function createPrivateVehicles({node,div,pill,identity,localTime,civilLab
     const verb=pending.check.action==='entrada'?'Entrada':'Saída';
     notice={text:verb+' registrada · '+pending.plate+(result.at?' · '+format(result.at):''),good:true};
     sending=false;pending=null;handoff=null;clearModal();
-    go(view,true);
+    go(view,true,{movement:true});
     return true;
   }
-  function render(container,{garage,owner,stale}) {
+  function render(container,{garage,owner,stale},key,direction) {
     const version=generation, here=()=>live(version);
     handoff=null;
     feedback(container);
     const metric=node('span','pp-count');
     const surface=div('pp-surface pv-surface',div('pp-head',node('h2','','Veículos particulares'),metric));
     const list=div('pv-list'), subhead=div('pv-subhead'), searchHost=div('pv-search');
-    let request=0, selected=owner;
-    const back=button('Ver na unidade','plain',()=>go(view,true));
+    let request=0, selected=owner, showingInside=false;
+    const back=button(direction?'Nova busca':'Ver na unidade','plain',()=>go(view,true));
+    function updateDirection(next) {
+      direction=next;
+      // The vehicle may still be parked after its driver has left on foot.
+      list.hidden=subhead.hidden=showingInside && direction==='entrada';
+      for(const b of list.querySelectorAll('[data-pv-action]')) {
+        b.hidden=!!direction && b.dataset.pvAction!==direction;
+        b.disabled=b.hidden || !!pending;
+        b.closest('.pp-person').querySelector('.pp-direction-warning').hidden=!b.hidden;
+      }
+    }
     function title(text,canReturn=true) {
       subhead.replaceChildren(node('h3','',text));
       if(canReturn)subhead.append(back);
     }
     function clear() {
       ++request;selected=null;metric.hidden=true;list.replaceChildren();subhead.replaceChildren();
+      showingInside=false;list.hidden=subhead.hidden=false;
     }
     const search=picker({kind:'owner',title:'Buscar militar ou veículo',liveHere:here,
       changed:query=>{
@@ -200,10 +211,11 @@ export function createPrivateVehicles({node,div,pill,identity,localTime,civilLab
     if(stale) {
       clear();title('Confira o cadastro');
       list.append(message('A ficha selecionada mudou. Busque o militar novamente.'));
-      return;
+      return updateDirection;
     }
     function show(page,append=false) {
       if(!append) {
+        showingInside=!selected;
         list.replaceChildren();
         metric.hidden=!Number.isInteger(page.total) || !!selected;
         metric.replaceChildren(node('strong','',String(page.total??'')),' na unidade');
@@ -230,10 +242,13 @@ export function createPrivateVehicles({node,div,pill,identity,localTime,civilLab
           const choice=selected;
           const b=button(caption,row.inside?'out':'solid',()=>open(row,page.date,choice));
           b.disabled=!!pending;b.dataset.pvAction=action;
-          b.setAttribute('aria-label',caption+' · '+row.plate);card.append(b);
+          b.setAttribute('aria-label',caption+' · '+row.plate);
+          if(direction)info.append(node('span','pp-direction-warning',row.inside?'Selecione Saída para este veículo.':'Selecione Entrada para este veículo.'));
+          card.append(b);
         } else if(page.canWrite)card.append(pill('Conferir cadastro','grey'));
         list.append(card);
       }
+      if(direction)updateDirection(direction);
       if(!rows.length && !append)list.append(node('p','pv-empty',selected?'Nenhum veículo ativo vinculado a este militar.':'Nenhum veículo particular na unidade.'));
       if(page.cursor && !selected) {
         const token=request;
@@ -256,6 +271,7 @@ export function createPrivateVehicles({node,div,pill,identity,localTime,civilLab
     }
     if(owner)search.input.value=owner.query;
     show(garage);
+    if(direction)return updateDirection;
   }
 
   function open(row,date,selected) {

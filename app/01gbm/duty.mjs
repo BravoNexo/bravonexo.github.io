@@ -230,27 +230,35 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
   function crews(day) {
     const list=div('crew-content');
     list.setAttribute('aria-live','polite');
-    const block=node('details','duty-crew',node('summary','','Guarnições de serviço'),list);
+    const count=node('span','crew-count');
+    count.hidden=true;
+    const block=node('details','duty-crew',node('summary','',node('span','','Guarnições de serviço'),count),list);
     let loading=false, loaded=false;
     async function fetchList() {
       if(loading || loaded || !block.open || !current())return;
       loading=true;
+      count.hidden=true;
       list.replaceChildren(node('p','duty-small','Consultando as guarnições…'));
       let data;
       try {data=await readCrews();} catch {data=null;}
       loading=false;
       if(!current() || !block.isConnected)return;
       list.replaceChildren();
-      if(!data || data.status==='unavailable') {
+      if(!data || data.status==='unavailable' || !Array.isArray(data.vehicles)) {
         list.append(status('Não foi possível consultar as guarnições.'),button('Tentar novamente','secondary',fetchList));
         return;
       }
       if(data.date!==day)return list.append(status('O dia de serviço mudou. Use Atualizar para conferir a nova equipe.'));
       if(data.status==='denied')return list.append(status('A consulta das guarnições não está liberada para sua conta.'));
-      loaded=true;
       if(data.official)list.append(node('p','crew-official','Oficial de Dia · ',node('strong','',data.official)));
-      if(data.status!=='ready')list.append(status((data.status==='absent'?'A escala ainda não foi recebida.':
-        'A atualização da escala está pendente.')+' Confira os registros disponíveis no Gestão.'));
+      if(data.status!=='ready') {
+        list.append(status((data.status==='absent'?'A escala ainda não foi recebida.':
+          'A atualização da escala está pendente.')+' Confira os registros disponíveis no Gestão.'),
+          button('Tentar novamente','secondary',fetchList));
+      }
+      loaded=data.status==='ready';
+      count.textContent=data.vehicles.length+(data.vehicles.length===1?' viatura':' viaturas');
+      count.hidden=false;
       const grid=div('crew-grid');
       for(const v of data.vehicles) {
         const item=node('article','crew-item',div('crew-top',node('h3','',v.prefix),pill(sourceLabels[v.source]||'Sem previsão','grey')));
@@ -266,7 +274,7 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     block.open=expanded;
     return block;
   }
-  function render(content,data) {
+  function render(content,data,options={}) {
     feedback(content);
     notice='';
     const duty=div('duty-grid'), touches=div('duty-touch',node('h3','','Toque de Fogo'));
@@ -278,11 +286,13 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       } else duty.append(cardFor({...role,date:data.date}));
     }
     for(const warning of data.warnings)content.append(status(warning));
-    content.append(div('duty-strip',node('strong','','Equipe de serviço'),node('span','',civilLabel(data.date))),duty);
+    if(!options.standaloneCrews)
+      content.append(div('duty-strip',node('strong','','Equipe de serviço'),node('span','',civilLabel(data.date))));
+    content.append(duty);
     if(touches.childElementCount>1)content.append(touches);
     if(data.previous.length)content.append(node('h2','duty-past','Livros anteriores por encerrar'),
       div('duty-grid',...data.previous.map(cardFor)));
-    content.append(crews(data.date));
+    if(!options.standaloneCrews)content.append(crews(data.date));
   }
   // Use the same confirmation and revisions as the team card, after a fresh
   // read. A handover or changed notes must be reviewed before closing.
@@ -294,6 +304,6 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     open({...card,date:team.date},choice);
     return true;
   }
-  return {render,feedback,openDriverClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
+  return {render,crews,feedback,openDriverClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
     dispose(){dismiss();receipt=null;notice='';sending=false;}};
 }

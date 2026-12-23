@@ -39,7 +39,8 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       container.append(alert);
     }
   }
-  function render(container,data) {
+  function render(container,data,key,direction) {
+    if(direction)query='';
     feedback(container);
     const surface=div('pp-surface vh-panel');
     const title=node('h2','',fleet?'Viaturas do quartel':'Veículos externos');
@@ -56,7 +57,8 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
     if(!data.canWrite)surface.append(div('pp-permission',msg('Somente consulta. O registro depende da função de serviço e das permissões do Gestão.')));
     for(const warning of data.warnings)surface.append(div('pp-permission',msg(warning)));
     const tabs=[];
-    if(fleet) {
+    let add;
+    if(fleet && !direction) {
       const group=div('vh-toggle');
       for(const state of [true,false]) {
         const tab=button((state?'Na unidade':'Fora')+' · '+data.rows.filter(x=>x.inside===state).length,'',()=>{
@@ -65,14 +67,25 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         tab.dataset.location=state?'inside':'outside';tabs.push(tab);group.append(tab);
       }
       controls.append(group);
-    } else if(data.canWrite) {
-      const add=button('Registrar entrada','solid',()=>open(data,null));
+    } else if(!fleet && data.canWrite) {
+      add=button('Registrar entrada','solid',()=>open(data,null));
       add.dataset.externalNew='';add.disabled=!!pending;controls.append(add);
     }
-    controls.append(div('pp-search',input));
+    const search=div('pp-search',input);
+    controls.append(search);
     surface.append(controls,status,area);
     container.append(surface);
     function paint() {
+      if(direction && fleet)inside=direction==='saida';
+      if(add) {
+        add.hidden=direction==='saida';
+        add.disabled=add.hidden || !!pending;
+        search.hidden=direction==='entrada';
+        if(search.hidden) {
+          status.hidden=true;area.replaceChildren();
+          return;
+        }
+      }
       for(const [i,tab] of tabs.entries())tab.setAttribute('aria-pressed',String(inside===(i===0)));
       const all=data.rows.filter(x=>!fleet || x.inside===inside);
       const needle=normal(query).replace(/[\s-]/g,'');
@@ -114,6 +127,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       }
     }
     input.oninput=()=>{upper(input);query=input.value;paint();};
+    if(direction)return next=>{direction=next;paint();};
     paint();
   }
   function close() {
@@ -183,7 +197,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         if(result.state==='confirmed') {
           notice=(exit?'Saída registrada':fleet?'Regresso registrado':'Entrada registrada')+' · '+pending.title+
             (result.at?' · '+clock(result.at):'');
-          pending=null;query='';inside=!exit;close();go(view,true);
+          pending=null;query='';inside=!exit;close();go(view,true,{movement:true});
         } else if(result.state==='conflict')stop('A situação mudou ou este veículo já tem um registro. Confira a lista atualizada.');
         else if(result.state==='rejected')stop('O Gestão recusou o registro. Confira a função, o destino e os ocupantes.');
         else unknown();

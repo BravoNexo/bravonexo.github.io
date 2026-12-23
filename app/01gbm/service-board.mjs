@@ -1,0 +1,308 @@
+// Only a confirmed assignment can change the initial layout. The corresponding
+// Gestão endpoint still decides which actions, if any, can be performed.
+export function onWatch(roles) {
+  const post=roles.find(r=>r.role==='guarda');
+  return (post?.coverage ? post.coverage.mine : post?.mine)===true;
+}
+const titles={
+  service:'Equipe de Serviço',access:'Controle de Acesso',inside:'Pessoas atualmente dentro',
+  private:'Veículos particulares',fleet:'Viaturas do quartel',external:'Veículos externos',
+  history:'Histórico de movimentações',book:'Encarregado de Motoristas',
+  comandante_guarda:'Comandante da Guarda',adjunto:'Adjunto'
+};
+const paths={
+  service:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M22 21v-2a4 4 0 0 0-3-3.9 M16 3.2a4 4 0 0 1 0 7.6',
+  access:'M4 21h16 M5 21V4h11v17 M12 12h10 M19 9l3 3-3 3 M9 12h.2',
+  inside:'M3 21V9l9-7 9 7v12H3 M12 14a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5 M7 21v-1a5 4 0 0 1 10 0v1',
+  private:'M3 16v-5l3-6h12l3 6v5H3 M3 11h18 M5 16v3 M19 16v3 M6 13.5h1 M17 13.5h1',
+  fleet:'M2 17V6h12v11H8 M14 9h4l4 5v3h-2 M14 17h2 M6 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M18 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M6 3h4 M17 10v3h4',
+  external:'M2 9h7 M6 6l3 3-3 3 M11 6h8l3 6v5H5v-2 M12 12h10 M8 17v2 M20 17v2 M18 14.5h1',
+  history:'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+  book:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M3 19a2 2 0 0 1 2-2h14 M8 8h7 M8 12h5',
+  crews:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5'
+};
+function icon(key) {
+  const make=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const svg=make('svg'),path=make('path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',paths[key]||paths.book);
+  svg.append(path);return svg;
+}
+const peopleView=k=>['access','inside','history'].includes(k);
+const counts={'people-inside':'inside','private-inside':'private','fleet-list':'fleet','external-list':'external'};
+export function summaryCount(key,page) {
+  if(key==='inside'||key==='private'){
+    if(Number.isSafeInteger(page.total)&&page.total>=0)return String(page.total);
+    return page.cursor && page.rows?.length?page.rows.length+'+':'';
+  }
+  if(key==='fleet'){
+    const inside=page.rows.filter(row=>row.inside).length;
+    return inside+' dentro · '+(page.rows.length-inside)+' fora';
+  }
+  return String(page.rows.length);
+}
+
+export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,localTime,request,remember}) {
+  const root=div('service-list'),blocks=new Map(),reads=new Map();
+  root.id='service-board';
+  const guard=onWatch(team.roles);
+  const retain=remember?.date===team.date && remember.guard===guard;
+  let mode=retain?remember.mode:'individual',disposed=false,totalsStarted=false;
+  let direction=retain && remember.direction==='saida'?'saida':'entrada';
+  const live=()=>!disposed;
+  const busy=()=>duty.busy()||people.busy()||Object.values(panels).some(p=>p.busy());
+  const titleBar=(key,text)=>node('summary','sb-head',icon(key),node('span','sb-label',text),node('span','sb-count'));
+  function add(key,expanded=false) {
+    const head=titleBar(key,titles[key]),body=div('sb-body');
+    const el=node('details','sb-block',head,body);
+    el.dataset.block=key;head.dataset.peopleTab=key;
+    el.open=expanded;
+    const part={key,el,head,body,count:head.lastChild,version:0,ready:false,loading:false};
+    blocks.set(key,part);root.append(el);
+    return part;
+  }
+  function reveal(part) {
+    part.el.open=true;
+    part.head.focus({preventScroll:true});
+    part.el.scrollIntoView({block:'start'});
+  }
+  const isOpen=key=>retain && remember.open.includes(key);
+  const teamBlock=add('service',duty.pending() || !!team.warnings.length || !!team.previous.length ||
+    (retain?isOpen('service'):!guard));
+  const posts=team.roles.filter(r=>!r.role.startsWith('toque_'));
+  const mine=posts.filter(r=>r.mine||r.coverage?.mine);
+  teamBlock.count.textContent=guard?'Guarda da hora':civilLabel(team.date);
+  duty.render(teamBlock.body,team,{standaloneCrews:true});
+  if(!teamBlock.el.open){
+    const notice=teamBlock.body.querySelector('.duty-note.ok');
+    if(notice)root.prepend(notice);
+  }
+
+  // Share the first page between the individual search and the list, and
+  // between badge reads and a block expanded while that read is in flight.
+  // Never store paginated results, mutating requests, or receipts here.
+  function read(view,body) {
+    const key=counts[view];
+    if(!key || body.query || body.cursor)return request(view,body);
+    if(reads.has(key))return reads.get(key);
+    const job=request(view,body).then(page=>{
+      if(live() && reads.get(key)===job){
+        if(page.date && page.date!==team.date)throw Object.assign(Error(),{code:'STALE'});
+        const total=summaryCount(key,page);
+        blocks.get(key).count.textContent=total && ['private','external'].includes(key)?total+' dentro':total;
+      }
+      return page;
+    }).finally(()=>{if(reads.get(key)===job)reads.delete(key);});
+    reads.set(key,job);
+    return job;
+  }
+  const controller=key=>peopleView(key)?people:panels[key];
+  function retire(part) {
+    part.version++;part.ready=part.loading=false;
+    part.updateDirection=null;
+    controller(part.key).suspend(part.key);
+    part.mount.replaceChildren();
+  }
+  function load(part,force=false) {
+    if(disposed || !part.mount || (!force && (part.ready || part.loading)))return;
+    if(part.loading||part.ready)retire(part);
+    const {key,mount}=part,panel=controller(key),version=++part.version;
+    part.loading=true;
+    mount.setAttribute('aria-busy','true');
+    mount.replaceChildren(node('p','sb-wait','Consultando…'));
+    const active=()=>live() && part.version===version;
+    async function run(){
+      try {
+        const data=peopleView(key)?await people.initial(key,force):await panel.initial(force);
+        if(!active())return;
+        const responseDay=data?.date||data?.garage?.date;
+        if(responseDay && responseDay!==team.date)throw Object.assign(Error(),{code:'STALE'});
+        const content=document.createDocumentFragment();
+        if(part.fromAccess && !panel.pending()) {
+          const label=node('strong','');
+          const clear=action('Ver todos',()=>go(key,true,{all:true}));
+          content.append(div('sb-filter',label,clear));
+          const update=panel.render(content,data,key,direction);
+          part.updateDirection=()=>{
+            label.textContent=direction==='entrada'?'Entrada':'Saída';
+            label.dataset.direction=direction;
+            update?.(direction);
+          };
+          part.updateDirection();
+        } else panel.render(content,data,key);
+        mount.replaceChildren(content);
+        part.ready=true;part.at=Date.now();
+        if(key==='access' && data.canWrite)void fillCounts();
+      } catch(error) {
+        if(!active())return;
+        const denied=error.code==='MODULE_DENIED';
+        const label=error.code==='STALE'?'O serviço mudou. Use Atualizar para conferir.':
+          denied?'Sua função atual não permite esta consulta.':'Não foi possível carregar este bloco.';
+        mount.replaceChildren();
+        panel.feedback(mount,key);
+        const box=div('sb-problem',node('span','',label));
+        const retry=node('button','pp-btn plain','Tentar novamente');
+        retry.onclick=()=>{if(active() && !busy())load(part,true);};
+        box.append(retry);
+        mount.append(box);
+        part.count.textContent='';
+      } finally {
+        if(active()){part.loading=false;mount.setAttribute('aria-busy','false');}
+      }
+    }
+    void run();
+  }
+
+  const pendingKey=()=>people.pendingView()||['private','fleet','external','book'].find(key=>panels[key].pending());
+  const action=(label,fn)=>{
+    const b=node('button','',label);b.type='button';b.onclick=fn;return b;
+  };
+  function buildAccess(part) {
+    const choices=div('sb-modes'),auto=div('sb-targets');
+    choices.setAttribute('role','group');choices.setAttribute('aria-label','Forma do registro');
+    const directions=div('sb-directions');
+    directions.setAttribute('role','group');directions.setAttribute('aria-label','Tipo de movimentação');
+    function selectDirection(value){
+      direction=value;
+      for(const btn of directions.children)btn.setAttribute('aria-pressed',String(btn.dataset.accessDirection===value));
+      people.setDirection(value);
+      for(const block of blocks.values())block.updateDirection?.();
+    }
+    for(const [value,label] of [['entrada','Entrada'],['saida','Saída']]){
+      const b=action(label,()=>{if(live() && !busy() && direction!==value)selectDirection(value);});
+      b.dataset.accessDirection=value;directions.append(b);
+    }
+    selectDirection(direction);
+    function setMode(next){
+      mode=next;
+      for(const btn of choices.children)btn.setAttribute('aria-pressed',String(btn.dataset.accessMode===next));
+      auto.hidden=mode!=='auto';
+      part.mount.hidden=!auto.hidden;
+      if(!part.mount.hidden && part.el.open && root.isConnected)load(part);
+    }
+    for(const [key,label] of [['individual','Individual'],['auto','Auto/VTR']]){
+      const b=action(label,()=>setMode(key));
+      b.dataset.accessMode=key;b.prepend(icon(key==='auto'?'fleet':'service'));choices.append(b);
+    }
+    for(const [key,label] of [['fleet','Viaturas do quartel'],['external','Veículos externos'],['private','Veículos particulares']]){
+      const b=action(label,()=>go(key,false,{fromAccess:true}));
+      b.dataset.accessTarget=key;b.prepend(icon(key));auto.append(b);
+    }
+    const movement=div('sb-movement',node('span','','Tipo de movimentação'),directions);
+    part.body.prepend(choices,movement,auto);
+    part.setMode=setMode;
+    setMode(people.pendingView()==='access'?'individual':mode);
+  }
+  function section(key) {
+    const part=add(key,pendingKey()===key || (retain?isOpen(key):key==='access' && guard));
+    part.mount=div('sb-content');
+    part.body.append(part.mount);
+    if(key==='access')buildAccess(part);
+    part.el.ontoggle=()=>{
+      if(!live() || !part.el.open || part.mount.hidden)return;
+      const refresh=part.ready && key!=='history' && Date.now()-part.at>30000;
+      if(!busy())load(part,refresh);
+    };
+    return part;
+  }
+  for(const key of ['access','inside','private','fleet','external','history'])section(key);
+  const crews=duty.crews(team.date);
+  crews.classList.add('sb-block');crews.dataset.block='crews';
+  const crewHead=crews.querySelector('summary');
+  crewHead.prepend(icon('crews'));crewHead.classList.add('sb-head');
+  root.append(crews);
+
+  // Only show the participant's own operational tools. The administrator's
+  // read-only view has a separate lifecycle and never uses these controls.
+  if(mine.some(r=>r.role==='encarregado_motoristas') || panels.book.pending())section('book');
+  for(const role of mine.filter(r=>['comandante_guarda','adjunto'].includes(r.role))){
+    const part=add(role.role,isOpen(role.role));
+    part.count.textContent=role.until?'Encerramento confirmado':'Em serviço';
+    const info=div('sb-duty',node('strong','',role.name));
+    if(role.since)info.append(node('p','','Desde '+localTime.format(new Date(role.since))));
+    if(role.notes)info.append(node('p','sb-notes',role.notes));
+    const link=action('Ver minha função na equipe',()=>{
+      reveal(teamBlock);
+      const target=teamBlock.body.querySelector('.duty-card.own.'+role.role);
+      target?.scrollIntoView({block:'nearest'});
+      target?.querySelector('button')?.focus({preventScroll:true});
+    });
+    info.append(link);part.body.append(info);
+  }
+  const reminder=div('sb-reminder');
+  root.prepend(reminder);
+  function warn(){
+    const key=pendingKey();
+    reminder.replaceChildren();
+    // Unlike the old tabs, the team and driver book can be visible together.
+    // Do not allow a handover while the book is awaiting its receipt.
+    for(const b of teamBlock.body.querySelectorAll('.encarregado_motoristas [data-duty-action]')){
+      b.disabled=panels.book.pending()||duty.pending();
+    }
+    if(!key)return;
+    const button=action('Conferir envio',()=>go(key));
+    reminder.append(div('pp-message','Há uma confirmação pendente em '+titles[key]+'. ',button));
+  }
+  function go(key,force=false,options={}) {
+    const part=blocks.get(key);
+    if(!live()||!part || busy())return;
+    if(key==='access')part.setMode('individual');
+    if(options.fromAccess || options.selected || options.all || options.movement)
+      part.fromAccess=!!options.fromAccess;
+    if(!force)reveal(part);
+    if(options.movement){
+      // Trips can change the presence of multiple people. A response that
+      // started before the confirmation must not restore the old count.
+      people.resetSearch();
+      for(const k of new Set(['inside','access',key])){
+        const slot=blocks.get(k);
+        reads.delete(k);
+        slot.count.textContent='';
+        retire(slot);
+      }
+      for(const k of new Set([key,'inside','access'])){
+        const slot=blocks.get(k);
+        if(slot.el.open && !slot.mount.hidden)load(slot,true);
+      }
+      if(!blocks.get('inside').el.open && !reads.has('inside'))
+        void read('people-inside',{query:'',cursor:null}).catch(()=>{});
+    } else load(part,force || !!options.selected || !!options.fromAccess);
+    warn();
+  }
+  async function fillCounts(){
+    if(totalsStarted)return;
+    totalsStarted=true;
+    // Use the existing lists sequentially, behind the guard's main search.
+    // A missing count is unknown and must not be shown as zero.
+    for(const [view,key] of Object.entries(counts)){
+      if(!live())return;
+      const part=blocks.get(key);
+      if(part.count.textContent || part.el.open)continue;
+      const args=key==='inside'?{query:'',cursor:null}:key==='private'?{cursor:null}:{};
+      try{await read(view,args);}catch{/* Keep the individual retry in the block. */}
+    }
+  }
+  function start(){
+    warn();
+    for(const p of blocks.values()){
+      if(p.mount && p.el.open && !p.mount.hidden)load(p,retain);
+    }
+    if(guard)void fillCounts();
+  }
+  function dispose() {
+    disposed=true;reads.clear();
+    for(const part of blocks.values()){
+      if(part.mount)retire(part);
+    }
+  }
+  function capture(focusTeam=false){
+    const open=Array.from(blocks.values()).filter(b=>b.el.open).map(b=>b.key);
+    if(focusTeam)open.push('service');
+    return {date:team.date,guard,mode,direction,open};
+  }
+  return {root,start,go,dispose,capture,read,
+    has:key=>live() && blocks.has(key),
+    editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
+      !!root.querySelector('details[open][data-block="history"]') ||
+      [...root.querySelectorAll('details[open] input[type=search]')].some(field=>field.value.trim())};
+}

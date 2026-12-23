@@ -1,10 +1,11 @@
+import { createServiceBoard } from './service-board.mjs?v=1.9';
 import { createSession } from './session.mjs?v=1.8.1';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
-import { createPeople } from './people.mjs?v=1.7';
-import { createVehiclePanel } from './vehicles.mjs?v=1.7';
-import { createPrivateVehicles } from './private-vehicles.mjs?v=1.7';
-import { createDuty } from './duty.mjs?v=1.8';
+import { createPeople } from './people.mjs?v=1.9';
+import { createVehiclePanel } from './vehicles.mjs?v=1.9';
+import { createPrivateVehicles } from './private-vehicles.mjs?v=1.9';
+import { createDuty } from './duty.mjs?v=1.9';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -19,19 +20,11 @@ const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu 
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
-let servicePanels={};
+let servicePanels={},board;
 let reviewAllowed=false,reviewSection=null;
 function pendingAccess() {
   if(people?.pending())return 'access';
   return Object.keys(servicePanels).find(key=>servicePanels[key].pending());
-}
-function pendingNotice(container,view) {
-  const key=pendingAccess();
-  if(!key || key===view || (key==='access' && ['inside','history'].includes(view)))return;
-  const b=node('button','pp-btn plain','Consultar resultado');
-  b.onclick=()=>void show('service',key,true);
-  const name=get('people-tabs').querySelector('[data-people-tab="'+key+'"]').textContent;
-  container.append(div('pp-message','Há uma confirmação pendente em '+name+'. Confira o resultado antes de outro registro.',b));
 }
 function serviceUnsaved() {
   return duty?.unsaved() || people?.unsaved() || Object.values(servicePanels).some(p=>p.unsaved());
@@ -254,30 +247,24 @@ function read(view, force) {
   return request;
 }
 
-async function show(area, view=area, force=false, nextReview=reviewSection) {
+async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
-  if(servicePanels[active.view]?.unsaved() && !servicePanels[active.view].pending() &&
-    !window.confirm('Descartar as alterações ainda não enviadas desta movimentação?'))return;
   if(area==='service' && nextReview)view='review';
   if(view==='review' && (!reviewAllowed || !nextReview))return;
   if(area==='service')reviewSection=nextReview;
   if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   const ticket = ++screen;
-  servicePanels[active.view]?.suspend();
-  people.suspend();
+  const remember=board?.capture(focusTeam);
+  board?.dispose();board=null;
+  if(active.view==='review')servicePanels.review.suspend();
   active = {area,view};
-  const servicePanel=area==='service'?servicePanels[view]:null;
-  const accessPanel=area==='service' && view!=='service' && !servicePanel;
-  get('people-tabs').hidden=area!=='service' || view==='review';
+  const servicePanel=view==='review'?servicePanels.review:null;
   get('open-review').hidden=area!=='service' || view==='review' || !reviewAllowed;
   get('review-nav').hidden=view!=='review';
   for(const button of get('review-nav').querySelectorAll('[data-review-tab]')){
     button.setAttribute('aria-pressed',String(button.dataset.reviewTab===reviewSection));
-  }
-  for(const button of get('people-tabs').querySelectorAll('button')) {
-    button.setAttribute('aria-pressed',String(button.dataset.peopleTab===view));
   }
   for (const b of document.querySelectorAll('[data-area]')) b.setAttribute('aria-pressed',String(b.dataset.area === area));
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',String(b.dataset.view === view));
@@ -296,33 +283,30 @@ async function show(area, view=area, force=false, nextReview=reviewSection) {
   get('message').textContent = 'Consultando…';
   if (!force) window.scrollTo(0,0);
   try {
-    const data = servicePanel?await servicePanel.initial(force):accessPanel?await people.initial(view,force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
+    const data = servicePanel?await servicePanel.initial(force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
     if(view==='service'){
       reviewAllowed=data.adminReview===true;
       get('open-review').hidden=!reviewAllowed;
     }
-    if(area==='service' && view!=='review')pendingNotice(content,view);
-    if(view==='book' && duty.pending()){
-      const check=node('button','pp-btn plain','Conferir equipe');
-      check.onclick=()=>void show('service','service',true);
-      content.append(div('pp-message','Confira o envio da equipe antes de alterar o livro.',check));
-    }
     if (servicePanel) servicePanel.render(content,data);
-    else if (accessPanel) people.render(content,data,view);
-    else if (area === 'service') duty.render(content,data);
+    else if (view==='service') {
+      board=createServiceBoard({node,div,duty,people,panels:servicePanels,team:data,civilLabel,localTime,
+        request:serviceRead,remember});
+      content.append(board.root);
+    }
     else if (area === 'central') access(content,data);
     else if (view === 'schedule') schedule(content,data);
     else if (view === 'swaps') swaps(content,data);
     else editor.render(content,data,view);
     get('message').textContent = '';
     get('panel').replaceChildren(content);
+    if(view==='service')board.start();
   } catch (error) {
     if (ticket !== screen) return;
     if (view==='service') duty.feedback(get('panel'));
     if (servicePanel) servicePanel.feedback(get('panel'));
-    if (accessPanel) people.feedback(get('panel'));
     if (view==='swaps') {
       const feedback=document.createDocumentFragment();
       swapEditor.render(feedback,{today:null});
@@ -341,12 +325,6 @@ async function show(area, view=area, force=false, nextReview=reviewSection) {
     get('message').textContent = messages[error.code] || 'Não foi possível carregar esta área. Tente Atualizar em instantes.';
     if(view==='review' && error.code==='MODULE_DENIED'){
       get('message').textContent='A consulta administrativa não está autorizada nesta sessão. Volte à equipe para conferir seu acesso.';
-    }
-    if(view==='book' && error.code==='MODULE_DENIED'){
-      get('message').textContent='O livro está disponível para quem assumiu como Encarregado de Motoristas no Gestão de Serviço.';
-      const team=node('button','duty-btn secondary','Ver equipe de serviço');
-      team.onclick=()=>void show('service','service',true);
-      get('panel').append(team);
     }
   } finally {
     if (ticket === screen) {
@@ -367,7 +345,13 @@ function submitting(busy) {
   get('go').querySelector('span').textContent = busy ? 'Conferindo acesso…':'Entrar';
 }
 
+function serviceRead(view,body){
+  if(active?.view!=='service'||reviewSection||!['people-inside','private-inside','fleet-list','external-list'].includes(view))
+    throw Object.assign(Error('Leitura indisponível.'),{code:'NOT_SENT'});
+  return session.command(view,body);
+}
 function reset(message='') {
+  board?.dispose();board=null;
   ++generation;
   ++screen;
   editor?.dispose();
@@ -430,10 +414,20 @@ get('sign-in').addEventListener('submit',async event => {
         if(own && ((own!=='access' && people.pending()) ||
           Object.entries(servicePanels).some(([k,p])=>k!==own && p.pending())))
           throw Object.assign(Error('Confira a movimentação pendente.'),{code:'NOT_SENT'});
+        if(gen===generation && board && ['people-inside','private-inside','fleet-list','external-list'].includes(view))
+          return board.read(view,body);
         return operational(view,body);
       },
-      current:view=>gen===generation && active?.area==='service' && active.view===view,
-      go:(view,force=false)=>{if(gen===generation && active?.area==='service')void show('service',view,force);}
+      current:view=>gen===generation && active?.area==='service' &&
+        (view==='review'?active.view==='review':board?.has(view)===true),
+      go:(view,force=false,options)=>{
+        if(gen!==generation||active?.area!=='service')return;
+        if(view==='review' && reviewSection)void show('service','review',true);
+        else if(active.view==='service'){
+          if(view==='service')void show('service','service',true,null,true);
+          else board?.go(view,force,options);
+        }
+      }
     };
     servicePanels={private:createPrivateVehicles(serviceContext),fleet:createVehiclePanel(serviceContext,'fleet'),
       external:createVehiclePanel(serviceContext,'external'),
@@ -446,14 +440,14 @@ get('sign-in').addEventListener('submit',async event => {
         readDuty:()=>session.read('duty'),
         finish:(team,book)=>duty.openDriverClose(team,book)
       })};
-    people=createPeople({...serviceContext,withVehicle:(person,source)=>{
+    people=createPeople({...serviceContext,withVehicle:(person,source,direction)=>{
       servicePanels.private.select(person,source);
-      serviceContext.go('private');
+      serviceContext.go('private',false,{selected:true,fromAccess:!!direction});
     }});
     duty=createDuty({node,div,pill,identity,localTime,civilLabel,
       command:operational,
       readCrews:()=>session.read('crews'),
-      current:()=>gen===generation && active?.area==='service' && ['service','book'].includes(active.view),
+      current:()=>gen===generation && active?.area==='service' && active.view==='service',
       openBook:()=>serviceContext.go('book'),
       bookPending:()=>servicePanels.book?.pending(),
       refresh:()=>serviceContext.go('service',true)
@@ -487,9 +481,9 @@ window.addEventListener('beforeunload',event=>{
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible' && active?.area==='service' && active.view!=='review' && !get('refresh').disabled)people?.onReturn(active.view);
   if(document.visibilityState==='visible' && active?.view==='service' && !get('refresh').disabled &&
-    !duty.busy() && Date.now()-(snapshots.get('service')?.at||0)>12000)void show('service','service',true);
+    !board?.editing() && !serviceUnsaved() && Date.now()-(snapshots.get('service')?.at||0)>30000)
+    void show('service','service',true);
   if(document.visibilityState==='visible' && active?.view==='schedule' && !get('refresh').disabled &&
      Date.now()-(snapshots.get('calendar:'+calendarMonth)?.at||0)>45000)void show('personal','schedule',true);
   if(document.visibilityState==='visible' && active?.view==='swaps' && !swapEditor.unsaved() &&
@@ -514,9 +508,6 @@ for(const button of document.querySelectorAll('[data-review-tab]')){
   });
 }
 get('refresh').addEventListener('click',()=>{ if (active) void show(active.area, active.view, true); });
-for (const button of document.querySelectorAll('[data-people-tab]')) {
-  button.addEventListener('click',()=>void show('service',button.dataset.peopleTab));
-}
 for (const button of document.querySelectorAll('[data-area]')) {
   button.addEventListener('click',()=> {
     const area = button.dataset.area;
