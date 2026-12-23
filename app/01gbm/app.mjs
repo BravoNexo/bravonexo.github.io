@@ -1,4 +1,5 @@
-import { createSession } from './session.mjs?v=1.4';
+import { createSession } from './session.mjs?v=1.5';
+import { createDuty } from './duty.mjs?v=1.5';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -12,7 +13,7 @@ const session = createSession({
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
-let editor, swapEditor, active, generation = 0, screen = 0, installPrompt;
+let editor, swapEditor, duty, active, generation = 0, screen = 0, installPrompt;
 const pending = new Map(), snapshots = new Map();
 let personalView = 'ras';
 let rasQueue = Promise.resolve();
@@ -177,21 +178,6 @@ function swaps(content, data) {
   pastEvents(content,'Histórico de 40 dias',historyStart,today,history,render);
 }
 
-function duty(content, data) {
-  content.append(title('Serviço de '+data.date.split('-').reverse().join('/'),count(data.mine.length,'função','funções')));
-  if (!data.mine.length) content.append(empty('Você não tem função assumida neste serviço.'));
-  else {
-    const grid = div('tiles');
-    for (const role of data.mine) {
-      const card = node('article','card',div('top',node('h3','',role.title),pill('Em serviço')));
-      if (role.since) card.append(node('p','sub','Assumida em '+localTime.format(new Date(role.since))));
-      grid.append(card);
-    }
-    content.append(grid);
-  }
-  content.append(node('p','sub','Para assumir ou encerrar uma função, use o Gestão de Serviço.'));
-}
-
 function access(content, data) {
   content.append(node('p','meta','Estes são os seus acessos na Central atual. Nesta área, o piloto permite apenas consultas.'));
   if (!data.permissions.length) return content.append(empty('Nenhuma área disponível para consulta neste painel.'));
@@ -234,7 +220,7 @@ function read(view, force) {
   const run = () => {
     if (gen !== generation) return;
     if(view==='schedule')return session.command('calendar',{month});
-    return session.read(key==='ras'?'choices':key==='services'?'my-services':key);
+    return session.read(key==='ras'?'choices':key==='services'?'my-services':key==='service'?'duty':key);
   };
   const queued = key === 'ras' || key === 'services';
   const request = (queued ? rasQueue.then(run) : run()).then(data => {
@@ -248,6 +234,8 @@ function read(view, force) {
 
 async function show(area, view=area, force=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
+  if(duty?.busy())return;
+  if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   const ticket = ++screen;
   active = {area,view};
@@ -259,7 +247,7 @@ async function show(area, view=area, force=false) {
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
   get('tabs').hidden = area !== 'personal' || tool !== 'ras';
   get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
-    view==='swaps'?'Piloto · Permutas':'Piloto · Somente consulta';
+    view==='swaps'?'Piloto · Permutas':view==='service'?'Piloto · Gestão de Serviço':'Piloto · Somente consulta';
   get('heading').textContent = headings[view] || headings[area];
   get('panel').replaceChildren();
   get('panel').setAttribute('aria-busy','true');
@@ -271,7 +259,7 @@ async function show(area, view=area, force=false) {
     const data = view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
-    if (area === 'service') duty(content,data);
+    if (area === 'service') duty.render(content,data);
     else if (area === 'central') access(content,data);
     else if (view === 'schedule') schedule(content,data);
     else if (view === 'swaps') swaps(content,data);
@@ -280,6 +268,7 @@ async function show(area, view=area, force=false) {
     get('panel').replaceChildren(content);
   } catch (error) {
     if (ticket !== screen) return;
+    if (view==='service') duty.feedback(get('panel'));
     if (view==='swaps') {
       const feedback=document.createDocumentFragment();
       swapEditor.render(feedback,{today:null});
@@ -322,6 +311,8 @@ function reset(message='') {
   editor=null;
   swapEditor?.dispose();
   swapEditor=null;
+  duty?.dispose();
+  duty=null;
   active = null;
   calendarMonth=calendarDate=null;
   for(const url of openPdfs)releasePdf(url);
@@ -360,6 +351,12 @@ get('sign-in').addEventListener('submit',async event => {
     get('entry').hidden = true;
     get('inside').hidden = false;
     editor=openEditor();
+    duty=createDuty({node,div,pill,identity,localTime,civilLabel,
+      command:(view,body)=>session.command(view,body),
+      readCrews:()=>session.read('crews'),
+      current:()=>gen===generation && active?.view==='service',
+      refresh:()=>{if(gen===generation && active?.view==='service')void show('service','service',true);}
+    });
     swapEditor=createSwapEditor({node,div,pill,identity,
       command:(view,body)=>session.command(view,body),
       current:()=>gen===generation && active?.view==='swaps',
@@ -381,14 +378,16 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((editor?.unsaved() || swapEditor?.unsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved() || swapEditor?.unsaved()){event.preventDefault();event.returnValue=true;}
+  if(editor?.unsaved() || swapEditor?.unsaved() || duty?.unsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && active?.view==='service' && !get('refresh').disabled &&
+    !duty.busy() && Date.now()-(snapshots.get('service')?.at||0)>12000)void show('service','service',true);
   if(document.visibilityState==='visible' && active?.view==='schedule' && !get('refresh').disabled &&
      Date.now()-(snapshots.get('calendar:'+calendarMonth)?.at||0)>45000)void show('personal','schedule',true);
   if(document.visibilityState==='visible' && active?.view==='swaps' && !swapEditor.unsaved() &&

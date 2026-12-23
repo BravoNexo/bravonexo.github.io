@@ -1,0 +1,85 @@
+.duty-strip,.crew-top,.duty-actions,.duty-card{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.duty-strip{background:var(--navy);color:white;padding:13px 18px;border-radius:14px 14px 0 0;font-size:17px}
+.duty-strip span{font-size:14px;color:#d9e8f4;font-variant-numeric:tabular-nums}
+.duty-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.duty-strip+.duty-grid{padding:12px;background:#e4edf4;border-radius:0 0 14px 14px}
+.duty-card{--tone:#195fb4;min-width:0;padding:15px 14px;border-radius:10px;border:1px solid #d6e2eb;background:white;border-left:4px solid var(--tone);box-shadow:0 1px 3px #15304a08}
+.duty-card.own{background:#f4fcfa;border-color:#99d7c8;border-left-color:var(--tone)}
+.duty-card.comandante_guarda{--tone:#7247ab}
+.duty-card.adjunto{--tone:#23673f}
+.duty-card.encarregado_motoristas{--tone:#006d7e}
+.duty-body{min-width:0;font-size:14px}
+.duty-body h3,.duty-touch h3{color:var(--tone);font-size:16px;font-weight:650;letter-spacing:-.015em;margin:0 0 5px}
+.duty-body strong,.touch-slot strong{font-weight:600}
+.duty-body small,.touch-slot small{display:block;font-size:12px;color:var(--sub);margin-top:3px}
+.duty-body .duty-cover{color:#94430b;font-weight:600}
+.duty-body .vacant{color:var(--sub);font-weight:400}
+.duty-mine{display:inline-block;padding:1px 7px;border-radius:6px;font-size:12px;background:#ceefe6;color:#055b4c;font-weight:650;margin-left:6px}
+.duty-controls{display:grid;gap:6px;flex:none}
+.duty-btn{background:var(--navy);color:white;font-size:14px;font-weight:600;min-height:44px;line-height:1.25;border-radius:9px}
+.duty-controls .duty-btn{width:108px}
+.duty-btn.primary{background:var(--accent)}
+.duty-btn.end{background:#fff2f0;border:1px solid #efb3aa;color:#a1261b}
+.duty-btn.secondary{color:var(--navy);background:white;border:1px solid #abc1d2}
+.duty-btn:hover:not(:disabled){filter:brightness(.93)}
+.duty-touch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;background:#fffaec;border:1px solid #e9d8af;border-radius:12px;align-items:center;color:#73460f;font-size:14px;padding:12px 18px;margin-top:12px}
+.duty-touch h3{margin:0}
+.touch-slot{border-left:1px solid #e5d4a5;padding-left:14px}
+.touch-slot small{margin:0;color:#735320;font-variant-numeric:tabular-nums}
+.touch-slot .pill{padding:0 5px;margin-left:6px}
+.duty-past{margin:21px 0 10px;font-size:18px}
+.duty-crew{border:1px solid var(--line);background:white;border-radius:14px;overflow:hidden;margin-top:18px}
+.duty-crew summary{cursor:pointer;font-size:17px;font-weight:650;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;list-style:none;color:var(--navy)}
+.duty-crew summary::-webkit-details-marker{display:none}
+.duty-crew summary:focus-visible{outline-offset:-4px}
+.duty-crew summary::after{content:"";border-right:2px solid currentColor;border-bottom:2px solid currentColor;width:8px;height:8px;transform:rotate(45deg);margin-right:5px}
+.duty-crew[open] summary::after{transform:rotate(225deg)}
+.duty-crew[open] summary{border-bottom:1px solid var(--line)}
+.crew-content{padding:15px}
+.crew-official{font-size:14px;color:var(--slate);margin-bottom:12px}
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}
+.crew-item{font-size:14px;background:#f8fafc;border:1px solid #dae6ee;border-radius:10px;padding:13px 15px}
+.crew-top{border-bottom:1px solid var(--line);padding-bottom:9px}
+.crew-top h3{font-size:17px}
+.crew-key{color:var(--sub);font-size:12px;margin:9px 0 1px}
+.crew-item ul{margin:0;padding:0;list-style:none;line-height:1.55}
+.duty-note{font-size:14px;background:#fffaeb;border:1px solid #ead3a2;color:#805018;padding:12px 15px;border-radius:10px;margin:0 0 12px}
+.duty-note.ok{background:var(--sea);border-color:#b3e3d1;color:#075846}
+.duty-note button{display:block;margin-top:10px}
+.duty-dialog{width:min(490px,calc(100% - 22px));border:none;border-radius:16px;padding:0;max-height:90dvh;color:var(--navy);box-shadow:0 22px 60px #06192942;overflow-wrap:anywhere}
+.duty-dialog::backdrop{background:#0c243b88}
+.duty-dialog h2{background:var(--navy);color:white;padding:18px 21px;font-size:20px}
+.duty-form{padding:20px;display:grid;grid-template-columns:minmax(0,1fr);font-size:15px}
+.duty-small{font-size:13px;color:var(--sub);margin-top:3px}
+.duty-modes{display:flex;gap:6px;flex-wrap:wrap;margin:17px 0 0;padding:0;border:none;min-width:0}
+.duty-modes legend{font-weight:600;padding:0 0 7px}
+.duty-modes label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;border-radius:9px;border:1px solid #b3c9da;padding:7px 10px;font-weight:600;font-size:14px}
+.duty-modes input{height:17px;width:17px;accent-color:currentColor}
+.duty-modes .cover{color:#ad2f20}
+.duty-modes label:focus-within{outline:2px solid #416f9a;outline-offset:1px}
+.duty-modes label:has(:checked){border-color:currentColor;background:#eef7ff}
+.duty-modes .cover:has(:checked){background:#fff3ef}
+.duty-prompt,.duty-response:not(:empty){font-size:14px;margin-top:14px;border-radius:9px;padding:12px;background:#f0f5f9}
+.duty-response:not(:empty){background:#fff6df;color:#824712}
+.duty-field{font-size:14px;margin-top:14px;font-weight:600}
+.duty-field textarea{display:block;width:100%;resize:vertical;border:1px solid #a9c0d2;border-radius:9px;margin-top:5px;font-family:inherit;font-size:16px;font-weight:400;line-height:1.4;color:var(--navy);padding:9px}
+.duty-actions{justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+@media(max-width:760px){
+ .duty-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+ .duty-strip+.duty-grid{padding:8px}
+ .duty-strip,.duty-crew summary{font-size:16px;padding:13px}
+ .duty-body h3,.duty-touch h3{font-size:15px}
+ .duty-body,.touch-slot{font-size:13px}
+ .duty-card{padding:11px 10px;gap:7px}
+ .duty-controls .duty-btn{width:87px;font-size:13px;padding:6px 5px}
+ .duty-touch{grid-template-columns:1fr 1fr;padding:12px 14px;gap:7px}
+ .duty-touch h3{grid-column:1/-1}
+ .touch-slot:nth-child(2){border:0;padding:0}
+ .touch-slot:last-child{padding-left:10px}
+ .duty-crew{margin-top:12px}
+ .crew-content{padding:11px}
+ .duty-form{padding:15px}
+ .duty-actions{gap:6px}
+ .duty-actions button{font-size:13px;padding:7px 10px}
+}
+@media(max-width:355px){.duty-strip+.duty-grid{padding:5px}.duty-body h3{font-size:14px}.duty-card{padding:9px 7px}.duty-btn{padding:6px}.duty-actions button{flex:auto}}
