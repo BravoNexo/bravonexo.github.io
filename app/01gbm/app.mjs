@@ -1,4 +1,5 @@
-import { createSession } from './session.mjs?v=1.2';
+import { createSession } from './session.mjs?v=1.3';
+import { createSwapEditor } from './swap-editor.mjs?v=1.3';
 import { createRasEditor } from './ras-editor.mjs?v=1.2';
 
 const get = id => document.getElementById(id);
@@ -9,7 +10,7 @@ const session = createSession({
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
-let editor, active, generation = 0, screen = 0, installPrompt;
+let editor, swapEditor, active, generation = 0, screen = 0, installPrompt;
 const pending = new Map(), snapshots = new Map();
 let personalView = 'ras';
 let rasQueue = Promise.resolve();
@@ -86,6 +87,7 @@ function schedule(content, data) {
 
 function swaps(content, data) {
   const {today,historyStart,upcoming,history} = data;
+  swapEditor.render(content,data);
   const captions = new Map([
     ['AUTORIZADA',['Autorizada','']],['AGUARDANDO ANÁLISE',['Aguardando análise','amber']],
     ['CANCELADA',['Cancelada','negative']],['DUPLICADA',['Duplicada','grey']]
@@ -99,7 +101,9 @@ function swaps(content, data) {
     const direction = incoming ? 'Sua entrada' : 'Sua saída';
     const line = node('p','event-info',item.status==='AUTORIZADA' ? who :
       direction+(counterpart?' · '+(incoming?'Sai ':'Entra ')+counterpart:''));
-    return personalEvent(item.date,today,pill(label,tone),line);
+    const event=personalEvent(item.date,today,pill(label,tone),line);
+    if(item.date>=today)event.querySelector('.event-body').append(swapEditor.actions(item));
+    return event;
   }
   const authorized = upcoming.filter(x=>x.status==='AUTORIZADA').length;
   const pendingCount = upcoming.filter(x=>x.status==='AGUARDANDO ANÁLISE').length;
@@ -180,6 +184,7 @@ function read(view, force) {
 
 async function show(area, view=area, force=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
+  if(force && view==='swaps' && swapEditor.busy())return;
   const ticket = ++screen;
   active = {area,view};
   for (const b of document.querySelectorAll('[data-area]')) b.setAttribute('aria-pressed',String(b.dataset.area === area));
@@ -189,7 +194,8 @@ async function show(area, view=area, force=false) {
   get('my-tools').hidden = area !== 'personal';
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
   get('tabs').hidden = area !== 'personal' || tool !== 'ras';
-  get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':'Piloto · Somente consulta';
+  get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
+    view==='swaps'?'Piloto · Permutas':'Piloto · Somente consulta';
   get('heading').textContent = headings[view] || headings[area];
   get('panel').replaceChildren();
   get('panel').setAttribute('aria-busy','true');
@@ -210,6 +216,11 @@ async function show(area, view=area, force=false) {
     get('panel').replaceChildren(content);
   } catch (error) {
     if (ticket !== screen) return;
+    if (view==='swaps') {
+      const feedback=document.createDocumentFragment();
+      swapEditor.render(feedback,{today:null});
+      get('panel').replaceChildren(feedback);
+    }
     if(editor.keep(view) && snapshots.has('ras')){
       get('message').textContent='';
       get('panel').setAttribute('aria-busy','false');
@@ -245,6 +256,8 @@ function reset(message='') {
   ++screen;
   editor?.dispose();
   editor=null;
+  swapEditor?.dispose();
+  swapEditor=null;
   active = null;
   personalView = 'ras';
   snapshots.clear();
@@ -281,6 +294,15 @@ get('sign-in').addEventListener('submit',async event => {
     get('entry').hidden = true;
     get('inside').hidden = false;
     editor=openEditor();
+    swapEditor=createSwapEditor({node,div,pill,identity,
+      command:(view,body)=>session.command(view,body),
+      current:()=>gen===generation && active?.view==='swaps',
+      refresh:()=>{
+        if(gen!==generation)return;
+        snapshots.delete('swaps');
+        if(active?.view==='swaps')void show('personal','swaps',true);
+      }
+    });
     active = {};
     void show('personal','ras');
   } catch (error) {
@@ -293,14 +315,16 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if(editor?.unsaved() && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((editor?.unsaved() || swapEditor?.unsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved()){event.preventDefault();event.returnValue=true;}
+  if(editor?.unsaved() || swapEditor?.unsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && active?.view==='swaps' && !swapEditor.unsaved() &&
+     Date.now()-(snapshots.get('swaps')?.at||0)>12000)void show('personal','swaps',true);
   if(document.visibilityState!=='visible'||!editor?.isCurrent(active?.view)||editor.unsaved())return;
   const at=snapshots.get(active.view==='services'?'services':'ras')?.at;
   if(at && Date.now()-at>12000)void show(active.area,active.view,true);
