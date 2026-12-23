@@ -1,0 +1,72 @@
+.pv-surface .pp-head{flex-wrap:wrap}
+.pv-search,.pv-subhead,.pv-list{padding-inline:20px}
+.pv-picker .pp-field{margin:0}
+.pv-search{padding-top:16px}
+.pv-status{font-size:13px;line-height:1.4;color:var(--sub)}
+.pv-status:not(:empty){margin-top:9px}
+.pv-matches:not(:empty){display:grid;gap:6px;margin-top:8px;max-height:min(34dvh,300px);overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.pv-picker .pv-match{min-width:0;background:#f5f9fc;border:1px solid #cddfeb;justify-content:space-between;text-align:left;font-weight:500;padding:10px 12px}
+.pv-match:hover:not(:disabled){background:#edf9f6;border-color:#288078}
+.pv-match-info{display:grid;gap:3px;font-size:14px;overflow-wrap:anywhere;min-width:0}
+.pv-match-info .pp-plate{font-size:12px}
+.pv-pick-label{font-size:13px;font-weight:650;flex:none;color:var(--accent);text-align:right;max-width:100px}
+.pv-match:disabled .pv-pick-label{color:var(--sub)}
+.pv-subhead,.pv-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.pv-subhead{margin:14px 0 10px}
+.pv-subhead h3,.pv-driver h3{font-size:15px;line-height:1.35;letter-spacing:0;overflow-wrap:anywhere;color:var(--slate)}
+.pv-subhead .pp-btn{flex:none;font-size:13px}
+.pv-subhead:empty{display:none}
+.pv-list{padding-bottom:15px}
+.pv-list .pp-person:last-child,.pv-list>.pp-message:last-child{margin-bottom:0}
+.pv-list .pp-info .pv-plate{font-variant-numeric:tabular-nums;letter-spacing:.05em;font-size:16px}
+.pv-highlight{background:#f1f8ff;border-color:#95b8d3;border-left-color:#1e6698}
+.pv-here{font-weight:600;color:var(--accent)}
+.pv-empty{font-size:14px;color:var(--sub);padding-bottom:7px}
+.pv-dialog{width:min(510px,calc(100% - 22px));overscroll-behavior:contain}
+.pv-dialog .duty-form{padding-top:14px}
+.pv-details{font-size:15px;font-weight:650;margin-top:5px}
+.pv-fields{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.pv-driver{background:#f1f6fa;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:14px 0}
+.pv-driver-name{font-size:14px;display:block;margin-top:3px}
+.pv-driver-find summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--accent);font-size:14px;cursor:pointer;font-weight:650;list-style:none;min-height:40px}
+.pv-driver-find summary::-webkit-details-marker{display:none}
+.pv-driver-find summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px;margin-bottom:4px}
+.pv-driver-find[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.pv-driver-find:not(:only-child){border-top:1px solid var(--line);margin-top:5px}
+.pv-check{display:flex;align-items:center;gap:9px;color:var(--slate);min-height:44px;cursor:pointer;font-size:14px;line-height:1.3}
+.pv-check input{width:19px;height:19px;accent-color:var(--accent);margin:0;flex:none}
+.pv-fields .pv-remove{font-size:13px;color:#a62520;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:5px;flex:none}
+.pv-rider{background:#f4fbfa;border:1px solid #b8dcd4;border-radius:10px;padding:3px 12px 12px;margin-top:10px}
+.pv-rider .pv-line strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.pv-rider .pp-field{margin:1px 0 0;font-size:13px;font-weight:500}
+.pv-rider .pp-field select{background:white}
+.pv-dialog{scroll-padding-bottom:72px}
+.pv-dialog .duty-actions{position:sticky;bottom:0;z-index:2;margin-top:14px;padding:8px 0 11px;background:white}
+@media(max-width:700px){
+ .pv-search,.pv-subhead,.pv-list{padding-inline:12px}
+ .pv-search{padding-top:12px}
+ .pv-list{padding-bottom:12px}
+ .pv-list .pp-info .pv-plate{font-size:15px}
+ .pv-subhead h3{font-size:14px}
+ .pv-subhead .pp-btn{padding:5px 8px;max-width:105px}
+ .pv-match-info{font-size:13px}
+ .pv-picker .pv-match{padding:7px 9px}
+ .pv-pick-label{font-size:12px;max-width:72px}
+ .pv-dialog .duty-form{padding-block:10px 0}
+ .pv-driver{padding:8px 10px 3px;margin:9px 0}
+ .pv-driver h3,.pv-driver-name{display:inline;font-size:14px}
+ .pv-driver h3::after{content:" · "}
+ .pv-fields>.pp-field,.pv-driver .pp-field{margin-top:6px}
+ .pv-fields .duty-prompt{padding:8px 10px;margin:8px 0 0}
+ .pv-dialog .duty-actions{margin-top:6px}
+ .pv-dialog .duty-response:empty{display:none}
+ .pv-fields .pp-field input,.pv-fields .pp-field select{padding-inline:9px}
+ .pv-dialog .duty-actions .pp-btn:not(.plain){flex:1}
+}
+@media(max-width:355px){
+ .pv-search,.pv-subhead,.pv-list{padding-inline:9px}
+ .pv-dialog .duty-form{padding:11px 11px 0}
+ .pv-dialog h2{font-size:18px;padding:15px}
+ .pv-driver-name,.pv-check,.pv-driver-find summary,.pv-rider .pv-line strong{font-size:13px}
+ .pv-rider{padding-inline:8px}
+}

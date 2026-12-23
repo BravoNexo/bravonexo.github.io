@@ -1,7 +1,7 @@
-import { createPeopleHistory } from './people-history.mjs?v=1.6';
+import { createPeopleHistory } from './people-history.mjs?v=1.7';
 
 const categories={militar:'Militar',colaborador:'Colaborador',visitante:'Visitante'};
-function reasons(type,exit) {
+export function reasons(type,exit) {
   if(!exit)return [...(type==='visitante'?[]:['Prontidão','Expediente']),
     'Apresentação','Cozinha','Limpeza','Obra','Engenharia','SOS','Outro'];
   return ['Fim do serviço','Serviço',...(type==='visitante'?['Visita']:['Folga','Particular','Fiscalização','Missão Externa']),
@@ -15,7 +15,7 @@ function caps(input) {
     input.setSelectionRange(a,b);
   }
 }
-export function createPeople({node,div,pill,identity,localTime,civilLabel,command,current,go}) {
+export function createPeople({node,div,pill,identity,localTime,civilLabel,command,current,go,withVehicle}) {
   let history, timer, generation=0, lastRead=0, modal, pending, notice, dirty=false, busy=false;
   let visibleView, query='', resetOnSuccess=false;
   const isLive=(version,view)=>version===generation && current(view);
@@ -190,7 +190,16 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     if(person.inside)info.append(node('span','',person.at?'Entrada · '+localTime.format(new Date(person.at)):'Na unidade'));
     else if(!inside)info.append(node('span','','Fora da unidade'));
     const row=node('li','pp-person'+(person.inside?' in':''),info);
-    if(page.canWrite && person.stamp)row.append(actionButton(person,source,page));
+    if(page.canWrite && person.stamp) {
+      const individual=actionButton(person,source,page);
+      if(person.type==='militar' && withVehicle && (!inside || source.query)) {
+        const vehicle=button('Com veículo','vehicle',()=>withVehicle(person,source));
+        vehicle.setAttribute('aria-label','Com veículo · '+person.name);
+        vehicle.dataset.withVehicle='';
+        vehicle.disabled=!!pending;
+        row.append(div('pp-options',individual,vehicle));
+      } else row.append(individual);
+    }
     else if(page.canWrite)row.append(pill('Conferir cadastro','grey'));
     return row;
   }
@@ -321,7 +330,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     onReturn(view){
       if(!modal && ['access','inside'].includes(view) && !query && Date.now()-lastRead>30000)go(view,true);
     },
-    busy:()=>!!modal,unsaved:()=>!!pending || dirty,
+    busy:()=>!!modal,unsaved:()=>!!pending || dirty,pending:()=>!!pending,
     dispose(){suspend();removeDialog();query='';pending=null;notice=null;busy=false;}
   };
 }

@@ -6,6 +6,9 @@ const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
   'people-inside','people-search','people-history','people-write','people-receipt',
+  'private-owner','private-inside','private-write','private-receipt',
+  'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
+  'external-list','external-write','external-receipt',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['duty','crews','choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
 const STATUS = Object.freeze({ INVALID: 400, DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });

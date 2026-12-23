@@ -4,8 +4,11 @@ const normalized=value=>value.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'
 export function filterHistory(rows,query,direction) {
   const q=normalized(query);
   const digits=/^[\d. -]+$/.test(q)?q.replace(/\D/g,''):'';
+  const compact=q.replace(/[\s-]/g,'');
   return rows.filter(row=>(!direction || row.direction===direction) &&
-    (!q || normalized(row.name).includes(q) || (digits && row.rg?.includes(digits))));
+    (!q || normalized(row.name).includes(q) || (digits && row.rg?.includes(digits)) ||
+     (compact && ['Viatura do quartel','Veículo externo','Particular'].includes(row.category) &&
+       normalized(row.name).replace(/[\s-]/g,'').includes(compact))));
 }
 
 export function createPeopleHistory({node,div,command,current,localTime,civilLabel,now}) {
@@ -29,6 +32,11 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   query.type='search';query.id='people-history-query';query.maxLength=100;query.autocomplete='off';
   query.autocapitalize='characters';query.spellcheck=false;query.placeholder='Nome ou RG';
   const direction=node('select','');
+  const category=node('select','');
+  category.id='people-history-category';
+  for(const [key,title] of [['','Pessoas'],['private','Veículos particulares'],['fleet','Viaturas do quartel'],['external','Veículos externos']]) {
+    const option=node('option','',title);option.value=key;category.append(option);
+  }
   direction.id='people-history-direction';direction.name='direction';
   for(const [val,label] of [['','Todas'],['in','Entrada'],['out','Saída']]) {
     const option=node('option','',label);option.value=val;direction.append(option);
@@ -37,7 +45,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   status.setAttribute('role','status');warning.setAttribute('role','alert');
   const more=node('button','ph-more');
   more.type='button';
-  form.append(div('ph-range',from,through,consult,reset),
+  form.append(node('label','ph-labeled','Categoria',category),div('ph-range',from,through,consult,reset),
     div('ph-range ph-search',node('label','ph-labeled','Buscar',query),node('label','ph-labeled','Movimentação',direction)));
   element.append(form,status,warning,list,more);
 
@@ -63,7 +71,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
     more.hidden=!left && !cursor && !failed;
     more.disabled=busy && !left;
     more.textContent=left?'Mostrar mais resultados':failed?'Tentar novamente':busy?'Consultando…':'Consultar mais registros';
-    consult.disabled=reset.disabled=busy;
+    category.disabled=consult.disabled=reset.disabled=busy;
   }
   async function read() {
     if(busy || retired)return;
@@ -73,7 +81,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
       // Cap each round of background work. A visible continuation also
       // covers periods with many pages or no matching names on the first ones.
       for(let page=0;page<4;page++) {
-        const data=await command('people-history',{...period,cursor});
+        const data=await command('people-history',{...period,cursor,...(category.value?{group:category.value}:{})});
         if(retired || token!==version || !current())return;
         if(!cursor && !period.start && Number.isFinite(Date.parse(data.asOf))) {
           const unedited=start.value===initial && end.value===today;
@@ -93,7 +101,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
       const denied=error.code==='MODULE_DENIED';
       if(denied) {rows=[];ids.clear();cursor=null;}
       failed=!denied;
-      warning.textContent=denied?'Sua conta não tem acesso ao histórico de pessoas.':
+      warning.textContent=denied?'Sua função atual não permite consultar esta categoria.':
         'Não foi possível concluir a consulta.'+(rows.length?' Os registros exibidos são parciais.':'');
     } finally {
       if(!retired && token===version && current()){busy=false;paint();}
@@ -116,6 +124,11 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
     else {offset+=50;void read();}
   };
   direction.onchange=()=>{offset=0;paint();};
+  category.onchange=()=>{
+    query.value='';
+    query.placeholder=category.value==='fleet'?'Prefixo':category.value?'Placa ou identificação':'Nome ou RG';
+    reload(period);
+  };
   query.oninput=()=>{
     const a=query.selectionStart,b=query.selectionEnd;
     query.value=query.value.toUpperCase();

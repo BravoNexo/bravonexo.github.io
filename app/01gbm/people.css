@@ -1,4 +1,4 @@
-#people-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#e3ebf3;margin-bottom:18px;border:1px solid #d3e0ea}
+#people-tabs{display:grid;grid-template-columns:1.3fr 1.3fr 1.25fr 1fr .84fr 1.12fr .8fr;gap:4px;padding:4px;border-radius:14px;background:#e3ebf3;margin-bottom:18px;border:1px solid #d3e0ea}
 #people-tabs button{font-size:14px;color:#34546e;line-height:1.25;padding:8px;min-width:0;overflow-wrap:anywhere}
 #people-tabs button[aria-pressed=true]{background:var(--navy);color:white;box-shadow:0 2px 4px #163c5515}
 #people-tabs button:hover:not([aria-pressed=true]){background:#f8fbff}
@@ -28,6 +28,13 @@ button.pp-count:hover{background:#116866}
 .pp-btn.solid{color:white;background:#07695f}
 .pp-btn.out{color:#a62520;border:1px solid #eba9a4;background:#fff1ef}
 .pp-btn.plain{background:white;border:1px solid #a2b9cc;color:var(--navy)}
+.pp-options{display:grid;flex:none;gap:6px}
+.pp-options .pp-btn.vehicle{color:#065960;background:#e0f4ef;border:1px solid #a1d2c7;line-height:1.15;font-size:13px;min-height:40px;padding:6px 3px}
+@media(max-width:880px){
+ #people-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #people-tabs button{grid-column:span 2;font-size:13px;padding:6px}
+ #people-tabs button:first-child{grid-column:1/-1}
+}
 .pp-btn:hover:not(:disabled){filter:brightness(.94)}
 .pp-more:not(:empty){display:grid;gap:10px;justify-items:start;margin:0 0 17px}
 .pp-more .pp-hint,.pp-more .pp-message{margin:0}
@@ -42,7 +49,8 @@ button.pp-count:hover{background:#116866}
 .pp-dialog .pp-btn{background:var(--accent);color:white}
 .pp-dialog .pp-btn.secondary{color:var(--navy);background:white;border:1px solid #adc4d5}
 @media(max-width:700px){
- #people-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px;gap:3px;padding:3px}
+ #people-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px;gap:3px;padding:3px}
+ #people-tabs button{grid-column:auto}
  #people-tabs button{font-size:13px;min-height:42px;padding:7px 4px}
  .pp-head{padding:11px 13px;gap:6px}
  .pp-head h2{font-size:16px}
