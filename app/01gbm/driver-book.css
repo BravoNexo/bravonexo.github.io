@@ -1,0 +1,92 @@
+.db-surface{background:#fff;overflow:hidden;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 10px #20446208;--book:#006879;overflow-wrap:anywhere}
+.db-banner,.db-heading,.db-line,.db-actions,.db-links{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.db-banner{background:#085464;color:white;padding:15px 20px}
+.db-banner h2{font-size:18px;font-weight:650;letter-spacing:-.02em}
+.db-banner p{color:#d7f1f3;font-size:13px;margin-top:4px}
+.db-badge,.db-flag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;font-size:13px;line-height:1.25;font-weight:600}
+.db-badge{background:#ffffff16;border:1px solid #ffffff45;color:white}
+.db-badge:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#9dded4}
+.db-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:15px 0;background:#fbfdff}
+.db-metric{display:flex;justify-content:center;align-items:center;gap:9px;color:var(--slate);font-size:14px;text-align:center}
+.db-metric+.db-metric{border-left:1px solid #dbe6ed}
+.db-metric strong{font-variant-numeric:tabular-nums;font-size:23px;line-height:1.15;color:var(--sub)}
+.db-metric.operating strong{color:#00745a}
+.db-metric.inactive.nonzero strong{color:#ae392d}
+.db-metric.sisgeo.nonzero strong{color:#965b14}
+.db-metric.outside strong{color:#235a8f}
+.db-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid #d4e3eb;background:#f6f9fc}
+.db-tabs:has(> :last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.db-tabs button{position:relative;font-size:14px;border-radius:0;padding-inline:5px;color:#4c647b}
+.db-tabs button[aria-pressed=true]{color:#00576a;background:#e1f3f5;box-shadow:inset 0 -3px #007286}
+.db-tabs button:hover{background:#eaf2f8}
+.db-body{display:grid;gap:14px;padding:18px 20px 20px;grid-template-columns:minmax(0,1fr)}
+.db-body h3{font-size:17px;color:var(--navy);letter-spacing:-.015em}
+.db-launch,.db-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.db-tile{background:#fff;border:1px solid #cddfe8;box-shadow:0 2px 3px #16385507;flex-direction:column;padding:16px 6px;gap:8px;line-height:1.22;font-size:15px;color:var(--navy);border-radius:12px}
+.db-tile.OBSERVACAO_GERAL{grid-column:span 2}
+.db-tile:hover:not(:disabled){border-color:#438c98;background:#f6fbfc}
+.db-symbol{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#086679;background:#e2f3f6}
+.db-symbol svg{width:23px;height:23px}
+.db-tile.ABASTECIMENTO .db-symbol,.db-flag{color:#00664c;background:#e1f5ee}
+.db-tile.ALTERACAO .db-symbol,.db-tile.MANUTENCAO .db-symbol{color:#965413;background:#fff1d9}
+.db-tile.COLISAO .db-symbol,.db-flag.alert{color:#b03225;background:#ffedea}
+.db-tile.OBSERVACAO_GERAL .db-symbol,.db-tile.SISGEO .db-symbol{color:#2f558b;background:#e7effb}
+.db-btn.plain,.db-btn.end,.db-btn.solid{font-size:14px;padding:8px 13px}
+.db-btn.plain{color:var(--book);border:1px solid #a6c4d1;background:#fff}
+.db-btn.end{color:#a62321;background:#fff3ef;border:1px solid #e8a9a1}
+.db-btn.solid{color:white;background:var(--book)}
+.db-btn:not(:disabled):hover{filter:brightness(.97)}
+.db-notes,.db-copy{white-space:pre-wrap;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.db-notes{padding:12px;border-radius:10px;background:#f3f7fb;border:1px solid #e0e8f0;min-height:72px}
+.db-muted,.db-line time{color:var(--sub);font-size:13px}
+.db-actions{justify-content:flex-end;flex-wrap:wrap}
+.db-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.db-card,.db-entry{display:grid;gap:7px;padding:14px;border-radius:11px;border:1px solid var(--line);background:#fbfdff;min-width:0;grid-template-columns:minmax(0,1fr)}
+.db-card .db-links{align-self:end;justify-content:flex-start;gap:7px;flex-wrap:wrap}
+.db-card button.plain,.db-entry button.plain{font-size:13px;min-height:40px;padding:6px 10px}
+.db-filters,.db-dates{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
+.db-dates{grid-template-columns:repeat(2,minmax(0,1fr))}
+.db-dates label{min-width:0;display:flex;align-items:center;gap:7px;font-size:14px;color:var(--slate)}
+.db-filters input,.db-filters select,.db-dates input{display:block;width:100%;min-width:0;min-height:44px;padding:8px 11px;color:var(--navy);border-radius:10px;border:1px solid #a0b9cc;background:white;font-size:16px;font-family:inherit}
+.db-history{display:grid;gap:10px}
+.db-entry{border-left:4px solid #228493}
+.db-entry .db-line{flex-wrap:wrap}
+.db-line strong{color:var(--navy);font-size:15px}
+.db-details{font-size:14px;font-weight:600;color:var(--book)}
+.db-entry summary{cursor:pointer}
+.db-body .pp-message{margin:0}
+.db-body [data-book-more]{justify-self:center}
+@media(max-width:950px){
+ .db-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .db-metric{flex-direction:column;gap:4px;font-size:13px;justify-content:flex-start;line-height:1.15}
+}
+@media(max-width:680px){
+ .db-body{padding:14px 12px;gap:11px}
+ .db-body h3{font-size:16px}
+ .db-banner{padding:12px}
+ .db-banner p,.db-badge,.db-flag{font-size:12px}
+ .db-banner h2{font-size:16px}
+ .db-badge{max-width:40%;padding:6px 7px;gap:5px}
+ .db-stats{padding:10px 0}
+ .db-metric{font-size:12px;padding:0 3px}
+ .db-metric strong{font-size:21px}
+ .db-tabs .db-btn{font-size:13px;padding-inline:2px}
+ .db-launch{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .db-tile{flex-direction:row;justify-content:flex-start;text-align:left;font-size:13px;padding:12px 7px;gap:6px;min-height:60px}
+ .db-symbol{flex:none;width:31px;height:31px;border-radius:9px}
+ .db-symbol svg{width:19px;height:19px}
+ .db-grid,.db-filters{grid-template-columns:minmax(0,1fr);gap:8px}
+ .db-actions .db-btn{flex:1;padding:7px 6px;font-size:13px}
+ .db-dates label{display:grid;gap:3px;font-size:13px}
+ .db-dates input{padding-inline:4px}
+ .db-card,.db-entry{padding:11px}
+ .db-line strong{font-size:14px}
+ .db-links button{flex:auto}
+}
+@media(max-width:365px){
+ .db-body{padding:12px 8px}
+ .db-tabs .db-btn{font-size:12px}
+ .db-metric{font-size:11px}
+ .db-tile{flex-direction:column;justify-content:center;font-size:13px;padding:7px 3px}
+ .db-tile.OBSERVACAO_GERAL{flex-direction:row}
+}

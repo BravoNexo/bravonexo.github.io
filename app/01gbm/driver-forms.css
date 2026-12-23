@@ -1,0 +1,44 @@
+.df-dialog{width:min(550px,calc(100% - 22px));max-height:93dvh;overscroll-behavior:contain;scroll-padding-block:12px 108px}
+.df-dialog form{display:block}
+.df-dialog h2:focus{outline:0}
+.df-body{padding:12px 20px 4px}
+.df-fields{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;border:0;padding:0;margin:0}
+.df-dialog .pp-field{margin-top:11px;min-width:0;font-size:14px;line-height:1.35}
+.df-dialog .pp-field input,.df-dialog .pp-field select{min-width:0;max-width:100%;font-size:16px;height:44px;padding:8px 10px}
+.df-dialog .pp-field textarea{width:100%;min-width:0;background:#f8fbfd;font:400 16px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--navy);padding:9px 10px;border:1px solid #95b2c9;border-radius:10px;resize:vertical}
+.df-dialog .pp-field textarea:focus{background:white;border-color:#00766c;box-shadow:0 0 0 3px #00766c25}
+.df-dialog .pp-field [aria-invalid=true]{border-color:#b35a32}
+.df-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.df-duo:has([type=date]){grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}
+.df-hint{font-weight:400;font-size:13px;color:var(--sub)}
+.df-hint:not(:empty){margin:6px 0 0}
+.pp-field .df-hint:not(:empty){margin-top:0}
+.df-alert{color:#86430a;font-weight:600}
+.df-summary,.df-selected:not(:empty){display:flex;align-items:center;justify-content:space-between;gap:10px;background:#edf6fa;border:1px solid #cee4eb;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35}
+.df-summary,.df-selected:not(:empty){margin-top:10px}
+.df-who{display:grid;gap:2px}
+.df-who span{color:var(--sub);font-size:13px}
+.df-results:not(:empty){display:grid;min-width:0;max-height:min(220px,34dvh);overflow:auto;gap:5px;margin-top:6px;padding:3px}
+.df-results .pp-btn{justify-content:flex-start;min-width:0;text-align:left}
+.df-results .pp-btn:hover{border-color:var(--accent)}
+.df-footer{position:sticky;bottom:0;z-index:1;background:white;padding:8px 20px 14px}
+.df-footer .duty-response:not(:empty){padding:9px 10px;margin:0 0 8px}
+.df-footer .duty-actions{margin:0}
+.df-footer .pp-btn.solid{min-width:125px}
+@media(max-width:560px){
+ .df-dialog h2{font-size:18px;padding:15px}
+ .df-body{padding:9px 13px 5px}
+ .df-duo{gap:7px}
+ .df-dialog .pp-field{font-size:13px;gap:4px;margin-top:9px}
+ .df-dialog .pp-field input,.df-dialog .pp-field select{padding-inline:7px}
+ .df-footer{padding:8px 13px 11px;box-shadow:0 -1px 0 #dbe8f0}
+ .df-footer .pp-btn.solid{flex:1}
+}
+@media(max-width:360px){
+ .df-duo:not(:has([type=date])){grid-template-columns:minmax(0,1fr)}
+ .df-dialog .pp-field input:is([type=date],[type=time]){padding:6px 3px;font-size:14px}
+ .df-dialog .pp-field{font-size:12.5px}
+ .df-dialog .pp-field:has([type=time]) .df-label{line-height:1.2}
+ .df-footer .duty-actions button{padding-inline:6px}
+}
+@media(max-height:460px){.df-footer{position:static}}

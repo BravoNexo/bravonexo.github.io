@@ -9,7 +9,7 @@ const success={
 const sourceLabels={central:'Central',manual:'Manual',escala:'Escala'};
 const find=(role,action)=>role.actions.find(item=>item.action===action);
 
-export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh}) {
+export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending}) {
   let dialog, receipt, notice='', sending=false, dirty=false, expanded=false;
   const time=iso=>localTime.format(new Date(iso));
   function button(label,css,click) {
@@ -216,8 +216,13 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       const b=button(label,end?'end':'primary',()=>open(card,choice));
       b.setAttribute('aria-label',label+' · '+title+' · '+civilLabel(card.date));
       b.dataset.dutyAction=code;
-      b.disabled=!!receipt;
+      b.disabled=!!receipt || (role==='encarregado_motoristas' && !!bookPending?.());
       group.append(b);
+    }
+    if(role==='encarregado_motoristas' && mine && !past && openBook){
+      const link=button('Abrir livro','secondary',openBook);
+      link.dataset.openBook='';
+      group.append(link);
     }
     if(group.childElementCount)root.append(group);
     return root;
@@ -279,6 +284,16 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       div('duty-grid',...data.previous.map(cardFor)));
     content.append(crews(data.date));
   }
-  return {render,feedback,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
+  // Use the same confirmation and revisions as the team card, after a fresh
+  // read. A handover or changed notes must be reviewed before closing.
+  function openDriverClose(team,book) {
+    const card=team.roles.find(r=>r.role==='encarregado_motoristas');
+    const choice=card && find(card,'close');
+    if(!current() || receipt || dialog || bookPending?.() || !choice || !card.mine ||
+        team.date!==book.date || card.notes!==book.notes)return false;
+    open({...card,date:team.date},choice);
+    return true;
+  }
+  return {render,feedback,openDriverClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
     dispose(){dismiss();receipt=null;notice='';sending=false;}};
 }

@@ -1,8 +1,9 @@
-import { createSession } from './session.mjs?v=1.7';
+import { createSession } from './session.mjs?v=1.8';
+import { createDriverBook } from './driver-book.mjs?v=1.8';
 import { createPeople } from './people.mjs?v=1.7';
 import { createVehiclePanel } from './vehicles.mjs?v=1.7';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.7';
-import { createDuty } from './duty.mjs?v=1.5';
+import { createDuty } from './duty.mjs?v=1.8';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -13,14 +14,14 @@ const session = createSession({
   url: 'https://ciqctdckqmopdeoigzfz.supabase.co', key: 'sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT',
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
-const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', central:'Meus acessos'};
+const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', book:'Encarregado de Motoristas', central:'Meus acessos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
-let vehicles={};
+let servicePanels={};
 function pendingAccess() {
   if(people?.pending())return 'access';
-  return Object.keys(vehicles).find(key=>vehicles[key].pending());
+  return Object.keys(servicePanels).find(key=>servicePanels[key].pending());
 }
 function pendingNotice(container,view) {
   const key=pendingAccess();
@@ -28,10 +29,10 @@ function pendingNotice(container,view) {
   const b=node('button','pp-btn plain','Consultar resultado');
   b.onclick=()=>void show('service',key,true);
   const name=get('people-tabs').querySelector('[data-people-tab="'+key+'"]').textContent;
-  container.append(div('pp-message','Há uma movimentação pendente em '+name+'. Confira o resultado antes de outro registro.',b));
+  container.append(div('pp-message','Há uma confirmação pendente em '+name+'. Confira o resultado antes de outro registro.',b));
 }
 function serviceUnsaved() {
-  return duty?.unsaved() || people?.unsaved() || Object.values(vehicles).some(p=>p.unsaved());
+  return duty?.unsaved() || people?.unsaved() || Object.values(servicePanels).some(p=>p.unsaved());
 }
 const pending = new Map(), snapshots = new Map();
 let personalView = 'ras';
@@ -253,17 +254,17 @@ function read(view, force) {
 
 async function show(area, view=area, force=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
-  if(duty?.busy() || people?.busy() || Object.values(vehicles).some(p=>p.busy()))return;
-  if(vehicles[active.view]?.unsaved() && !vehicles[active.view].pending() &&
+  if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
+  if(servicePanels[active.view]?.unsaved() && !servicePanels[active.view].pending() &&
     !window.confirm('Descartar as alterações ainda não enviadas desta movimentação?'))return;
   if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   const ticket = ++screen;
-  vehicles[active.view]?.suspend();
+  servicePanels[active.view]?.suspend();
   people.suspend();
   active = {area,view};
-  const vehiclePanel=area==='service'?vehicles[view]:null;
-  const accessPanel=area==='service' && view!=='service' && !vehiclePanel;
+  const servicePanel=area==='service'?servicePanels[view]:null;
+  const accessPanel=area==='service' && view!=='service' && !servicePanel;
   get('people-tabs').hidden=area!=='service';
   for(const button of get('people-tabs').querySelectorAll('button')) {
     button.setAttribute('aria-pressed',String(button.dataset.peopleTab===view));
@@ -285,11 +286,16 @@ async function show(area, view=area, force=false) {
   get('message').textContent = 'Consultando…';
   if (!force) window.scrollTo(0,0);
   try {
-    const data = vehiclePanel?await vehiclePanel.initial(force):accessPanel?await people.initial(view,force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
+    const data = servicePanel?await servicePanel.initial(force):accessPanel?await people.initial(view,force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
     if(area==='service')pendingNotice(content,view);
-    if (vehiclePanel) vehiclePanel.render(content,data);
+    if(view==='book' && duty.pending()){
+      const check=node('button','pp-btn plain','Conferir equipe');
+      check.onclick=()=>void show('service','service',true);
+      content.append(div('pp-message','Confira o envio da equipe antes de alterar o livro.',check));
+    }
+    if (servicePanel) servicePanel.render(content,data);
     else if (accessPanel) people.render(content,data,view);
     else if (area === 'service') duty.render(content,data);
     else if (area === 'central') access(content,data);
@@ -301,7 +307,7 @@ async function show(area, view=area, force=false) {
   } catch (error) {
     if (ticket !== screen) return;
     if (view==='service') duty.feedback(get('panel'));
-    if (vehiclePanel) vehiclePanel.feedback(get('panel'));
+    if (servicePanel) servicePanel.feedback(get('panel'));
     if (accessPanel) people.feedback(get('panel'));
     if (view==='swaps') {
       const feedback=document.createDocumentFragment();
@@ -319,6 +325,12 @@ async function show(area, view=area, force=false) {
       BUSY:'O serviço está ocupado. Aguarde um momento e use Atualizar.',
       STALE:area==='service'?'O serviço ou o cadastro mudou. Use Atualizar para conferir.':'O RAS aguarda a atualização dos afastamentos. Tente Atualizar em instantes.'};
     get('message').textContent = messages[error.code] || 'Não foi possível carregar esta área. Tente Atualizar em instantes.';
+    if(view==='book' && error.code==='MODULE_DENIED'){
+      get('message').textContent='O livro está disponível para quem assumiu como Encarregado de Motoristas no Gestão de Serviço.';
+      const team=node('button','duty-btn secondary','Ver equipe de serviço');
+      team.onclick=()=>void show('service','service',true);
+      get('panel').append(team);
+    }
   } finally {
     if (ticket === screen) {
       get('panel').setAttribute('aria-busy','false');
@@ -349,8 +361,8 @@ function reset(message='') {
   duty=null;
   people?.dispose();
   people=null;
-  for(const panel of Object.values(vehicles))panel.dispose();
-  vehicles={};
+  for(const panel of Object.values(servicePanels))panel.dispose();
+  servicePanels={};
   active = null;
   calendarMonth=calendarDate=null;
   for(const url of openPdfs)releasePdf(url);
@@ -391,26 +403,33 @@ get('sign-in').addEventListener('submit',async event => {
     editor=openEditor();
     const serviceContext={node,div,pill,identity,localTime,civilLabel,
       command:(view,body)=>{
-        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external'}[view];
+        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external','book-write':'book'}[view];
         if(own && ((own!=='access' && people.pending()) ||
-          Object.entries(vehicles).some(([k,p])=>k!==own && p.pending())))
+          Object.entries(servicePanels).some(([k,p])=>k!==own && p.pending())))
           throw Object.assign(Error('Confira a movimentação pendente.'),{code:'NOT_SENT'});
         return session.command(view,body);
       },
       current:view=>gen===generation && active?.area==='service' && active.view===view,
       go:(view,force=false)=>{if(gen===generation && active?.area==='service')void show('service',view,force);}
     };
-    vehicles={private:createPrivateVehicles(serviceContext),fleet:createVehiclePanel(serviceContext,'fleet'),
-      external:createVehiclePanel(serviceContext,'external')};
+    servicePanels={private:createPrivateVehicles(serviceContext),fleet:createVehiclePanel(serviceContext,'fleet'),
+      external:createVehiclePanel(serviceContext,'external'),
+      book:createDriverBook({...serviceContext,
+        canStart:()=>!pendingAccess() && !duty?.pending(),
+        readDuty:()=>session.read('duty'),
+        finish:(team,book)=>duty.openDriverClose(team,book)
+      })};
     people=createPeople({...serviceContext,withVehicle:(person,source)=>{
-      vehicles.private.select(person,source);
+      servicePanels.private.select(person,source);
       serviceContext.go('private');
     }});
     duty=createDuty({node,div,pill,identity,localTime,civilLabel,
       command:(view,body)=>session.command(view,body),
       readCrews:()=>session.read('crews'),
-      current:()=>gen===generation && active?.view==='service',
-      refresh:()=>{if(gen===generation && active?.view==='service')void show('service','service',true);}
+      current:()=>gen===generation && active?.area==='service' && ['service','book'].includes(active.view),
+      openBook:()=>serviceContext.go('book'),
+      bookPending:()=>servicePanels.book?.pending(),
+      refresh:()=>serviceContext.go('service',true)
     });
     swapEditor=createSwapEditor({node,div,pill,identity,
       command:(view,body)=>session.command(view,body),
