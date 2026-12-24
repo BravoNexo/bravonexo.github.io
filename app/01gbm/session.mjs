@@ -5,6 +5,7 @@ const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
 const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
+  'admin-panel','admin-swaps','admin-swap-write','admin-swap-receipt',
   'people-inside','people-search','people-history','people-write','people-receipt',
   'private-owner','private-inside','private-write','private-receipt',
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
@@ -44,11 +45,12 @@ function tokens(data, initial) {
   return { access: data.access_token, refresh: data.refresh_token, renewAt: Date.now() + data.expires_in * 1000 - 60000 };
 }
 
-async function json(response, pilot, deputyBook=false) {
+async function json(response, pilot, path) {
   if (!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '') || !response.body) throw new SessionError();
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
-  // The current deputy book may contain 100 entries of 10,000 characters.
-  let left = deputyBook ? 6500000 : pilot ? 1000000 : 64000, text = '';
+  // The deputy book and a year's swaps can exceed the default response size.
+  let left = path===PILOT+'admin-swaps' ? 8*1024*1024 :
+    path===PILOT+'deputy-book' ? 6500000 : pilot ? 1000000 : 64000, text = '';
   try {
     for (;;) {
       const chunk = await reader.read();
@@ -103,7 +105,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
         if(pdf.size<5 || pdf.size>4194304 || await pdf.slice(0,5).text()!=='%PDF-')throw new SessionError();
         return {v:1,status:'ok',result:{pdf}};
       }
-      const data = await Promise.race([interrupted, json(response, pilot, path===PILOT+'deputy-book')]);
+      const data = await Promise.race([interrupted, json(response, pilot, path)]);
       check(scope);
       if (pilot && exact(data, ['v', 'status', 'code']) && data.v === 1 && data.status === 'error'
         && typeof data.code === 'string' && Object.hasOwn(STATUS, data.code) && STATUS[data.code] === response.status) {

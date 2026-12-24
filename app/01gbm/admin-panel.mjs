@@ -1,0 +1,141 @@
+// The catalogue describes the areas available in the existing Central.
+// Section names are separately granted and rechecked by the pilot on each read.
+const blocks={
+  swaps:['Permutas','Aguardando análise','M3 7h17l-4-4m4 4-4 4M21 17H4l4 4m-4-4 4-4'],
+  returns:['Retornos','Hoje e próximos 7 dias','M3 12h12m-5-5 5 5-5 5M15 3h5v18h-5'],
+  schedules:['Escalas','Pendências de hoje a 7 dias','M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15l2 2 5-4'],
+  books:['Meus livros','Encerramentos em aberto','M12 6C9 4 6 4 2 5v14q5-2 10 1 5-3 10-1V5q-6-1-10 1v14']
+};
+const none={returns:'Nenhum retorno previsto.',schedules:'Nenhuma pendência no período.',books:'Você não tem livros a encerrar.'};
+
+function icon(d){
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',d);
+  svg.append(path);
+  return svg;
+}
+
+function catalogue(permissions,expanded,{node,div,pill}){
+  const groups=new Map();
+  for(const {group,title,edit} of permissions){
+    if(!groups.has(group))groups.set(group,node('article','card',node('h3','',group)));
+    groups.get(group).append(div('row',node('span','',title),edit?pill('Edição'):pill('Consulta','blue')));
+  }
+  const details=node('details','bn-admin-rights',
+    node('summary','', 'Meus acessos na Central',node('span','',String(permissions.length))),
+    div('tiles',...groups.values()));
+  details.open=expanded;
+  return details;
+}
+
+export function renderAdminPanel(content,data,ui){
+  const {node,div,current,query,civilLabel}=ui;
+  const sections=Object.keys(blocks).filter(k=>data.sections?.includes(k));
+  if(!data.permissions.length){
+    content.append(node('p','empty','Você não tem áreas administrativas liberadas. Use Meu espaço ou Serviço para acessar suas funções.'));
+    return;
+  }
+  const grid=div('bn-admin-grid');
+  const body=div('bn-admin-details');
+  const root=div('bn-admin',grid,body,catalogue(data.permissions,!sections.length,ui));
+  if(!sections.length){grid.hidden=true;body.hidden=true;}
+  content.append(root);
+
+  function drawList(holder,section,result){
+    const {today,items,partial}=result;
+    const list=node('ul','bn-admin-list');
+    for(const item of items){
+      const when=node('time','',civilLabel(item.date));
+      when.dateTime=item.date;
+      const row=node('li','',when,node('span','',item.name||item.title||item.status));
+      if(section==='returns'){
+        const days=(Date.parse(item.date)-Date.parse(today))/86400000;
+        if(days<=3){
+          row.className=days<=1?'urgent':'soon';
+          row.append(node('strong','',days===0?'Hoje':days===1?'Amanhã':'Em '+days+' dias'));
+        }
+      }
+      list.append(row);
+    }
+    holder.replaceChildren();
+    if(items.length)holder.append(list);
+    else if(!partial)holder.append(node('p','bn-admin-note',none[section]));
+    if(partial)holder.append(node('p','bn-admin-note','Consulta parcial. Pode haver outros registros.'));
+  }
+
+  const queue=[];
+  for(const section of sections){
+    const [name,description,d]=blocks[section];
+    const isSwap=section==='swaps';
+    const count=node('strong','bn-admin-count','…');
+    const lead=node('span','bn-admin-lead',icon(d),node('span','',name));
+    const detail=node('span','bn-admin-caption',description);
+    const button=node('button','bn-admin-tile',lead,node('span','bn-admin-middle',count,detail));
+    button.type='button';
+    button.dataset.adminTile=section;
+    count.setAttribute('aria-live','polite');
+    const footer=node('span','bn-admin-link',isSwap?(data.editSwaps?'Gerenciar permutas':'Consultar permutas'):'Ver detalhes',
+      icon(isSwap?'M5 12h14m-6-6 6 6-6 6':'M6 9l6 6 6-6'));
+    button.append(footer);
+    grid.append(button);
+    const holder=div('bn-admin-body',node('p','bn-admin-note','Consultando…'));
+    const box=node('details','bn-admin-box',node('summary','',name),holder);
+    if(isSwap){
+      button.addEventListener('click',ui.open);
+      if(ui.pending){
+        const check=node('button','bn-admin-check','Conferir decisão de permuta pendente');
+        check.type='button';
+        check.addEventListener('click',ui.open);
+        grid.before(check);
+      }
+    }else{
+      box.id='admin-'+section;
+      button.setAttribute('aria-controls',box.id);
+      button.addEventListener('click',()=>{
+        box.open=true;
+        box.querySelector('summary').focus({preventScroll:true});
+        box.scrollIntoView({block:'nearest'});
+      });
+      body.append(box);
+    }
+    async function load(){
+      if(!current() || button.getAttribute('aria-busy')==='true')return;
+      button.setAttribute('aria-busy','true');
+      count.textContent='…';
+      detail.textContent=description;
+      try{
+        const result=await (isSwap?query('admin-swaps',{period:'upcoming',summary:true}):query('admin-panel',{section}));
+        if(!current())return;
+        if(isSwap){
+          if(!Number.isSafeInteger(result.pending)||result.pending<0)throw Error();
+          count.textContent=String(result.pending);
+        }else{
+          if(result.section!==section||!Array.isArray(result.items))throw Error();
+          drawList(holder,section,result);
+          count.textContent=String(result.items.length)+(result.partial?'+':'');
+          if(section==='returns' && result.items.length)box.open=true;
+        }
+      }catch(error){
+        if(!current())return;
+        count.textContent='—';
+        detail.textContent=error.code==='MODULE_DENIED'?'Sem acesso':'Consulta indisponível';
+        if(!isSwap){
+          const retry=node('button','bn-admin-retry','Tentar novamente');
+          retry.type='button';
+          retry.addEventListener('click',load);
+          holder.replaceChildren(node('p','bn-admin-note',detail.textContent+'.'),retry);
+        }
+      }finally{button.removeAttribute('aria-busy');}
+    }
+    queue.push(load);
+  }
+  // Keep slow sources independent without starting four permission checks at once.
+  async function next(){
+    while(current() && queue.length)await queue.shift()();
+  }
+  void next();
+  void next();
+}

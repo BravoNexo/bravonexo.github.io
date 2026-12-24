@@ -1,7 +1,9 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.11';
+import { createSession } from './session.mjs?v=1.12';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.12';
+import { createAdminSwaps } from './admin-swaps.mjs?v=1.12';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.11';
@@ -18,11 +20,12 @@ const session = createSession({
   url: 'https://ciqctdckqmopdeoigzfz.supabase.co', key: 'sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT',
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
-const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Meus acessos'};
+const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
+let adminSwaps;
 let reviewAllowed=false,reviewSection=null;
 function pendingAccess() {
   if(people?.pending())return 'access';
@@ -195,16 +198,19 @@ function swaps(content, data) {
   pastEvents(content,'Histórico de 40 dias',historyStart,today,history,render);
 }
 
-function access(content, data) {
-  content.append(node('p','meta','Estes são os seus acessos na Central atual. Nesta área, o piloto permite apenas consultas.'));
-  if (!data.permissions.length) return content.append(empty('Nenhuma área disponível para consulta neste painel.'));
-  const grid = div('tiles'), groups = new Map();
-  for (const {group,title,edit} of data.permissions) {
-    if (!groups.has(group)) groups.set(group,node('article','card',node('h3','',group)));
-    groups.get(group).append(div('row',node('span','',title),edit ? pill('Edição') : pill('Consulta','blue')));
+function access(content,data,view,ticket) {
+  const current=()=>screen===ticket && active?.area==='central';
+  const canOpen=data.sections?.includes('swaps');
+  if(view==='admin-swaps' && canOpen){
+    adminSwaps.render(content,{edit:data.editSwaps===true});
+    return;
   }
-  grid.append(...groups.values());
-  content.append(grid);
+  if(!data.permissions.length || !data.sections?.length)get('heading').textContent='Meus acessos';
+  else get('heading').textContent=headings.central;
+  if(view==='admin-swaps')content.append(empty('A consulta de permutas não está liberada para este perfil.'));
+  renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
+    query:(name,body)=>session.command(name,body),
+    pending:adminSwaps.pending(),open:()=>{if(current())void show('central','admin-swaps');}});
 }
 
 function openEditor() {
@@ -251,7 +257,12 @@ function read(view, force) {
 
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
+  if(adminSwaps?.blocked())return;
+  if(active.view==='admin-swaps' && adminSwaps.dirty() && !adminSwaps.pending()){
+    if(!window.confirm('Descartar as alterações desta análise de permuta?'))return;
+  }
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
+  if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
   if(area==='service' && nextReview)view='review';
   if(view==='review' && (!reviewAllowed || !nextReview))return;
   if(area==='service')reviewSection=nextReview;
@@ -276,7 +287,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
   get('tabs').hidden = area !== 'personal' || tool !== 'ras';
   get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
-    view==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':'Piloto · Somente consulta';
+    view==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':'Piloto · Central';
   get('heading').textContent = headings[view] || headings[area];
   get('panel').replaceChildren();
   get('panel').setAttribute('aria-busy','true');
@@ -285,7 +296,9 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   get('message').textContent = 'Consultando…';
   if (!force) window.scrollTo(0,0);
   try {
-    const data = servicePanel?await servicePanel.initial(force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
+    // Every administrative screen starts with a fresh catalogue for this account.
+    const data = area==='central'?await session.read('central'):
+      servicePanel?await servicePanel.initial(force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
     const content = document.createDocumentFragment();
     if(view==='service'){
@@ -298,7 +311,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
         request:serviceRead,remember});
       content.append(board.root);
     }
-    else if (area === 'central') access(content,data);
+    else if (area === 'central') access(content,data,view,ticket);
     else if (view === 'schedule') schedule(content,data);
     else if (view === 'swaps') swaps(content,data);
     else editor.render(content,data,view);
@@ -360,6 +373,8 @@ function reset(message='') {
   editor=null;
   swapEditor?.dispose();
   swapEditor=null;
+  adminSwaps?.reset();
+  adminSwaps=null;
   duty?.dispose();
   duty=null;
   people?.dispose();
@@ -479,6 +494,15 @@ get('sign-in').addEventListener('submit',async event => {
         if(active?.view==='swaps')void show('personal','swaps',true);
       }
     });
+    const inAdmin=()=>gen===generation && active?.view==='admin-swaps';
+    const requestAdmin=(view,body)=>inAdmin()?session.command(view,body):
+      Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}));
+    adminSwaps=createAdminSwaps({node,div,pill,current:inAdmin,query:requestAdmin,command:requestAdmin,
+      back:()=>{if(inAdmin())void show('central');},
+      changed:()=>{
+        if(gen!==generation)return;
+        for(const key of snapshots.keys())if(key==='swaps'||key.startsWith('calendar:'))snapshots.delete(key);
+      }});
     active = {};
     void show('personal','ras');
   } catch (error) {
@@ -491,11 +515,11 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((editor?.unsaved() || swapEditor?.unsaved() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved() || swapEditor?.unsaved() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
