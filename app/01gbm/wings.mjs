@@ -56,6 +56,46 @@ export function createWings({node,div,pill,current,back,changed,command}){
   const pending=()=>!!waiting;
   const blocked=()=>busy&&!!waiting;
   const enabled=()=>!!ui&&current()&&!busy&&!waiting;
+
+  // Only fresh Central responses become editable. These read-only copies
+  // live for at most two minutes within the same open panel.
+  const recent=new Map();
+  let preview=null;
+  function remember(){
+    recent.delete(date);
+    recent.set(date,{source:original,day:today(),at:performance.now()});
+    if(recent.size>3)recent.delete(recent.keys().next().value);
+  }
+  function provisional(key){
+    const entry=recent.get(key);
+    if(!entry||entry.day!==today()||performance.now()-entry.at>120000){
+      recent.delete(key);return null;
+    }
+    return entry.source;
+  }
+  async function readPreview(run){
+    try{
+      const result=await command('wings-preview',{});
+      const source=result?.preview;
+      if(!live(run)||!busy||date||map||!source||source.readOnly!==true||source.planning||
+        source.exportMonth!==today().slice(0,7)||source.wings?.length!==4)return;
+      preview=source;
+      draw();
+    }catch{
+      // Optional preview. Leave the live request running even if this read fails.
+      if(live(run))preview=null;
+    }
+  }
+  function renderPreview(){
+    if(!preview||!busy){ui.board.replaceChildren();return;}
+    const groups=wingGroups(preview);
+    renderWingBoard(ui.board,groups,{editable:false,planning:!!date,date:date||today()});
+    const label=date?'Projeção de '+dateLabel(date):'Último mapa confirmado';
+    const hint=div('wm-preview',node('strong','',label+' · '+stamp(preview.generatedAt)),
+      node('span','','Prévia para consulta. Aguarde a atualização para editar ou imprimir.'));
+    ui.board.querySelector('.wb-controls').prepend(hint);
+  }
+
   const count=()=>amount(steps.length,'alteração','alterações');
   const note=(s,type='')=>node('p','wm-note '+type,s);
   const btn=(label,action,key,variant='light')=>{
@@ -330,12 +370,14 @@ export function createWings({node,div,pill,current,back,changed,command}){
     ui.board.inert=ui.dock.inert=false;
     controls();say(message,tone);
     ui.dock.replaceChildren();ui.root.classList.remove('wm-drafting');
-    if(waiting){
+    if(waiting&&(!busy||waiting.action!=='sync')){
       const check=btn('Conferir operação',()=>{if(!busy&&waiting)void send(true);},'check');
       check.disabled=busy;
       ui.feedback.append(div('wm-check',node('small','','Referência '+waiting.operationId),check));
     }else if(!busy&&(!map||stale))ui.feedback.append(btn('Atualizar mapa',refresh,'reload'));
-    if(!map){ui.board.replaceChildren();return;}
+    const previous=ui.board.querySelector('.wm-preview')&&ui.board.querySelector('[name=wingSearch]');
+    const hadFocus=previous&&previous===document.activeElement;
+    if(!map){renderPreview();return;}
     const groups=wingGroups(map);
     const editable=enabled()&&can().canEdit;
     const immediate=editable&&!date&&!steps.length&&!selected;
@@ -344,6 +386,11 @@ export function createWings({node,div,pill,current,back,changed,command}){
       onRelocate:immediate?(k,s)=>link('move-away',k,s):null,
       onReturn:immediate&&rights.canReturnCeded&&map.canReturnCeded?(k,s)=>link('return-ceded',k,s):null,
       onExternal:editable&&!date&&!selected?external:null});
+    if(previous){
+      const input=ui.board.querySelector('[name=wingSearch]');
+      if(previous.value){input.value=previous.value;input.dispatchEvent(new Event('input'));}
+      if(hadFocus)input.focus({preventScroll:true});
+    }
     if(editable)dock(groups);
   }
 
@@ -356,11 +403,13 @@ export function createWings({node,div,pill,current,back,changed,command}){
     stale=false;
     clearDraft();
     if(result.edit!==true)map.readOnly=true;
+    remember();
     return true;
   }
   function submit(action,payload){
     if(!enabled()||rights.edit!==true||stale)return;
     dismiss();
+    if(action!=='sync')recent.clear();
     waiting={operationId:crypto.randomUUID(),action,payload};
     selected='';checks=0;
     void send(false);
@@ -380,13 +429,16 @@ export function createWings({node,div,pill,current,back,changed,command}){
     say(checkOnly?'Conferindo a operação original…':request.action==='sync'?
       'Atualizando o mapa, os afastamentos e os retornos…':'Aguardando a confirmação da Central…');
     draw();
+    if(!checkOnly&&request.action==='sync'&&!preview)void readPreview(run);
     if(!checkOnly&&map)ui.feedback.scrollIntoView({block:'nearest'});
     let result;
     try{
       result=await command(checkOnly?'wings-receipt':'wings-write',request);
     }catch(error){
       if(!live(run))return;
+      preview=null;
       if(error.code==='MODULE_DENIED'){
+        recent.clear();
         busy=false;original=map=null;clearDraft();rights.edit=false;
         if(!checkOnly)waiting=null;
         say(notices.MODULE_DENIED,'warn');draw();return;
@@ -396,6 +448,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
       }
     }
     if(!live(run)||request!==waiting)return;
+    preview=null;
     busy=false;
     if(result?.operationId!==request.operationId||result.action!==request.action||
       !['confirmed','unchanged','rejected'].includes(result.state)){
@@ -408,11 +461,12 @@ export function createWings({node,div,pill,current,back,changed,command}){
     const texts={sync:'Mapa atualizado.',apply:'Alterações aplicadas ao mapa vigente.',
       save:'Planejamento salvo para '+dateLabel(date)+'.',approve:'Planejamento do mês aprovado.',
       unapprove:'Aprovação retirada.', 'move-away':'Vínculo atualizado.', 'return-ceded':'Retorno confirmado.'};
-    if(result.state==='confirmed')changed();
+    if(result.state==='confirmed'){recent.clear();changed();}
     if(!install(result)){
       original=null;clearDraft();stale=true;
       say('Operação confirmada. Atualize o mapa para ver a distribuição atual.','ok');
     }else if(result.requiresSynchronization){
+      recent.clear();
       stale=true;say('Vínculo confirmado. Atualize o mapa para conferir a nova distribuição.','warn');
     }else{
       const synced=map.sync;
@@ -432,6 +486,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     date=value;
     if(date)lastDate=date;
     stale=false;original=null;clearDraft();
+    preview=provisional(value);
     if(!date&&rights.edit&&rights.canSync){
       submit('sync',force);return;
     }
@@ -439,6 +494,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     const run=++serial;
     say(date?'Consultando a projeção de '+dateLabel(date)+'…':'Consultando o mapa vigente…');
     draw();
+    if(!date&&!preview)void readPreview(run);
     try{
       const result=await (date?command('wings-plan',{month:date.slice(0,7),date}):command('wings-current',{refresh:force}));
       if(!live(run))return;
@@ -446,9 +502,10 @@ export function createWings({node,div,pill,current,back,changed,command}){
       say('');
     }catch(error){
       if(!live(run))return;
+      if(error.code==='MODULE_DENIED')recent.clear();
       say(notices[error.code]||'Não foi possível carregar esta distribuição. Atualize o mapa para consultar novamente.','warn');
     }
-    if(live(run)){busy=false;draw();}
+    if(live(run)){preview=null;busy=false;draw();}
   }
   function refresh(){
     if(!ui||!current())return false;
@@ -459,13 +516,14 @@ export function createWings({node,div,pill,current,back,changed,command}){
   }
   function suspend(){
     serial++;clearTimeout(timer);dismiss();ui=null;busy=false;
+    recent.clear();preview=null;
     message=tone='';stale=false;
     if(!waiting){original=map=null;clearDraft();date=lastDate='';}
   }
   function reset(){
     waiting=null;rights={};checks=0;suspend();
   }
-  function render(host,access){
+  function render(host,access,openPlanning=false){
     rights={...access};
     if(waiting&&(!rights.edit||waiting.action==='return-ceded'&&!rights.canReturnCeded||
       waiting.action==='sync'&&!rights.canSync)){
@@ -478,7 +536,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     host.append(root);
     ui={root,controls,feedback,board,dock};
     if(waiting)void send(true);
-    else void load('');
+    else void load(openPlanning?nextMonth():'');
   }
   return {render,refresh,canLeave:()=>!blocked()&&(pending()||mayDiscard()),suspend,reset,pending,blocked,dirty};
 }

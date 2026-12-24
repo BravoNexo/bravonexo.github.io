@@ -55,8 +55,10 @@ export function renderAdminPanel(content,data,ui){
       'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7.5M22 21v-2a5 5 0 0 0-4-5');
     if(data.personnel?.leaves)add('leaves','Afastamentos',ui.pendingLeave?'Conferir tentativa pendente':'Consultar por RG',
       'M9 5H4v16h16V5h-5M9 3h6v4H9zM8 12h8M8 16h5');
-    if(data.wings)add('wings','Mapa das Alas',ui.pendingMap?'Conferir operação pendente':'Vigente e planejamento mensal',
+    if(data.wings)add('wings','Mapa das Alas',ui.pendingMap?'Conferir operação pendente':'Distribuição vigente',
       'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16');
+    if(data.wings&&!ui.pendingMap)add('wings-planning','Planejamento mensal','Mapa das Alas por data',
+      'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm2-2v4m10-4v4M3 10h18m-14 5 3 3 6-5');
     root.prepend(shortcuts);
   }
   if(!sections.length){grid.hidden=true;body.hidden=true;}

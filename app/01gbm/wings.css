@@ -1,6 +1,9 @@
 main.wrap:has(.wm-root){width:min(calc(100% - 32px),1450px)}
 .wm-root{font-size:14px;line-height:1.4;min-width:0;--wm-border:#d1dfeb}
 .wm-controls{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.wm-preview{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:#714708;background:#fff7e2;border:1px solid #e6c779;border-radius:9px;padding:9px 12px}
+.wm-board:has(.wm-preview) .wb-board{scroll-margin-top:125px}
+@media(max-height:720px){.wm-board:has(.wm-preview) .wb-controls{position:static}}
 .wm-toolbar,.wm-tools,.wm-tabs,.wm-dates,.wm-status,.wm-timeline,.wm-dock,.wm-check,.wm-dialog-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .wm-toolbar,.wm-dates{background:white;border:1px solid var(--wm-border);border-radius:14px;padding:10px}
 .wm-tools{margin-left:auto}

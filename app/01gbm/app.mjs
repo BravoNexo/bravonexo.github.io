@@ -1,9 +1,9 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.14';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.14';
-import { createWings } from './wings.mjs?v=1.14';
+import { createSession } from './session.mjs?v=1.14.1';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.14.1';
+import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.13';
 import { createAdminSwaps } from './admin-swaps.mjs?v=1.12';
@@ -24,7 +24,7 @@ const session = createSession({
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
-  wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
+  'wings-planning':'Mapa das Alas',wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
@@ -205,8 +205,8 @@ function swaps(content, data) {
 function access(content,data,view,ticket) {
   const current=()=>screen===ticket && active?.area==='central';
   const rights=data.personnel;
-  if(view==='wings'){
-    if(data.wings){wings.render(content,data.wings);return;}
+  if(view==='wings'||view==='wings-planning'){
+    if(data.wings){wings.render(content,data.wings,view==='wings-planning');return;}
     wings.reset();
     content.append(empty('A consulta ao Mapa das Alas não está liberada para este perfil.'));
   }
@@ -280,7 +280,7 @@ function read(view, force) {
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
   if(wings?.blocked()||adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked())return;
-  if(active.view==='wings'&&!wings.canLeave())return;
+  if(['wings','wings-planning'].includes(active.view)&&!wings.canLeave())return;
   if(['personnel','leaves'].includes(active.view) && (personnel.dirty()||leaves.dirty()) &&
       !personnel.pending() && !leaves.pending() && !window.confirm('Descartar as alterações ainda não enviadas?'))return;
   if(active.view==='admin-swaps' && adminSwaps.dirty() && !adminSwaps.pending()){
@@ -288,7 +288,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   }
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
-  if(active.view==='wings')wings.suspend();
+  if(['wings','wings-planning'].includes(active.view))wings.suspend();
   if(active.view==='personnel')personnel.suspend(view==='personnel');
   if(active.view==='leaves')leaves.suspend(view==='leaves');
   if(area==='service' && nextReview)view='review';
@@ -546,7 +546,7 @@ get('sign-in').addEventListener('submit',async event => {
       }
       if(!editor?.unsaved())snapshots.delete('ras');
     };
-    const inMap=()=>gen===generation && active?.area==='central' && active?.view==='wings';
+    const inMap=()=>gen===generation && active?.area==='central' && ['wings','wings-planning'].includes(active?.view);
     wings=createWings({node,div,pill,current:inMap,changed,back:()=>{if(inMap())void show('central');},
       command:(view,body)=>inMap()?session.command(view,body):
         Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}))});
@@ -600,7 +600,7 @@ for(const button of document.querySelectorAll('[data-review-tab]')){
   });
 }
 get('refresh').addEventListener('click',()=>{
-  if(active?.view==='wings' && wings?.refresh())return;
+  if(['wings','wings-planning'].includes(active?.view) && wings?.refresh())return;
   if(active)void show(active.area,active.view,true);
 });
 for (const button of document.querySelectorAll('[data-area]')) {
