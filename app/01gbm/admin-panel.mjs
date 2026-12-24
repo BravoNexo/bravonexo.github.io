@@ -40,8 +40,8 @@ export function renderAdminPanel(content,data,ui){
   }
   const grid=div('bn-admin-grid');
   const body=div('bn-admin-details');
-  const root=div('bn-admin',grid,body,catalogue(data.permissions,!sections.length&&!data.wings&&!data.vacations,ui));
-  if(data.personnel||data.wings||data.vacations){
+  const root=div('bn-admin',grid,body,catalogue(data.permissions,!sections.length&&!data.wings&&!data.vacations&&!data.support?.length,ui));
+  if(data.personnel||data.wings||data.vacations||data.support?.length){
     const shortcuts=div('bn-admin-military');
     const add=(view,title,caption,shape)=>{
       const action=node('button','',icon(shape),node('span','',node('strong','',title),node('small','',caption)),
@@ -61,6 +61,12 @@ export function renderAdminPanel(content,data,ui){
       'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16');
     if(data.wings&&!ui.pendingMap)add('wings-planning','Planejamento mensal','Mapa das Alas por data',
       'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm2-2v4m10-4v4M3 10h18m-14 5 3 3 6-5');
+    if(data.support?.includes('expediente'))add('expediente','Expediente 24h',
+      ui.supportPending?.has('expediente')?'Conferir envio pendente':'Serviços por mês',
+      'M3 21h18M5 21V3h10v18m0-13h4v13M8 7h4M8 11h4M8 15h4');
+    if(data.support?.includes('oncall'))add('oncall','Sobreavisos',
+      ui.supportPending?.has('oncall')?'Conferir envio pendente':'Militares por dia e função',
+      'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l4 2');
     root.prepend(shortcuts);
   }
   if(!sections.length){grid.hidden=true;body.hidden=true;}

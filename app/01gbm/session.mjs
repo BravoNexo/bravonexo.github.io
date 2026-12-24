@@ -7,6 +7,7 @@ const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
   'admin-panel','admin-swaps','admin-swap-write','admin-swap-receipt',
   'vacation-year','vacation-batch','vacation-batch-receipt',
+  'expediente-month','expediente-write','expediente-receipt','oncall-month','oncall-write','oncall-receipt',
   'wings-preview','wings-current','wings-plan','wings-write','wings-receipt','wings-history',
   'personnel-list','personnel-detail','personnel-prepare','personnel-release','personnel-recover','personnel-write','personnel-receipt',
   'personnel-leaves','personnel-leave-edit','personnel-leave-write','personnel-leave-receipt',
@@ -54,6 +55,7 @@ async function json(response, pilot, path) {
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
   // Larger frames are limited to reads and receipts that include a full map or book.
   let left = ['admin-swaps','wings-preview','wings-current','wings-plan','wings-write','wings-receipt'].some(v=>path===PILOT+v) ? 8*1024*1024 :
+    path===PILOT+'oncall-month'||path===PILOT+'expediente-month' ? 4*1024*1024 :
     path===PILOT+'deputy-book' ? 6500000 : pilot ? 1000000 : 64000, text = '';
   try {
     for (;;) {
