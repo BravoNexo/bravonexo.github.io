@@ -1,4 +1,4 @@
-import { createServiceBoard } from './service-board.mjs?v=1.10';
+import { createServiceBoard } from './service-board.mjs?v=1.10.1';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.10';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
@@ -6,7 +6,7 @@ import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.9';
 import { createVehiclePanel } from './vehicles.mjs?v=1.9';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.9';
-import { createDuty } from './duty.mjs?v=1.10';
+import { createDuty } from './duty.mjs?v=1.10.1';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';

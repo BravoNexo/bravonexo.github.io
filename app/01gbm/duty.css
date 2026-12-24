@@ -27,7 +27,18 @@
 .touch-slot{border-left:1px solid #e5d4a5;padding-left:14px}
 .touch-slot small{margin:0;color:#735320;font-variant-numeric:tabular-nums}
 .touch-slot .pill{padding:0 5px;margin-left:6px}
-.duty-past{margin:21px 0 10px;font-size:18px}
+.duty-past{min-width:0;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:white}
+.service-list>.duty-past{margin-top:0;--ink:#80450d;--tint:#ffedc8}
+.duty-past .duty-card{scroll-margin-top:70px}
+.duty-past>summary:not(.sb-head){display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;color:var(--navy);font-size:15px;font-weight:650;cursor:pointer;list-style:none}
+.duty-past>summary::-webkit-details-marker{display:none}
+.duty-past>summary:focus-visible{outline-offset:-4px}
+.duty-past>summary:not(.sb-head)::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 3px 2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.duty-past[open]>summary:not(.sb-head)::after{transform:rotate(225deg);margin-bottom:-3px}
+.duty-past-count{margin-left:auto;flex:none;min-width:26px;padding:3px 8px;border-radius:12px;color:#80450d;background:#ffedc8;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.duty-past>.duty-small{margin:10px 14px 0}
+.duty-past>.duty-grid{padding:10px}
+.duty-past-more{display:block;margin:0 auto 10px;padding:8px 16px}
 .duty-crew{border:1px solid var(--line);background:white;border-radius:14px;overflow:hidden;margin-top:18px}
 .duty-crew summary{cursor:pointer;font-size:17px;font-weight:650;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;list-style:none;color:var(--navy)}
 .duty-crew summary::-webkit-details-marker{display:none}
@@ -65,6 +76,9 @@
 .duty-field textarea{display:block;width:100%;resize:vertical;border:1px solid #a9c0d2;border-radius:9px;margin-top:5px;font-family:inherit;font-size:16px;font-weight:400;line-height:1.4;color:var(--navy);padding:9px}
 .duty-actions{justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 @media(max-width:760px){
+ .duty-past>summary:not(.sb-head){font-size:14px;padding:10px;gap:7px}
+ .duty-past>.duty-small{margin:8px 10px 0}
+ .duty-past>.duty-grid{padding:7px}
  .duty-grid{grid-template-columns:minmax(0,1fr);gap:7px}
  .duty-strip+.duty-grid{padding:8px}
  .duty-strip,.duty-crew summary{font-size:16px;padding:13px}

@@ -68,12 +68,23 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     part.el.scrollIntoView({block:'start'});
   }
   const isOpen=key=>retain && remember.open.includes(key);
-  const teamBlock=add('service',duty.pending() || !!team.warnings.length || !!team.previous.length ||
+  const teamBlock=add('service',duty.pending() || !!team.warnings.length ||
     (retain?isOpen('service'):!guard));
   const posts=team.roles.filter(r=>!r.role.startsWith('toque_'));
   const mine=posts.filter(r=>r.mine||r.coverage?.mine);
   teamBlock.count.textContent=guard?'Guarda da hora':civilLabel(team.date);
   duty.render(teamBlock.body,team,{standaloneCrews:true});
+  // The count remains visible even when a guard starts with the team folded.
+  const myBooks=teamBlock.body.querySelector('details.duty-past');
+  if(myBooks){
+    const header=myBooks.querySelector('summary');
+    myBooks.classList.add('sb-block');
+    header.classList.add('sb-head');
+    header.firstElementChild.classList.add('sb-label');
+    header.lastElementChild.classList.add('sb-count');
+    header.prepend(icon('book'));
+    root.append(myBooks);
+  }
   if(!teamBlock.el.open){
     const notice=teamBlock.body.querySelector('.duty-note.ok');
     if(notice)root.prepend(notice);
@@ -243,7 +254,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     // The team and books can be visible together. Guard both ways to close
     // a book while it has an unresolved receipt or an Adjunto draft.
     for(const [role,book] of [['encarregado_motoristas',panels.book],['adjunto',panels.deputy]]){
-      for(const b of teamBlock.body.querySelectorAll('.'+role+' [data-duty-action]')){
+      for(const b of root.querySelectorAll('.'+role+' [data-duty-action]')){
         b.disabled=duty.pending() || (role==='adjunto'?book.unsaved():book.pending());
       }
     }
@@ -311,6 +322,6 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   return {root,start,go,dispose,capture,read,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
-      !!root.querySelector('details[open][data-block="history"]') ||
+      !!root.querySelector('details[open][data-block="history"], details.duty-past[open]') ||
       [...root.querySelectorAll('details[open] input[type=search]')].some(field=>field.value.trim())};
 }

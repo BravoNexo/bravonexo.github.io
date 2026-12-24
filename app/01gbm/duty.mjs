@@ -11,6 +11,7 @@ const find=(role,action)=>role.actions.find(item=>item.action===action);
 
 export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending,openDeputy,deputyPending}) {
   let dialog, receipt, notice='', sending=false, dirty=false, expanded=false;
+  let pastState;
   const time=iso=>localTime.format(new Date(iso));
   function button(label,css,click) {
     const b=node('button','duty-btn '+css,label);
@@ -194,16 +195,15 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     if(recover)form.requestSubmit();
   }
 
-  function cardFor(card) {
+  function cardFor(card,past=false) {
     const {role,title,name,mine,since,coverage}=card;
-    const past=!!find(card,'previous');
     const heading=node('h3','',title);
     const body=div('duty-body',heading);
     const root=node('article','duty-card '+role+(mine||coverage?.mine?' own':''),body);
     const who=past?'Livro de '+civilLabel(card.date):name||'Posto livre';
     body.append(node('strong',name||past?'':'vacant',who));
     if(!past && (mine || coverage?.mine))body.append(node('span','duty-mine',mine?'Você':'Você na cobertura'));
-    if(since)body.append(node('small','','Desde '+time(since)));
+    if(since)body.append(node('small','',(past?'Assumiu em ':'Desde ')+time(since)));
     if(coverage)body.append(node('small','duty-cover','Cobertura · '+coverage.name));
     if(card.until)body.append(node('small','','Encerramento confirmado para '+time(card.until)));
     if(mine && !past && !card.until && card.role!=='guarda' && card.started && card.started<card.date && !card.actions.length)
@@ -234,6 +234,38 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     }
     if(group.childElementCount)root.append(group);
     return root;
+  }
+  function previousBooks(data) {
+    const size=8, books=data.previous;
+    const total=Number.isSafeInteger(data.previousTotal)?Math.max(books.length,data.previousTotal):books.length;
+    // Keep the user's place while closing several books in the same shift.
+    if(pastState?.date!==data.date)pastState={date:data.date,open:false,limit:size};
+    const state=pastState;
+    const label='Meus livros em aberto';
+    const count=node('span','duty-past-count',String(total)+(data.previousIncomplete?'+':''));
+    const summary=node('summary','',node('span','',label),count);
+    summary.setAttribute('aria-label',label+' · '+(data.previousIncomplete?'Pelo menos ':'')+
+      total+(total===1?' livro':' livros'));
+    const list=div('duty-grid');
+    const more=button('Mostrar mais','secondary duty-past-more',()=>appendBooks(size,true));
+    const block=node('details','duty-past',summary,
+      node('p','duty-small','Serviços em que você permaneceu na função até as 8h.'),list,more);
+    function appendBooks(amount,focus=false) {
+      const start=list.childElementCount;
+      const next=books.slice(start,start+amount).map(book=>cardFor(book,true));
+      list.append(...next);
+      state.limit=Math.max(size,list.childElementCount);
+      more.hidden=list.childElementCount>=books.length;
+      if(focus && next.length) {
+        const target=next[0];
+        target.tabIndex=-1;
+        target.focus();
+      }
+    }
+    appendBooks(state.limit);
+    block.ontoggle=()=>{if(block.isConnected)state.open=block.open;};
+    block.open=state.open;
+    return block;
   }
   function crews(day) {
     const list=div('crew-content');
@@ -298,8 +330,8 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       content.append(div('duty-strip',node('strong','','Equipe de serviço'),node('span','',civilLabel(data.date))));
     content.append(duty);
     if(touches.childElementCount>1)content.append(touches);
-    if(data.previous.length)content.append(node('h2','duty-past','Livros anteriores por encerrar'),
-      div('duty-grid',...data.previous.map(cardFor)));
+    if(data.previous.length && data.previousTotal!==0)content.append(previousBooks(data));
+    else pastState=null;
     if(!options.standaloneCrews)content.append(crews(data.date));
   }
   // Use the same confirmation and revisions as the team card, after a fresh
@@ -322,5 +354,5 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     return true;
   }
   return {render,crews,feedback,openDriverClose,openDeputyClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
-    dispose(){dismiss();receipt=null;notice='';sending=false;}};
+    dispose(){dismiss();receipt=null;notice='';sending=false;pastState=null;}};
 }
