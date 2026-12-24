@@ -1,8 +1,10 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.12';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.12';
+import { createSession } from './session.mjs?v=1.13';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.13';
+import { createPersonnel } from './personnel.mjs?v=1.13';
+import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.13';
 import { createAdminSwaps } from './admin-swaps.mjs?v=1.12';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
@@ -20,12 +22,13 @@ const session = createSession({
   url: 'https://ciqctdckqmopdeoigzfz.supabase.co', key: 'sb_publishable_pajRNKn6fzVrI4ppzQBT4Q_yeH7naZT',
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
-const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas'};
+const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
+  personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
-let adminSwaps;
+let adminSwaps,personnel,leaves;
 let reviewAllowed=false,reviewSection=null;
 function pendingAccess() {
   if(people?.pending())return 'access';
@@ -200,16 +203,29 @@ function swaps(content, data) {
 
 function access(content,data,view,ticket) {
   const current=()=>screen===ticket && active?.area==='central';
+  const rights=data.personnel;
+  if(view==='personnel' && rights?.directory){
+    personnel.render(content,{edit:rights.edit===true,permissions:data.permissions,openRg:personnel.pendingRg()||undefined});
+    return;
+  }
+  if(view==='leaves' && rights?.leaves){
+    leaves.search(content,{permissions:data.permissions,back:()=>{if(current())void show('central');},
+      profilePending:personnel.pending()&&!leaves.pending()});
+    return;
+  }
+  if(view==='personnel'||view==='leaves')content.append(empty('Sua permissão para acessar esta área mudou.'));
   const canOpen=data.sections?.includes('swaps');
   if(view==='admin-swaps' && canOpen){
     adminSwaps.render(content,{edit:data.editSwaps===true});
     return;
   }
-  if(!data.permissions.length || !data.sections?.length)get('heading').textContent='Meus acessos';
+  if(!data.permissions.length || (!rights && !data.sections?.length))get('heading').textContent='Meus acessos';
   else get('heading').textContent=headings.central;
   if(view==='admin-swaps')content.append(empty('A consulta de permutas não está liberada para este perfil.'));
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
     query:(name,body)=>session.command(name,body),
+    pendingProfile:personnel.pending()&&!leaves.pending(),pendingLeave:leaves.pending(),
+    openPersonnel:target=>{if(current())void show('central',target);},
     pending:adminSwaps.pending(),open:()=>{if(current())void show('central','admin-swaps');}});
 }
 
@@ -257,12 +273,16 @@ function read(view, force) {
 
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
-  if(adminSwaps?.blocked())return;
+  if(adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked())return;
+  if(['personnel','leaves'].includes(active.view) && (personnel.dirty()||leaves.dirty()) &&
+      !personnel.pending() && !leaves.pending() && !window.confirm('Descartar as alterações ainda não enviadas?'))return;
   if(active.view==='admin-swaps' && adminSwaps.dirty() && !adminSwaps.pending()){
     if(!window.confirm('Descartar as alterações desta análise de permuta?'))return;
   }
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
+  if(active.view==='personnel')personnel.suspend(view==='personnel');
+  if(active.view==='leaves')leaves.suspend(view==='leaves');
   if(area==='service' && nextReview)view='review';
   if(view==='review' && (!reviewAllowed || !nextReview))return;
   if(area==='service')reviewSection=nextReview;
@@ -375,6 +395,9 @@ function reset(message='') {
   swapEditor=null;
   adminSwaps?.reset();
   adminSwaps=null;
+  personnel?.reset();
+  personnel=null;
+  leaves=null;
   duty?.dispose();
   duty=null;
   people?.dispose();
@@ -503,6 +526,19 @@ get('sign-in').addEventListener('submit',async event => {
         if(gen!==generation)return;
         for(const key of snapshots.keys())if(key==='swaps'||key.startsWith('calendar:'))snapshots.delete(key);
       }});
+    const inDirectory=()=>gen===generation && active?.area==='central' && ['personnel','leaves'].includes(active.view);
+    const readPersonnel=(view,body)=>inDirectory()?session.command(view,body):
+      Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}));
+    const changed=()=>{
+      if(gen!==generation)return;
+      for(const key of snapshots.keys()){
+        if(key.startsWith('calendar:')||['service','swaps','services'].includes(key))snapshots.delete(key);
+      }
+      if(!editor?.unsaved())snapshots.delete('ras');
+    };
+    leaves=createPersonnelLeaves({node,div,pill,query:readPersonnel,command:readPersonnel,current:inDirectory,changed});
+    personnel=createPersonnel({node,div,pill,leaves,query:readPersonnel,command:readPersonnel,changed,
+      current:()=>inDirectory()&&active.view==='personnel',back:()=>{if(inDirectory())void show('central');}});
     active = {};
     void show('personal','ras');
   } catch (error) {
@@ -515,11 +551,11 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(editor?.unsaved() || swapEditor?.unsaved() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{

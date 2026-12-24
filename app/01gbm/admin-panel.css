@@ -1,4 +1,11 @@
 .bn-admin{display:grid;gap:16px}
+.bn-admin-military{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:8px}
+.bn-admin-military button{padding:12px 15px;text-align:left;border-radius:13px;gap:12px;background:var(--navy);color:white}
+.bn-admin-military button:hover{background:#224e70}
+.bn-admin-military button span{display:grid;flex:1;gap:1px;font-size:16px}
+.bn-admin-military small{font-weight:400;font-size:13px;color:#dbeefa}
+.bn-admin-military svg:first-child{width:24px;height:24px;color:#9de6dc}
+.bn-admin-military svg:last-child{width:16px;height:16px}
 .bn-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr));gap:12px}
 .bn-admin-tile{--ink:#245583;--soft:#e8f2fc;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:14px;min-width:0;padding:16px;text-align:left;background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #12304805}
 .bn-admin-tile[data-admin-tile=returns]{--ink:#07695f;--soft:#dff5ee}

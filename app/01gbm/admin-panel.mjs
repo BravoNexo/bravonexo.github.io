@@ -41,6 +41,22 @@ export function renderAdminPanel(content,data,ui){
   const grid=div('bn-admin-grid');
   const body=div('bn-admin-details');
   const root=div('bn-admin',grid,body,catalogue(data.permissions,!sections.length,ui));
+  if(data.personnel){
+    const shortcuts=div('bn-admin-military');
+    const add=(view,title,caption,shape)=>{
+      const action=node('button','',icon(shape),node('span','',node('strong','',title),node('small','',caption)),
+        icon('M9 6l6 6-6 6'));
+      action.type='button';
+      action.dataset.militaryView=view;
+      action.onclick=()=>ui.openPersonnel(view);
+      shortcuts.append(action);
+    };
+    if(data.personnel.directory)add('personnel','Efetivo',ui.pendingProfile?'Conferir cadastro pendente':'Lista e fichas dos militares',
+      'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7.5M22 21v-2a5 5 0 0 0-4-5');
+    if(data.personnel.leaves)add('leaves','Afastamentos',ui.pendingLeave?'Conferir tentativa pendente':'Consultar por RG',
+      'M9 5H4v16h16V5h-5M9 3h6v4H9zM8 12h8M8 16h5');
+    root.prepend(shortcuts);
+  }
   if(!sections.length){grid.hidden=true;body.hidden=true;}
   content.append(root);
 
