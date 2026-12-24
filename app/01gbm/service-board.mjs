@@ -18,6 +18,7 @@ const paths={
   fleet:'M2 17V6h12v11H8 M14 9h4l4 5v3h-2 M14 17h2 M6 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M18 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M6 3h4 M17 10v3h4',
   external:'M2 9h7 M6 6l3 3-3 3 M11 6h8l3 6v5H5v-2 M12 12h10 M8 17v2 M20 17v2 M18 14.5h1',
   history:'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+  comandante_guarda:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8 10h8 M9 13h6',
   deputy:'M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 3v18 M11 8h6 M11 12h6 M11 16h4',
   book:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M3 19a2 2 0 0 1 2-2h14 M8 8h7 M8 12h5',
   crews:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5'
@@ -165,7 +166,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     void run();
   }
 
-  const pendingKey=()=>people.pendingView()||['private','fleet','external','book','deputy'].find(key=>panels[key].pending());
+  const pendingKey=()=>people.pendingView()||['private','fleet','external','book','deputy','comandante_guarda'].find(key=>panels[key].pending());
   const action=(label,fn)=>{
     const b=node('button','',label);b.type='button';b.onclick=fn;return b;
   };
@@ -212,7 +213,8 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     if(key==='access')buildAccess(part);
     part.el.ontoggle=()=>{
       if(!live() || !part.el.open || part.mount.hidden)return;
-      const refresh=part.ready && key!=='history' && Date.now()-part.at>30000;
+      const refresh=part.ready && key!=='history' && Date.now()-part.at>30000 &&
+        !(key==='comandante_guarda' && controller(key).unsaved());
       if(!busy())load(part,refresh);
     };
     return part;
@@ -232,19 +234,11 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     const part=section('deputy');
     part.count.textContent=deputy?.until?'Encerramento confirmado':deputy?'Em serviço':panels.deputy.pending()?'Conferir envio':'Revisar rascunho';
   }
-  for(const role of mine.filter(r=>r.role==='comandante_guarda')){
-    const part=add(role.role,isOpen(role.role));
-    part.count.textContent=role.until?'Encerramento confirmado':'Em serviço';
-    const info=div('sb-duty',node('strong','',role.name));
-    if(role.since)info.append(node('p','','Desde '+localTime.format(new Date(role.since))));
-    if(role.notes)info.append(node('p','sb-notes',role.notes));
-    const link=action('Ver minha função na equipe',()=>{
-      reveal(teamBlock);
-      const target=teamBlock.body.querySelector('.duty-card.own.'+role.role);
-      target?.scrollIntoView({block:'nearest'});
-      target?.querySelector('button')?.focus({preventScroll:true});
-    });
-    info.append(link);part.body.append(info);
+  const commander=mine.find(r=>r.role==='comandante_guarda' && r.started===team.date);
+  if(commander || panels.comandante_guarda.unsaved()){
+    const part=section('comandante_guarda');
+    part.count.textContent=commander?.until?'Encerramento confirmado':commander?'Em serviço':
+      panels.comandante_guarda.pending()?'Conferir envio':'Revisar rascunho';
   }
   const reminder=div('sb-reminder');
   root.prepend(reminder);
@@ -257,6 +251,9 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       for(const b of root.querySelectorAll('.'+role+' [data-duty-action]')){
         b.disabled=duty.pending() || (role==='adjunto'?book.unsaved():book.pending());
       }
+    }
+    for(const b of root.querySelectorAll('.comandante_guarda [data-duty-action="close"]')){
+      b.disabled=duty.pending() || panels.comandante_guarda.unsaved() || panels.comandante_guarda.busy();
     }
     if(!key)return;
     const button=action('Conferir envio',()=>go(key));
@@ -273,13 +270,14 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       // Trips can change the presence of multiple people. A response that
       // started before the confirmation must not restore the old count.
       people.resetSearch();
-      for(const k of new Set(['inside','access',key])){
+      const changed=key==='comandante_guarda'?[key,'inside','access','history']:[key,'inside','access'];
+      for(const k of new Set(changed)){
         const slot=blocks.get(k);
         reads.delete(k);
-        slot.count.textContent='';
+        if(k!=='comandante_guarda')slot.count.textContent='';
         retire(slot);
       }
-      for(const k of new Set([key,'inside','access'])){
+      for(const k of new Set(changed)){
         const slot=blocks.get(k);
         if(slot.el.open && !slot.mount.hidden)load(slot,true);
       }
@@ -319,7 +317,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     if(focusTeam)open.push('service');
     return {date:team.date,guard,mode,direction,open};
   }
-  return {root,start,go,dispose,capture,read,
+  return {root,start,go,dispose,capture,read,warn,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
       !!root.querySelector('details[open][data-block="history"], details.duty-past[open]') ||

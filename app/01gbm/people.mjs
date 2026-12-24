@@ -1,4 +1,4 @@
-import { createPeopleHistory } from './people-history.mjs?v=1.7';
+import { createPeopleHistory } from './people-history.mjs?v=1.11';
 
 const categories={militar:'Militar',colaborador:'Colaborador',visitante:'Visitante'};
 export function reasons(type,exit) {

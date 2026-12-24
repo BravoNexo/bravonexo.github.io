@@ -9,7 +9,7 @@ const success={
 const sourceLabels={central:'Central',manual:'Manual',escala:'Escala'};
 const find=(role,action)=>role.actions.find(item=>item.action===action);
 
-export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending,openDeputy,deputyPending}) {
+export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending,openDeputy,deputyPending,openCommander,commanderPending}) {
   let dialog, receipt, notice='', sending=false, dirty=false, expanded=false;
   let pastState;
   const time=iso=>localTime.format(new Date(iso));
@@ -42,6 +42,7 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
   function open(card,choice,recover=false) {
     if(dialog || !current() || (receipt && !recover))return;
     if(!recover && card.role==='adjunto' && deputyPending?.())return;
+    if(!recover && card.role==='comandante_guarda' && choice.action==='close' && commanderPending?.())return;
     const book=['close','previous'].includes(choice.action);
     const oldBook=choice.action==='previous', adj=card.role==='adjunto';
     const guard=card.role==='guarda' && ['cover','assume'].includes(choice.action);
@@ -218,8 +219,15 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       b.setAttribute('aria-label',label+' · '+title+' · '+civilLabel(card.date));
       b.dataset.dutyAction=code;
       b.disabled=!!receipt || (role==='encarregado_motoristas' && !!bookPending?.()) ||
-        (role==='adjunto' && !!deputyPending?.());
+        (role==='adjunto' && !!deputyPending?.()) ||
+        (role==='comandante_guarda' && code==='close' && !!commanderPending?.());
       group.append(b);
+    }
+    if(role==='comandante_guarda' && mine && !past && card.started===card.date && openCommander){
+      const link=button('Abrir livro','secondary',openCommander);
+      link.dataset.openCommander='';
+      link.setAttribute('aria-label','Abrir livro do Comandante da Guarda');
+      group.append(link);
     }
     if(role==='adjunto' && mine && !past && openDeputy){
       const link=button('Abrir livro','secondary',openDeputy);
@@ -353,6 +361,15 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     open({...card,date:team.date},choice);
     return true;
   }
-  return {render,crews,feedback,openDriverClose,openDeputyClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
+  function openCommanderClose(team,page) {
+    const card=team?.roles.find(r=>r.role==='comandante_guarda');
+    const choice=card && find(card,'close');
+    if(!current() || receipt || dialog || commanderPending?.() || !choice || !card.mine ||
+       !page.canClose || card.until || team.date!==page.date || card.started!==page.date ||
+       !card.since || Date.parse(card.since)!==Date.parse(page.since) || card.notes!==page.notes)return false;
+    open({...card,date:team.date},choice);
+    return true;
+  }
+  return {render,crews,feedback,openDriverClose,openDeputyClose,openCommanderClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
     dispose(){dismiss();receipt=null;notice='';sending=false;pastState=null;}};
 }

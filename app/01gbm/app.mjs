@@ -1,12 +1,13 @@
-import { createServiceBoard } from './service-board.mjs?v=1.10.2';
+import { createServiceBoard } from './service-board.mjs?v=1.11';
+import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.10';
+import { createSession } from './session.mjs?v=1.11';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
-import { createPeople } from './people.mjs?v=1.10.2';
+import { createPeople } from './people.mjs?v=1.11';
 import { createVehiclePanel } from './vehicles.mjs?v=1.9';
-import { createPrivateVehicles } from './private-vehicles.mjs?v=1.10.2';
-import { createDuty } from './duty.mjs?v=1.10.1';
+import { createPrivateVehicles } from './private-vehicles.mjs?v=1.11';
+import { createDuty } from './duty.mjs?v=1.11';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -411,7 +412,8 @@ get('sign-in').addEventListener('submit',async event => {
     };
     const serviceContext={node,div,pill,identity,localTime,civilLabel,
       command:(view,body)=>{
-        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external','book-write':'book','deputy-write':'deputy'}[view];
+        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external','book-write':'book','deputy-write':'deputy',
+          'commander-write':'comandante_guarda','commander-retro-write':'comandante_guarda'}[view];
         if(own && (duty?.pending() || (own!=='access' && people.pending()) ||
           Object.entries(servicePanels).some(([k,p])=>k!==own && p.pending())))
           throw Object.assign(Error('Confira a movimentação pendente.'),{code:'NOT_SENT'});
@@ -436,6 +438,12 @@ get('sign-in').addEventListener('submit',async event => {
         section:()=>reviewSection,current:()=>serviceContext.current('review'),
         read:(section,cursor)=>session.command('service-review',{section,cursor}),
         refresh:()=>serviceContext.go('review',true)}),
+      comandante_guarda:createCommander({...serviceContext,
+        canStart:()=>!pendingAccess() && !duty?.pending() && !duty?.busy(),
+        readDuty:()=>session.read('duty'),
+        changed:()=>board?.warn(),
+        finish:(team,page)=>duty.openCommanderClose(team,page)
+      }),
       deputy:createDeputy({...serviceContext,
         canStart:()=>!pendingAccess() && !duty?.pending(),
         readDuty:()=>session.read('duty'),
@@ -456,6 +464,8 @@ get('sign-in').addEventListener('submit',async event => {
       current:()=>gen===generation && active?.area==='service' && active.view==='service',
       openBook:()=>serviceContext.go('book'),
       bookPending:()=>servicePanels.book?.pending(),
+      openCommander:()=>serviceContext.go('comandante_guarda'),
+      commanderPending:()=>servicePanels.comandante_guarda?.unsaved(),
       openDeputy:()=>serviceContext.go('deputy'),
       deputyPending:()=>servicePanels.deputy?.unsaved(),
       refresh:()=>serviceContext.go('service',true)

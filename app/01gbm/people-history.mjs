@@ -1,6 +1,12 @@
 const zone=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
 const normalized=value=>value.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ');
 
+// A Gestão shift can span two civil days. Its end belongs to the next team.
+export function belongsToShift(instant,shift) {
+  const at=Date.parse(instant);
+  return at>=Date.parse(shift.start) && at<Date.parse(shift.end);
+}
+
 export function filterHistory(rows,query,direction) {
   const q=normalized(query);
   const digits=/^[\d. -]+$/.test(q)?q.replace(/\D/g,''):'';
@@ -11,17 +17,19 @@ export function filterHistory(rows,query,direction) {
        normalized(row.name).replace(/[\s-]/g,'').includes(compact))));
 }
 
-export function createPeopleHistory({node,div,command,current,localTime,civilLabel,now}) {
+export function createPeopleHistory({node,div,command,current,localTime,civilLabel,now,shift=null}) {
   const element=div('ph-panel');
+  const prefix=shift?'commander-history-':'people-history-';
   let retired=false, version=0, busy=false, failed=false, offset=0;
   let period={start:null,end:null}, cursor=null, rows=[], ids=new Set();
   const dateField=(label,key,value)=>{
     const field=node('input','');
-    field.type='date';field.required=true;field.value=value;field.id='people-history-'+key;
+    field.type='date';field.required=true;field.value=value;field.id=prefix+key;
     return [field,node('label','ph-labeled',label,field)];
   };
   const clock=Number.isFinite(Date.parse(now))?Date.parse(now):Date.now();
   let initial=zone.format(clock-48*3600000), today=zone.format(clock);
+  if(shift)period={start:shift.date,end:zone.format(Date.parse(shift.end)-1)};
   const [start,from]=dateField('De','start',initial), [end,through]=dateField('Até','end',today);
   const form=node('form','ph-form');
   const consult=node('button','ph-apply','Consultar');
@@ -29,15 +37,15 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   const reset=node('button','ph-back','Últimas 48h');
   reset.type='button';
   const query=node('input','');
-  query.type='search';query.id='people-history-query';query.maxLength=100;query.autocomplete='off';
+  query.type='search';query.id=prefix+'query';query.maxLength=100;query.autocomplete='off';
   query.autocapitalize='characters';query.spellcheck=false;query.placeholder='Nome ou RG';
   const direction=node('select','');
   const category=node('select','');
-  category.id='people-history-category';
+  category.id=prefix+'category';
   for(const [key,title] of [['','Pessoas'],['private','Veículos particulares'],['fleet','Viaturas do quartel'],['external','Veículos externos']]) {
     const option=node('option','',title);option.value=key;category.append(option);
   }
-  direction.id='people-history-direction';direction.name='direction';
+  direction.id=prefix+'direction';direction.name='direction';
   for(const [val,label] of [['','Todas'],['in','Entrada'],['out','Saída']]) {
     const option=node('option','',label);option.value=val;direction.append(option);
   }
@@ -45,8 +53,10 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   status.setAttribute('role','status');warning.setAttribute('role','alert');
   const more=node('button','ph-more');
   more.type='button';
-  form.append(node('label','ph-labeled','Categoria',category),div('ph-range',from,through,consult,reset),
+  if(shift)consult.textContent='Atualizar movimentações';
+  form.append(node('label','ph-labeled','Categoria',category),...(shift?[]:[div('ph-range',from,through,consult,reset)]),
     div('ph-range ph-search',node('label','ph-labeled','Buscar',query),node('label','ph-labeled','Movimentação',direction)));
+  if(shift)form.append(consult);
   element.append(form,status,warning,list,more);
 
   function item(row) {
@@ -62,7 +72,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   function paint() {
     const matches=filterHistory(rows,query.value,direction.value);
     const shown=matches.slice(0,offset+50), left=matches.length-shown.length;
-    const label=period.start?civilLabel(period.start)+' a '+civilLabel(period.end):'Últimas 48h';
+    const label=shift?'Serviço de '+civilLabel(shift.date):period.start?civilLabel(period.start)+' a '+civilLabel(period.end):'Últimas 48h';
     const summary=matches.length===0 ?
       (busy?'Consultando…':cursor || failed?'Sem resultados nas páginas consultadas.':'Nenhuma movimentação encontrada.') :
       (left?shown.length+' de ':'')+matches.length+(matches.length===1?' movimentação':' movimentações');
@@ -90,6 +100,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
           if(unedited){start.value=initial;end.value=today;}
         }
         for(const row of data.rows)if(!ids.has(row.id)) {
+          if(shift && !belongsToShift(row.at,shift))continue;
           ids.add(row.id);rows.push(row);
         }
         cursor=data.next;
@@ -113,6 +124,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
   }
   form.onsubmit=event=>{
     event.preventDefault();
+    if(shift)return reload(period);
     if(!start.value || !end.value || start.value>end.value) {
       warning.textContent='Informe a data inicial e uma data final igual ou posterior.';return;
     }

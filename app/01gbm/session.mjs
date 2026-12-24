@@ -10,6 +10,8 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
   'external-list','external-write','external-receipt',
   'service-review','book-list','book-drivers','book-edit','book-write','book-receipt',
+  'commander-book','commander-write','commander-receipt',
+  'commander-retro-search','commander-retro-write','commander-retro-receipt',
   'deputy-book','deputy-write','deputy-receipt',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['duty','crews','choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
