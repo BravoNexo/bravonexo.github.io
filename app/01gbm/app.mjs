@@ -1,11 +1,12 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.14.1';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.14.1';
+import { createSession } from './session.mjs?v=1.15';
+import { createVacations } from './vacations.mjs?v=1.15';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.15';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
-import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.13';
+import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
 import { createAdminSwaps } from './admin-swaps.mjs?v=1.12';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
@@ -24,12 +25,13 @@ const session = createSession({
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
+  vacations:'Planejamento de férias',
   'wings-planning':'Mapa das Alas',wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
-let adminSwaps,personnel,leaves,wings;
+let adminSwaps,personnel,leaves,wings,vacations;
 let reviewAllowed=false,reviewSection=null;
 function pendingAccess() {
   if(people?.pending())return 'access';
@@ -205,6 +207,13 @@ function swaps(content, data) {
 function access(content,data,view,ticket) {
   const current=()=>screen===ticket && active?.area==='central';
   const rights=data.personnel;
+  if(view==='vacations'){
+    if(data.vacations){
+      vacations.render(content,{edit:data.vacations.edit===true,permissions:data.permissions});
+      return;
+    }
+    content.append(empty('A consulta de férias não está liberada para este perfil.'));
+  }
   if(view==='wings'||view==='wings-planning'){
     if(data.wings){wings.render(content,data.wings,view==='wings-planning');return;}
     wings.reset();
@@ -231,6 +240,7 @@ function access(content,data,view,ticket) {
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
     query:(name,body)=>session.command(name,body),
     pendingProfile:personnel.pending()&&!leaves.pending(),pendingLeave:leaves.pending(),
+    pendingVacation:vacations.pending(),
     pendingMap:wings.pending(),openPersonnel:target=>{if(current())void show('central',target);},
     pending:adminSwaps.pending(),open:()=>{if(current())void show('central','admin-swaps');}});
 }
@@ -279,9 +289,9 @@ function read(view, force) {
 
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
-  if(wings?.blocked()||adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked())return;
+  if(wings?.blocked()||adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked()||vacations?.blocked())return;
   if(['wings','wings-planning'].includes(active.view)&&!wings.canLeave())return;
-  if(['personnel','leaves'].includes(active.view) && (personnel.dirty()||leaves.dirty()) &&
+  if(['personnel','leaves','vacations'].includes(active.view) && (personnel.dirty()||leaves.dirty()) &&
       !personnel.pending() && !leaves.pending() && !window.confirm('Descartar as alterações ainda não enviadas?'))return;
   if(active.view==='admin-swaps' && adminSwaps.dirty() && !adminSwaps.pending()){
     if(!window.confirm('Descartar as alterações desta análise de permuta?'))return;
@@ -291,6 +301,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if(['wings','wings-planning'].includes(active.view))wings.suspend();
   if(active.view==='personnel')personnel.suspend(view==='personnel');
   if(active.view==='leaves')leaves.suspend(view==='leaves');
+  if(active.view==='vacations')vacations.suspend();
   if(area==='service' && nextReview)view='review';
   if(view==='review' && (!reviewAllowed || !nextReview))return;
   if(area==='service')reviewSection=nextReview;
@@ -403,6 +414,7 @@ function reset(message='') {
   swapEditor=null;
   adminSwaps?.reset();
   adminSwaps=null;
+  vacations?.reset();vacations=null;
   wings?.reset();
   wings=null;
   personnel?.reset();
@@ -536,7 +548,7 @@ get('sign-in').addEventListener('submit',async event => {
         if(gen!==generation)return;
         for(const key of snapshots.keys())if(key==='swaps'||key.startsWith('calendar:'))snapshots.delete(key);
       }});
-    const inDirectory=()=>gen===generation && active?.area==='central' && ['personnel','leaves'].includes(active.view);
+    const inDirectory=()=>gen===generation && active?.area==='central' && ['personnel','leaves','vacations'].includes(active.view);
     const readPersonnel=(view,body)=>inDirectory()?session.command(view,body):
       Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}));
     const changed=()=>{
@@ -550,7 +562,13 @@ get('sign-in').addEventListener('submit',async event => {
     wings=createWings({node,div,pill,current:inMap,changed,back:()=>{if(inMap())void show('central');},
       command:(view,body)=>inMap()?session.command(view,body):
         Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}))});
-    leaves=createPersonnelLeaves({node,div,pill,query:readPersonnel,command:readPersonnel,current:inDirectory,changed});
+    leaves=createPersonnelLeaves({node,div,pill,query:readPersonnel,command:readPersonnel,current:inDirectory,
+      canWrite:()=>!vacations?.pending(),changed});
+    const inVacations=()=>inDirectory()&&active.view==='vacations';
+    vacations=createVacations({node,div,pill,leaves,changed,today:brasiliaToday,current:inVacations,
+      command:(view,body)=>inVacations()?session.command(view,body):
+        Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'})),
+      profilePending:()=>personnel.pending(),back:()=>{if(inVacations())void show('central');}});
     personnel=createPersonnel({node,div,pill,leaves,query:readPersonnel,command:readPersonnel,changed,
       current:()=>inDirectory()&&active.view==='personnel',back:()=>{if(inDirectory())void show('central');}});
     active = {};
@@ -565,11 +583,11 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
@@ -600,6 +618,7 @@ for(const button of document.querySelectorAll('[data-review-tab]')){
   });
 }
 get('refresh').addEventListener('click',()=>{
+  if(active?.view==='vacations' && vacations?.refresh())return;
   if(['wings','wings-planning'].includes(active?.view) && wings?.refresh())return;
   if(active)void show(active.area,active.view,true);
 });

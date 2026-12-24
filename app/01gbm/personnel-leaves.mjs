@@ -15,7 +15,7 @@ const failures={
   NOT_SENT:'O envio não chegou à gravação. Os campos foram preservados.',
   BUSY:'O serviço está ocupado. Aguarde um momento e tente novamente.'
 };
-export function createPersonnelLeaves({node,div,pill,query,command,current,changed}){
+export function createPersonnelLeaves({node,div,pill,query,command,current,changed,canWrite=()=>true}){
   let ticket=0,dialog=null,waiting=null,busy=false,timer=null,selected='',notice=null;
   const button=(title,click,key,css='')=>{
     const b=node('button','pl-btn '+css,title);
@@ -71,7 +71,7 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
     if(rg.value)consult();
     else rg.focus();
   }
-  function render(host,{rg,name,permissions,refresh,profilePending=false,initial,profileBusy=()=>false}){
+  function render(host,{rg,name,permissions,refresh,profilePending=false,initial,profileBusy=()=>false,vacationYear}){
     if(!enabled(permissions))return;
     const n=++ticket;
     clearTimeout(timer);
@@ -79,7 +79,7 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
     const here=()=>current() && n===ticket && host.isConnected;
     const zone=div('pl-zone');
     host.replaceChildren(zone);
-    const top=div('pl-header',node('h3','','Afastamentos'));
+    const top=div('pl-header',node('h3','',vacationYear?'Férias':'Afastamentos'));
     const feedback=div('pl-feedback'), body=div('pl-list');
     zone.append(top,feedback,body);
     if(notice?.rg===rg){
@@ -96,17 +96,22 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
       loading=true;
       body.replaceChildren(message('Consultando afastamentos…'));
       try{
-        const data=initial??await query('personnel-leaves',{rg});
+        let data=initial??await query('personnel-leaves',{rg});
         initial=undefined;
         if(!here())return;
         if(data.rg!==rg||!Array.isArray(data.items)||!Array.isArray(data.editableTypes))throw Error();
+        if(vacationYear){
+          if(!data.types?.includes('Férias'))throw {code:'MODULE_DENIED'};
+          data={...data,editableTypes:data.editableTypes.filter(t=>t==='Férias'),items:data.items.filter(v=>v.type==='Férias')};
+        }
         if(!name)top.replaceChildren(node('h3','',data.name+' · RG '+rg));
         body.replaceChildren();
         if(profilePending)body.append(message('Confira a alteração pendente em Efetivo antes de fazer outro lançamento.'));
-        const editable=profilePending?[]:data.editableTypes;
-        if(editable.length)top.append(button('Lançar afastamento',()=>open(data),'create','pl-primary'));
+        if(!canWrite())body.append(message('Confira o lote pendente em Férias antes de fazer outro lançamento.'));
+        const editable=profilePending||!canWrite()?[]:data.editableTypes;
+        if(editable.length)top.append(button(vacationYear?'Lançar férias':'Lançar afastamento',()=>open(data),'create','pl-primary'));
         else top.append(pill('Consulta'));
-        if(!data.items.length)body.append(message('Nenhum afastamento nas áreas que você pode consultar.'));
+        if(!data.items.length)body.append(message(vacationYear?'Nenhum período de férias registrado.':'Nenhum afastamento nas áreas que você pode consultar.'));
         const currentItems=data.items.filter(x=>['active','future'].includes(x.status));
         const past=data.items.filter(x=>['past','cancelled'].includes(x.status));
         if(data.items.length && !currentItems.length)body.append(message('Sem afastamentos vigentes ou programados nesta consulta.'));
@@ -200,9 +205,13 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
       if(attempts<3)timer=setTimeout(()=>{attempts++;void checkResult(false);},[2200,5000,10000][attempts]);
     }
     async function open(data,item,cancel=false){
-      if(!here()||busy||loading||dialog||waiting||profileBusy())return;
+      if(!here()||busy||loading||dialog||waiting||profileBusy()||!canWrite())return;
       feedback.replaceChildren();
-      if(!item){editor(data,{type:data.editableTypes[0],startDate:data.today,days:1},'create');return;}
+      if(!item){
+        editor(data,vacationYear?{type:'Férias',startDate:'',days:30,referenceYear:vacationYear}:
+          {type:data.editableTypes[0],startDate:data.today,days:1},'create');
+        return;
+      }
       loading=true;
       feedback.append(message('Conferindo o período na Central…'));
       try{
@@ -218,13 +227,14 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
     function editor(data,draft,action,reason=''){
       if(!here()||dialog||busy||waiting||profileBusy())return;
       const cancel=action==='cancel',update=action==='update';
-      const title=cancel?'Cancelar afastamento':update?'Editar afastamento':'Lançar afastamento';
+      const title=vacationYear?(cancel?'Cancelar férias':update?'Editar férias':'Lançar férias'):
+        cancel?'Cancelar afastamento':update?'Editar afastamento':'Lançar afastamento';
       const modal=dialog=node('dialog','pl-dialog');
       modal.setAttribute('aria-label',title);
       const form=node('form','pl-form'), fields=node('fieldset','pl-fields');
       form.autocomplete='off';
       const status=div('pl-feedback'), review=div('pl-period');
-      const submit=node('button','pl-btn '+(cancel?'pl-danger':'pl-primary'),cancel?'Confirmar cancelamento':'Salvar afastamento');
+      const submit=node('button','pl-btn '+(cancel?'pl-danger':'pl-primary'),cancel?'Confirmar cancelamento':vacationYear?'Salvar férias':'Salvar afastamento');
       submit.type='submit';
       const leave=button('Voltar',()=>{if(!busy && (!modified||window.confirm('Descartar os dados ainda não enviados?')))close();},'close');
       let modified=false;
@@ -281,7 +291,7 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
       modal.showModal();
       form.onsubmit=async event=>{
         event.preventDefault();
-        if(busy||waiting||!here()||dialog!==modal||!form.reportValidity())return;
+        if(busy||waiting||!here()||dialog!==modal||!canWrite()||!form.reportValidity())return;
         const payload={rg,action,operationId:crypto.randomUUID(),type:draft.type};
         if(cancel||update)Object.assign(payload,{id:draft.id,revision:draft.revision});
         let summary='';
