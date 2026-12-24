@@ -7,6 +7,16 @@ export function reasons(type,exit) {
   return ['Fim do serviço','Serviço',...(type==='visitante'?['Visita']:['Folga','Particular','Fiscalização','Missão Externa']),
     ...(type==='militar'?['TFM']:[]),'SOS','Fim do atendimento','Outro'];
 }
+const initialDestination=exit=>exit?'Folga':'Prontidão';
+function option(label,value=label){
+  const o=document.createElement('option');
+  o.textContent=label;o.value=value;
+  return o;
+}
+function fillDestinations(select,options,preferred){
+  select.replaceChildren(option('Selecione o destino',''),...options.map(label=>option(label)));
+  select.value=options.includes(preferred)?preferred:'';
+}
 function caps(input) {
   const a=input.selectionStart,b=input.selectionEnd;
   const value=input.value.toUpperCase();
@@ -16,14 +26,15 @@ function caps(input) {
   }
 }
 export function createPeople({node,div,pill,identity,localTime,civilLabel,command,current,go,withVehicle}) {
-  // Both searches can stay open together. Only a dialog and its receipt are shared.
-  const stateForView=()=>({generation:0,query:'',timer:null,lastRead:0});
+  // The two pickers are independent. Both lists share the same write lock.
+  const stateForView=()=>({generation:0,query:'',timer:null,lastRead:0,destination:null,select:null,sync:null});
   const views={access:stateForView(),inside:stateForView(),history:stateForView()};
   let history, modal, pending, notice, dirty=false, busy=false;
   let direction='entrada', repaintAccess;
   function setDirection(next) {
     if(next===direction)return;
     direction=next;
+    views.access.destination=null;
     repaintAccess?.();
   }
   const matchesDirection=person=>direction===(person?.inside?'saida':'entrada');
@@ -38,14 +49,78 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     message.setAttribute('role','status');
     return message;
   }
+  // Both lists and walk-in registration share the same request and receipt.
+  // A missing reply can only be checked with the original request ID.
+  async function send(view,item,values=null) {
+    const checking=values===null;
+    if(busy || !current(view) || (!!pending)!==checking || (checking && pending.item!==item))return;
+    const {person,source,stamp,date}=item,exit=!!person?.inside;
+    if(!checking){
+      if(view==='access' && !matchesDirection(person))return;
+      const action=person?(exit?'saida':'entrada'):'cadastro';
+      if(!reasons(values.type,exit).includes(values.reason))return;
+      pending={title:person?.name||values.name,reason:values.reason,item,view,
+        check:{requestId:crypto.randomUUID(),date,action,id:person?.id??null}};
+    }
+    const {check,title,reason}=pending;
+    busy=true;
+    notice=null;
+    updateControls();
+    let result;
+    const stop=(text,stale=false)=>{pending=null;return {text,stale};};
+    try {
+      result=await command(checking?'people-receipt':'people-write',
+        checking?check:{...check,source,stamp,...values});
+    } catch(error) {
+      if(!current(view) || pending?.check!==check)return;
+      if(!checking && ['STALE','MODULE_DENIED'].includes(error.code))
+        return stop('A função, a pessoa ou o dia de serviço mudou. A movimentação não foi enviada. Atualize para conferir.',true);
+      if(!checking && ['INVALID','NOT_SENT','BUSY'].includes(error.code))
+        return stop('A solicitação parou antes do envio. Confira os dados e a conexão.');
+    } finally {
+      busy=false;
+    }
+    if(!current(view) || pending?.check!==check)return;
+    if(result?.requestId===check.requestId) {
+      if(result.state==='confirmed'){
+        notice={view,kind:'ok',text:(exit?'Saída registrada':'Entrada registrada')+' · '+title+' · '+reason+
+          (result.at?' · '+localTime.format(new Date(result.at)):'')};
+        pending=null;
+        removeDialog();
+        go(view,true,{movement:true});
+        return;
+      }
+      if(result.state==='duplicate')return stop('O documento já tem vínculo ou exige revisão. Procure o cadastro existente ou confira os Cadastros Externos na Central.',true);
+      if(result.state==='conflict')return stop('A situação mudou ou já existe um registro. Confira a presença antes de prosseguir.',true);
+      if(result.state==='rejected')return stop('O Gestão recusou a movimentação. Confira a função de serviço e os dados informados.',true);
+    }
+    return {pending:true};
+  }
+  function updateControls(){
+    views.access.sync?.();
+    views.inside.sync?.();
+  }
+  async function quick(button,view,item,values=null){
+    if(modal || busy || !button.isConnected || button.disabled || !current(view) || (values?!!pending:!pending))return;
+    if(values && view==='access' && !matchesDirection(item.person))return;
+    button.disabled=true;
+    button.textContent=values?'Registrando…':'Consultando…';
+    const problem=await send(view,item,values);
+    if(!problem || !current(view))return;
+    if(problem.text)notice={view,text:problem.text};
+    updateControls();
+    go(view,true);
+  }
   function feedback(parent,view) {
-    if(notice && (!view || notice.view===view))parent.append(banner(notice.text,'ok'));
+    if(notice && (!view || notice.view===view))parent.append(banner(notice.text,notice.kind));
     if(!pending || (view && pending.view!==view))return;
     const receipt=pending;
-    const box=banner('Ainda falta confirmar a movimentação de '+receipt.title+'. Referência '+receipt.check.requestId+'.');
-    box.append(button('Consultar resultado','solid',()=>{
-      if(receipt===pending)open(receipt.item,true,view||receipt.view);
-    }));
+    const box=banner('Ainda falta confirmar a '+(receipt.check.action==='saida'?'saída':'entrada')+' de '+
+      receipt.title+' · '+receipt.reason+'. Referência '+receipt.check.requestId+'.');
+    const check=button('Consultar resultado','solid',()=>{
+      if(receipt===pending)void quick(check,receipt.view,receipt.item);
+    });
+    box.append(check);
     parent.append(box);
   }
   function removeDialog() {
@@ -54,13 +129,10 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     modal=null;
     dirty=false;
   }
-  function open(item,recover=false,view=item.source?.view==='people-inside'?'inside':'access') {
-    if(modal || busy || !!pending!==recover || !current(view))return;
-    const {person,date,source,stamp}=item,query=views[view].query;
-    if(!recover && view==='access' && !matchesDirection(person))return;
-    const create=!person, exit=!!person?.inside;
-    const action=create?'cadastro':exit?'saida':'entrada';
-    const title=create?'Cadastrar e registrar entrada':exit?'Registrar saída':'Registrar entrada';
+  function openRegistration(item) {
+    const view='access',query=views[view].query;
+    if(modal || pending || busy || direction!=='entrada' || !current(view))return;
+    const title='Cadastrar e registrar entrada',date=item.date;
     const dialog=node('dialog','duty-dialog pp-dialog');
     modal=dialog;
     const form=node('form','');
@@ -81,32 +153,19 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       el.oninput=()=>{caps(el);el.setCustomValidity('');};
       return el;
     };
-    const option=(text,value)=>{const o=node('option','',text);o.value=value;return o;};
-    const reason=select('reason'), type=select('type'), name=input('name',200), doc=input('document',100);
-    function setReasons() {
-      reason.replaceChildren(option('Selecione o motivo',''),
-        ...reasons(person?.type||type.value,exit).map(m=>option(m,m)));
+    const reason=select('reason'),type=select('type'),name=input('name',200),doc=input('document',100);
+    function setReasons(){
+      fillDestinations(reason,reasons(type.value,false),reason.value||views.access.destination||initialDestination(false));
     }
-    if(recover) {
-      fields.append(node('strong','pp-confirm-name',pending.title),node('p','duty-small',pending.reason));
-      submit.textContent='Consultar resultado';
-    } else {
-      if(create) {
-        type.append(option('Visitante','visitante'),option('Militar externo','militar'),option('Colaborador','colaborador'));
-        type.onchange=setReasons;
-        name.required=true;
-        if(/^[\d.\s/-]+$/.test(query))doc.value=query;
-        else if(/^[\p{L} .'-]+$/u.test(query))name.value=query;
-        add('Categoria',type);add('Nome',name);add('RG ou documento (opcional)',doc);
-        fields.append(node('p','duty-small','Cadastro externo no Gestão, sem criar login ou vínculo no Efetivo. Sem documento, confira o nome para evitar um cadastro duplicado.'));
-      } else {
-        fields.append(node('strong','pp-confirm-name',person.name),node('p','duty-small',personInfo(person)));
-        if(person.plate)fields.append(node('p','pp-plate','Placa consultada · '+person.plate));
-      }
-      setReasons();add('Motivo da '+(exit?'saída':'entrada'),reason);
-      fields.append(node('p','duty-prompt','O Gestão registrará o horário atual. Esta ação movimenta somente a pessoa. A situação do veículo permanece igual.'));
-    }
-    fields.append(message,div('duty-actions',back,submit));
+    type.append(option('Visitante','visitante'),option('Militar externo','militar'),option('Colaborador','colaborador'));
+    type.onchange=setReasons;
+    name.required=true;
+    if(/^[\d.\s/-]+$/.test(query))doc.value=query;
+    else if(/^[\p{L} .'-]+$/u.test(query))name.value=query;
+    add('Categoria',type);add('Nome',name);add('RG ou documento (opcional)',doc);
+    setReasons();add('Destino',reason);
+    fields.append(node('p','duty-small','Cadastro externo no Gestão, sem criar login ou vínculo no Efetivo. Sem documento, confira o nome para evitar um cadastro duplicado.'),
+      message,div('duty-actions',back,submit));
     form.append(heading,fields);
     form.oninput=()=>{dirty=true;};
     dialog.append(form);
@@ -117,70 +176,29 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       if(needsRefresh || pending)go(view,true);
     }
     dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});
-    function lock(state) {
-      busy=state;submit.disabled=state;back.disabled=state;
-      for(const field of [reason,type,name,doc])field.disabled=state || !!pending;
-    }
-    function unresolved() {
-      lock(false);
-      message.textContent='O Gestão ainda não confirmou. Consulte o resultado sem repetir o registro. Referência '+pending.check.requestId+'.';
-      submit.textContent='Consultar resultado';
-    }
-    function stopped(text,stale=false) {
-      pending=null;
-      lock(false);
-      needsRefresh=stale;
-      submit.disabled=stale;
-      submit.textContent=title;
-      message.textContent=text;
-      if(stale)back.textContent='Voltar e atualizar';
-    }
     form.onsubmit=async event=>{
       event.preventDefault();
       if(busy || needsRefresh || modal!==dialog || !current(view))return;
-      const checking=!!pending;
-      if(!checking && create && !name.value.trim()) {
+      if(!pending && !name.value.trim()) {
         name.setCustomValidity('Informe o nome.');name.reportValidity();return;
       }
-      if(!pending)pending={title:person?.name||name.value.trim().toUpperCase(),reason:reason.value,item,view,
-        check:{requestId:crypto.randomUUID(),date,action,id:person?.id??null}};
-      const {check}=pending;
-      const payload=checking?check:{...check,source,type:person?.type||type.value,stamp,reason:reason.value,
-        name:create?name.value.trim().toUpperCase():'',document:create?doc.value.trim().toUpperCase():''};
-      lock(true);
-      notice=null;
-      message.textContent=checking?'Consultando o registro original…':'Conferindo a situação e registrando no Gestão…';
-      try {
-        const result=await command(checking?'people-receipt':'people-write',payload);
-        if(modal!==dialog || !current(view))return;
-        if(result?.requestId!==check.requestId)return unresolved();
-        if(result.state==='confirmed') {
-          notice={view,text:(exit?'Saída registrada':'Entrada registrada')+' · '+pending.title+
-            (result.at?' · '+localTime.format(new Date(result.at)):'')};
-          pending=null;busy=false;
-          removeDialog();
-          resetSearch();
-          go(view,true,{movement:true});
-        } else if(result.state==='duplicate') {
-          stopped('O documento já tem vínculo ou exige revisão. Procure o cadastro existente ou confira os Cadastros Externos na Central.',true);
-        } else if(result.state==='conflict') {
-          stopped('A situação mudou ou já existe um registro. Atualize e confira a presença antes de prosseguir.',true);
-        } else if(result.state==='rejected') {
-          stopped('O Gestão recusou a movimentação. Confira a função de serviço e os dados informados.',true);
-        } else unresolved();
-      } catch(error) {
-        if(modal!==dialog || !current(view))return;
-        if(checking)return unresolved();
-        if(['STALE','MODULE_DENIED'].includes(error.code))
-          stopped('A função, a pessoa ou o dia de serviço mudou. A movimentação não foi enviada. Atualize para conferir.',true);
-        else if(['INVALID','NOT_SENT','BUSY'].includes(error.code))
-          stopped('A solicitação parou antes do envio. Confira os dados e a conexão.');
-        else unresolved();
-      }
+      submit.disabled=back.disabled=true;
+      for(const field of [reason,type,name,doc])field.disabled=true;
+      message.textContent=pending?'Consultando o registro original…':'Conferindo a situação e registrando no Gestão…';
+      const problem=await send(view,item,pending?null:{type:type.value,reason:reason.value,
+        name:name.value.trim().toUpperCase(),document:doc.value.trim().toUpperCase()});
+      if(!problem || modal!==dialog || !current(view))return;
+      updateControls();
+      needsRefresh=!!problem.stale;
+      submit.disabled=needsRefresh;
+      back.disabled=false;
+      for(const field of [reason,type,name,doc])field.disabled=needsRefresh || !!pending;
+      submit.textContent=pending?'Consultar resultado':title;
+      if(needsRefresh)back.textContent='Voltar e atualizar';
+      message.textContent=problem.text||'O Gestão ainda não confirmou. Consulte o resultado sem repetir o registro. Referência '+pending.check.requestId+'.';
     };
     document.body.append(dialog);
     dialog.showModal();
-    if(recover)form.requestSubmit();
   }
 
   function personInfo(row) {
@@ -188,10 +206,18 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
   }
   function actionButton(person,source,page) {
     const action=person?(person.inside?'saida':'entrada'):'cadastro';
+    const view=source?.view==='people-inside'?'inside':'access';
+    const item={person,source,date:page.date,stamp:person?person.stamp:page.stamp};
     const b=button(person?(person.inside?'Registrar saída':'Registrar entrada'):'Cadastrar e registrar entrada',
-      person?.inside?'out':'solid',()=>open({person,source,date:page.date,stamp:person?person.stamp:page.stamp}));
+      person?.inside?'out':'solid',event=>{
+        if(!b.isConnected || b.disabled || event.detail>1 || modal || busy || pending || !current(view))return;
+        if(!person)return openRegistration(item);
+        const reason=views[view].select?.value;
+        if(!reasons(person.type,person.inside).includes(reason))return;
+        void quick(b,view,item,{type:person.type,reason,name:'',document:''});
+      });
     b.dataset.peopleAction=action;
-    if(person)b.setAttribute('aria-label',b.textContent+' · '+person.name);
+    if(person)b.dataset.peopleType=person.type;
     b.disabled=!!pending;
     return b;
   }
@@ -209,9 +235,12 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
         return row;
       }
       const individual=actionButton(person,source,page);
+      const detail=node('span','pp-move-detail');
+      if(inside)info.children[1].append(detail);
+      else info.append(detail);
       if(person.type==='militar' && withVehicle && (!inside || source.query)) {
         const vehicle=button('Com veículo','vehicle',()=>{
-          if(!modal && !pending && current(inside?'inside':'access') && (inside || matchesDirection(person)))
+          if(!busy && !modal && !pending && current(inside?'inside':'access') && (inside || matchesDirection(person)))
             withVehicle(person,source,inside?undefined:direction);
         });
         vehicle.setAttribute('aria-label','Com veículo · '+person.name);
@@ -236,6 +265,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     slot.lastRead=Date.now();
     feedback(container,view);
     if(notice?.view===view)notice=null;
+    const success=container.querySelector('.pp-message.ok');
     if(view==='history') {
       history=createPeopleHistory({node,div,pill,command,current:live,localTime,civilLabel,now:start.now});
       container.append(history.element);
@@ -258,17 +288,62 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     const label=node('label','pp-key',inside?'Buscar na lista':'Movimentação individual');
     label.htmlFor=field.id;
     const bar=div('pp-search',label,field);
+    const destination=node('select','');
+    destination.id=inside?'people-inside-destination':'people-destination';
+    destination.name='reason';
+    const destinationLabel=node('label','pp-key',inside?'Destino da saída':'Destino');
+    destinationLabel.htmlFor=destination.id;
+    const picker=div('pp-destination',destinationLabel,destination);
+    const filters=div('pp-filters',picker,bar);
+    const exit=()=>inside || direction==='saida';
+    slot.select=destination;
     const area=div('pp-results');
     const state=node('p','pp-hint');
     state.setAttribute('role','status');
     const permissions=div('pp-permission');
+    let writable=false;
     function showMode(page) {
+      writable=!!page.canWrite;
+      picker.hidden=!writable;
       permissions.replaceChildren();
-      if(!page.canWrite)permissions.append(banner('Somente consulta. O registro depende da sua função na Guarda e das permissões do Gestão.'));
+      if(!writable)permissions.append(banner('Somente consulta. O registro depende da sua função na Guarda e das permissões do Gestão.'));
     }
+    // There is just one selector per list. Never translate a visitor's
+    // incompatible destination into a different reason on the user's behalf.
+    function sync(){
+      const locked=!!pending || busy;
+      destination.disabled=locked || !writable;
+      field.disabled=busy;
+      for(const el of area.querySelectorAll('[data-with-vehicle],[data-people-action=cadastro]'))
+        el.disabled=locked || !writable;
+      for(const el of area.querySelectorAll('[data-people-type]')){
+        const type=el.dataset.peopleType,valid=reasons(type,exit()).includes(destination.value);
+        el.disabled=locked || !writable || !valid;
+        const line=el.closest('.pp-person').querySelector('.pp-move-detail');
+        line.classList.toggle('pp-direction-warning',!valid);
+        line.textContent=valid?(inside?' · ':'Destino · ')+destination.value:
+          (inside?' · ':'')+'Selecione um destino válido para '+categories[type].toLowerCase()+'.';
+        el.setAttribute('aria-label',el.textContent+' · '+el.closest('.pp-person').querySelector('strong').textContent+
+          (valid?' · Destino '+destination.value:''));
+      }
+    }
+    slot.sync=sync;
+    function options(){
+      const types=new Set(Array.from(area.querySelectorAll('[data-people-type]'),el=>el.dataset.peopleType));
+      const choices=Object.keys(categories).filter(t=>!types.size || types.has(t)).flatMap(t=>reasons(t,exit()));
+      fillDestinations(destination,[...new Set(choices)],slot.destination??initialDestination(exit()));
+      sync();
+    }
+    destination.onchange=()=>{
+      if(!live() || pending || busy)return;
+      success?.remove();
+      slot.destination=destination.value;
+      sync();
+    };
     showMode(start);
-    access.append(permissions,bar,state,area);
+    access.append(permissions,filters,state,area);
     container.append(access);
+    options();
     let serial=0,list,seen,more,visitorPage;
     const rows=[];
     function visitorOption() {
@@ -281,9 +356,12 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     }
     if(!inside)repaintAccess=()=>{
       // Only re-render the loaded results. Keep the cursor, search and pending receipt intact.
-      if(!live() || !list || !area.contains(list))return;
+      if(!live())return;
+      success?.remove();
+      if(!list || !area.contains(list))return options();
       list.replaceChildren(...rows.map(({row,source,page})=>rowFor(row,source,page,false)));
       visitorOption();
+      options();
     };
     const action=inside?'people-inside':'people-search';
     function resetList() {
@@ -317,6 +395,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
         const count=seen.size;
         state.textContent=count+(count===1?' pessoa':' pessoas')+(inside?' na lista':' na busca')+(page.cursor?' · há mais resultados':'');
       }
+      options();
       if(page.cursor)more.append(button('Carregar mais','plain',()=>void search(page.cursor)));
     }
     function emptySearch() {
@@ -348,10 +427,11 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     }
     field.oninput=()=>{
       if(!live())return;
+      success?.remove();
       caps(field);
       slot.query=query=field.value.trim();
       ++serial;clearTimeout(slot.timer);
-      area.replaceChildren();
+      area.replaceChildren();options();
       if(!inside && query.length<2)return emptySearch();
       state.textContent='Buscando…';
       slot.timer=setTimeout(()=>void search(),300);
@@ -372,7 +452,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     if(!slot)return;
     slot.generation++;
     clearTimeout(slot.timer);
-    slot.timer=null;
+    slot.timer=slot.select=slot.sync=null;
     if(view==='access')repaintAccess=null;
     if(view==='history'){history?.dispose();history=null;}
   }
@@ -381,6 +461,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       suspend(key);
       views[key].query='';
       views[key].lastRead=0;
+      views[key].destination=null;
     }
   }
   return {initial,render,suspend,feedback,resetSearch,setDirection,pendingView:()=>pending?.view??null,
@@ -388,7 +469,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       if(!modal && !pending && ['access','inside'].includes(view) && current(view) &&
         !views[view].query && Date.now()-views[view].lastRead>30000)go(view,true);
     },
-    busy:()=>!!modal,unsaved:()=>!!pending || dirty,pending:()=>!!pending,
+    busy:()=>busy || !!modal,unsaved:()=>!!pending || dirty,pending:()=>!!pending,
     dispose(){resetSearch();suspend('history');removeDialog();pending=null;notice=null;busy=false;}
   };
 }

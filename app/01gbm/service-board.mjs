@@ -193,7 +193,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       if(!part.mount.hidden && part.el.open && root.isConnected)load(part);
     }
     for(const [key,label] of [['individual','Individual'],['auto','Auto/VTR']]){
-      const b=action(label,()=>setMode(key));
+      const b=action(label,()=>{if(live() && !busy())setMode(key);});
       b.dataset.accessMode=key;b.prepend(icon(key==='auto'?'fleet':'service'));choices.append(b);
     }
     for(const [key,label] of [['fleet','Viaturas do quartel'],['external','Veículos externos'],['private','Veículos particulares']]){

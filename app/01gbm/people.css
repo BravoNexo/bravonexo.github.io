@@ -7,9 +7,9 @@
 button.pp-count:hover{background:#116866}
 .pp-search{padding:18px 20px 0}
 .pp-key{font-size:14px;font-weight:650;color:var(--slate);display:block;margin-bottom:7px}
-.pp-search input,.pp-field input,.pp-field select{width:100%;height:46px;background:#f8fbfd;padding:9px 13px;color:var(--navy);border-radius:10px;border:1px solid #95b2c9;font:400 16px/1.3 "Segoe UI",system-ui,sans-serif}
+.pp-search input,.pp-destination select,.pp-field input,.pp-field select{width:100%;height:46px;background:#f8fbfd;padding:9px 13px;color:var(--navy);border-radius:10px;border:1px solid #95b2c9;font:400 16px/1.3 "Segoe UI",system-ui,sans-serif}
 .pp-search input{box-shadow:0 1px 2px #1435520c inset}
-.pp-search input:focus,.pp-field input:focus,.pp-field select:focus{background:white;border-color:#00766c;box-shadow:0 0 0 3px #00766c25}
+.pp-search input:focus,.pp-destination select:focus,.pp-field input:focus,.pp-field select:focus{background:white;border-color:#00766c;box-shadow:0 0 0 3px #00766c25}
 .pp-hint{font-size:13px;color:var(--sub);margin:9px 20px 15px}
 .pp-results{padding:0 20px}
 .pp-list{margin:0;padding:0;list-style:none}
@@ -65,4 +65,18 @@ button.pp-count:hover{background:#116866}
  .pp-person{padding:8px 6px;border-left-width:3px}
  .pp-info{font-size:11.5px}
  .pp-person .pp-btn{width:75px;font-size:12px}
+}
+.pp-filters{display:flex;align-items:flex-end;gap:14px;padding:15px 20px 0}
+.pp-filters .pp-search{flex:1;min-width:0;padding:0}
+.pp-destination{flex:0 1 240px;min-width:0}
+.pp-destination select{width:100%;min-width:0;max-width:100%;border-color:#87bdb4;background:#f3faf8;font-weight:600}
+.pp-move-detail{color:#09665e;font-weight:600}
+.pp-person.in .pp-move-detail{color:#a62520}
+.pp-person .pp-move-detail.pp-direction-warning{color:#89510d}
+.pp-btn[data-people-action]:disabled{cursor:default}
+@media(max-width:700px){
+ .pp-filters{display:grid;grid-template-columns:minmax(0,1fr);padding:12px 12px 0;gap:11px}
+ .pp-destination{display:flex;align-items:center;gap:10px}
+ .pp-destination .pp-key{margin:0;flex:0 0 auto;max-width:29%}
+ .pp-destination select{flex:1;min-width:0;height:44px;padding-inline:9px}
 }
