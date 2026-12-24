@@ -9,7 +9,7 @@ const success={
 const sourceLabels={central:'Central',manual:'Manual',escala:'Escala'};
 const find=(role,action)=>role.actions.find(item=>item.action===action);
 
-export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending}) {
+export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending,openDeputy,deputyPending}) {
   let dialog, receipt, notice='', sending=false, dirty=false, expanded=false;
   const time=iso=>localTime.format(new Date(iso));
   function button(label,css,click) {
@@ -40,6 +40,7 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
   }
   function open(card,choice,recover=false) {
     if(dialog || !current() || (receipt && !recover))return;
+    if(!recover && card.role==='adjunto' && deputyPending?.())return;
     const book=['close','previous'].includes(choice.action);
     const oldBook=choice.action==='previous', adj=card.role==='adjunto';
     const guard=card.role==='guarda' && ['cover','assume'].includes(choice.action);
@@ -216,8 +217,15 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       const b=button(label,end?'end':'primary',()=>open(card,choice));
       b.setAttribute('aria-label',label+' · '+title+' · '+civilLabel(card.date));
       b.dataset.dutyAction=code;
-      b.disabled=!!receipt || (role==='encarregado_motoristas' && !!bookPending?.());
+      b.disabled=!!receipt || (role==='encarregado_motoristas' && !!bookPending?.()) ||
+        (role==='adjunto' && !!deputyPending?.());
       group.append(b);
+    }
+    if(role==='adjunto' && mine && !past && openDeputy){
+      const link=button('Abrir livro','secondary',openDeputy);
+      link.dataset.openDeputy='';
+      link.setAttribute('aria-label','Abrir livro do Adjunto');
+      group.append(link);
     }
     if(role==='encarregado_motoristas' && mine && !past && openBook){
       const link=button('Abrir livro','secondary',openBook);
@@ -304,6 +312,15 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     open({...card,date:team.date},choice);
     return true;
   }
-  return {render,crews,feedback,openDriverClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
+  function openDeputyClose(team,page) {
+    const card=team?.roles.find(r=>r.role==='adjunto');
+    const choice=card && find(card,'close');
+    if(!current() || receipt || dialog || deputyPending?.() || !choice || !card.mine ||
+       !page.canClose || card.until || team.date!==page.date || card.started!==page.date ||
+       !card.since || Date.parse(card.since)!==Date.parse(page.since))return false;
+    open({...card,date:team.date},choice);
+    return true;
+  }
+  return {render,crews,feedback,openDriverClose,openDeputyClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
     dispose(){dismiss();receipt=null;notice='';sending=false;}};
 }

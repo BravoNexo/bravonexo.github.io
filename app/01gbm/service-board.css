@@ -6,7 +6,7 @@
 .sb-block[data-block=access],.sb-block[data-block=inside]{--ink:#08685f;--tint:#e0f4ee}
 .sb-block[data-block=private],.sb-block[data-block=fleet],.sb-block[data-block=external],
 .sb-block[data-block=book]{--ink:#155e85;--tint:#e5f2fa}
-.sb-block[data-block=adjunto]{--ink:#206945;--tint:#def3e9}
+.sb-block[data-block=deputy]{--ink:#206945;--tint:#def3e9}
 .sb-block[data-block=comandante_guarda]{--ink:#68449a;--tint:#eee6fe}
 .sb-block.duty-crew{margin-top:0}
 .sb-block>.sb-head{

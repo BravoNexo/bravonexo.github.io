@@ -1,11 +1,12 @@
-import { createServiceBoard } from './service-board.mjs?v=1.9';
-import { createSession } from './session.mjs?v=1.8.1';
+import { createServiceBoard } from './service-board.mjs?v=1.10';
+import { createDeputy } from './deputy.mjs?v=1.10';
+import { createSession } from './session.mjs?v=1.10';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.9';
 import { createVehiclePanel } from './vehicles.mjs?v=1.9';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.9';
-import { createDuty } from './duty.mjs?v=1.9';
+import { createDuty } from './duty.mjs?v=1.10';
 import { renderCalendar } from './calendar.mjs?v=1.4';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.4';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -410,8 +411,8 @@ get('sign-in').addEventListener('submit',async event => {
     };
     const serviceContext={node,div,pill,identity,localTime,civilLabel,
       command:(view,body)=>{
-        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external','book-write':'book'}[view];
-        if(own && ((own!=='access' && people.pending()) ||
+        const own={'people-write':'access','private-write':'private','fleet-write':'fleet','external-write':'external','book-write':'book','deputy-write':'deputy'}[view];
+        if(own && (duty?.pending() || (own!=='access' && people.pending()) ||
           Object.entries(servicePanels).some(([k,p])=>k!==own && p.pending())))
           throw Object.assign(Error('Confira a movimentação pendente.'),{code:'NOT_SENT'});
         if(gen===generation && board && ['people-inside','private-inside','fleet-list','external-list'].includes(view))
@@ -435,6 +436,11 @@ get('sign-in').addEventListener('submit',async event => {
         section:()=>reviewSection,current:()=>serviceContext.current('review'),
         read:(section,cursor)=>session.command('service-review',{section,cursor}),
         refresh:()=>serviceContext.go('review',true)}),
+      deputy:createDeputy({...serviceContext,
+        canStart:()=>!pendingAccess() && !duty?.pending(),
+        readDuty:()=>session.read('duty'),
+        finish:(team,page)=>duty.openDeputyClose(team,page)
+      }),
       book:createDriverBook({...serviceContext,
         canStart:()=>!pendingAccess() && !duty?.pending(),
         readDuty:()=>session.read('duty'),
@@ -450,6 +456,8 @@ get('sign-in').addEventListener('submit',async event => {
       current:()=>gen===generation && active?.area==='service' && active.view==='service',
       openBook:()=>serviceContext.go('book'),
       bookPending:()=>servicePanels.book?.pending(),
+      openDeputy:()=>serviceContext.go('deputy'),
+      deputyPending:()=>servicePanels.deputy?.unsaved(),
       refresh:()=>serviceContext.go('service',true)
     });
     swapEditor=createSwapEditor({node,div,pill,identity,

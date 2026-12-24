@@ -10,6 +10,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
   'external-list','external-write','external-receipt',
   'service-review','book-list','book-drivers','book-edit','book-write','book-receipt',
+  'deputy-book','deputy-write','deputy-receipt',
   'swap-lookup','swap-create','swap-code','swap-resume-code','swap-confirm','swap-receipt']);
 const VIEWS = new Set(['duty','crews','choices','my-services','session', 'ras', 'services', 'service', 'central', 'schedule', 'swaps']);
 const STATUS = Object.freeze({ INVALID: 400, DENIED: 403, EXPIRED: 401, BUSY: 503, STALE: 409, UNAVAILABLE: 503, MODULE_DENIED: 403, NOT_SENT: 503 });
@@ -41,10 +42,11 @@ function tokens(data, initial) {
   return { access: data.access_token, refresh: data.refresh_token, renewAt: Date.now() + data.expires_in * 1000 - 60000 };
 }
 
-async function json(response, pilot) {
+async function json(response, pilot, deputyBook=false) {
   if (!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '') || !response.body) throw new SessionError();
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
-  let left = pilot ? 1000000 : 64000, text = '';
+  // The current deputy book may contain 100 entries of 10,000 characters.
+  let left = deputyBook ? 6500000 : pilot ? 1000000 : 64000, text = '';
   try {
     for (;;) {
       const chunk = await reader.read();
@@ -99,7 +101,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
         if(pdf.size<5 || pdf.size>4194304 || await pdf.slice(0,5).text()!=='%PDF-')throw new SessionError();
         return {v:1,status:'ok',result:{pdf}};
       }
-      const data = await Promise.race([interrupted, json(response, pilot)]);
+      const data = await Promise.race([interrupted, json(response, pilot, path===PILOT+'deputy-book')]);
       check(scope);
       if (pilot && exact(data, ['v', 'status', 'code']) && data.v === 1 && data.status === 'error'
         && typeof data.code === 'string' && Object.hasOwn(STATUS, data.code) && STATUS[data.code] === response.status) {

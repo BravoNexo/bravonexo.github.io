@@ -8,7 +8,7 @@ const titles={
   service:'Equipe de Serviço',access:'Controle de Acesso',inside:'Pessoas atualmente dentro',
   private:'Veículos particulares',fleet:'Viaturas do quartel',external:'Veículos externos',
   history:'Histórico de movimentações',book:'Encarregado de Motoristas',
-  comandante_guarda:'Comandante da Guarda',adjunto:'Adjunto'
+  comandante_guarda:'Comandante da Guarda',deputy:'Adjunto de Serviço'
 };
 const paths={
   service:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M22 21v-2a4 4 0 0 0-3-3.9 M16 3.2a4 4 0 0 1 0 7.6',
@@ -18,6 +18,7 @@ const paths={
   fleet:'M2 17V6h12v11H8 M14 9h4l4 5v3h-2 M14 17h2 M6 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M18 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M6 3h4 M17 10v3h4',
   external:'M2 9h7 M6 6l3 3-3 3 M11 6h8l3 6v5H5v-2 M12 12h10 M8 17v2 M20 17v2 M18 14.5h1',
   history:'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+  deputy:'M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 3v18 M11 8h6 M11 12h6 M11 16h4',
   book:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M3 19a2 2 0 0 1 2-2h14 M8 8h7 M8 12h5',
   crews:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5'
 };
@@ -153,7 +154,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     void run();
   }
 
-  const pendingKey=()=>people.pendingView()||['private','fleet','external','book'].find(key=>panels[key].pending());
+  const pendingKey=()=>people.pendingView()||['private','fleet','external','book','deputy'].find(key=>panels[key].pending());
   const action=(label,fn)=>{
     const b=node('button','',label);b.type='button';b.onclick=fn;return b;
   };
@@ -215,7 +216,12 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   // Only show the participant's own operational tools. The administrator's
   // read-only view has a separate lifecycle and never uses these controls.
   if(mine.some(r=>r.role==='encarregado_motoristas') || panels.book.pending())section('book');
-  for(const role of mine.filter(r=>['comandante_guarda','adjunto'].includes(r.role))){
+  const deputy=mine.find(r=>r.role==='adjunto');
+  if(deputy || panels.deputy.unsaved()){
+    const part=section('deputy');
+    part.count.textContent=deputy?.until?'Encerramento confirmado':deputy?'Em serviço':panels.deputy.pending()?'Conferir envio':'Revisar rascunho';
+  }
+  for(const role of mine.filter(r=>r.role==='comandante_guarda')){
     const part=add(role.role,isOpen(role.role));
     part.count.textContent=role.until?'Encerramento confirmado':'Em serviço';
     const info=div('sb-duty',node('strong','',role.name));
@@ -234,10 +240,12 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   function warn(){
     const key=pendingKey();
     reminder.replaceChildren();
-    // Unlike the old tabs, the team and driver book can be visible together.
-    // Do not allow a handover while the book is awaiting its receipt.
-    for(const b of teamBlock.body.querySelectorAll('.encarregado_motoristas [data-duty-action]')){
-      b.disabled=panels.book.pending()||duty.pending();
+    // The team and books can be visible together. Guard both ways to close
+    // a book while it has an unresolved receipt or an Adjunto draft.
+    for(const [role,book] of [['encarregado_motoristas',panels.book],['adjunto',panels.deputy]]){
+      for(const b of teamBlock.body.querySelectorAll('.'+role+' [data-duty-action]')){
+        b.disabled=duty.pending() || (role==='adjunto'?book.unsaved():book.pending());
+      }
     }
     if(!key)return;
     const button=action('Conferir envio',()=>go(key));
