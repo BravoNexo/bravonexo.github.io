@@ -5,11 +5,25 @@ const bySeniority=person=>Number.isSafeInteger(person.seniorityOrder)&&person.se
 const availability=person=>person.isFormer?'former':person.available?'available':'away';
 const unitOf=person=>person.unit||'Sem lotação informada';
 
-export function filterPersonnel(items,{search='',unit='',status=''}={}){
-  const term=normalize(search);
-  return items.filter(p=>(!unit||unitOf(p)===unit) && (status?availability(p)===status:!p.isFormer) &&
-    (!term||[p.displayName,p.rg,p.fullName,p.warName].some(name=>normalize(name).includes(term))))
-    .sort((a,b)=>bySeniority(a)-bySeniority(b));
+// Keep the search index only for the currently authorized directory. Normalize
+// each row lazily so opening the list does not process fields nobody searched.
+function directoryFilter(items){
+  const ordered=items.slice().sort((a,b)=>bySeniority(a)-bySeniority(b));
+  const names=[];
+  return ({search='',unit='',status=''}={})=>{
+    const term=normalize(search);
+    return ordered.filter((p,i)=>{
+      if(unit && unitOf(p)!==unit)return false;
+      if(status?availability(p)!==status:p.isFormer)return false;
+      if(!term)return true;
+      names[i]??=[p.displayName,p.rg,p.fullName,p.warName].map(normalize).join(' ');
+      return names[i].includes(term);
+    });
+  };
+}
+
+export function filterPersonnel(items,criteria){
+  return directoryFilter(items)(criteria);
 }
 
 
@@ -94,6 +108,7 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
   }
   function showError(error,again){
     const denied=error?.code==='MODULE_DENIED';
+    if(denied)ui.list=null;
     ui.body.replaceChildren(note(denied?'Esta consulta não está liberada para a sua conta.':
       'A consulta não pôde ser concluída. Tente novamente em instantes.','error'));
     if(!denied)ui.body.append(button('Tentar novamente','per-outline','personnelRetry',again));
@@ -104,9 +119,10 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
     try{
       const data=ui.list||await query('personnel-list',{});
       if(run!==ticket||!active())return;
-      ui.list=data;
-      const {items,edit}=ui.list;
+      const {items,edit}=data;
       if(!Array.isArray(items))throw Error();
+      ui.list??={items,edit,filter:directoryFilter(items)};
+      const filter=ui.list.filter;
       const editable=ui.edit && edit===true;
       const add=div('per-add');
       if(editable)ui.header.append(add);
@@ -123,16 +139,16 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
       const tools=div('per-filters',field('Nome ou RG',q),field('Lotação',u),field('Situação',s),clear);
       const summary=node('p','per-summary');summary.setAttribute('role','status');
       const list=node('ul','per-list');list.setAttribute('aria-label','Militares por antiguidade');
+      let rows;
       const more=button('Mostrar mais','per-outline per-more','personnelMore',()=>{
-        const start=limit;limit+=pageSize;paint();list.children[start]?.querySelector('button')?.focus();
+        const start=limit;
+        limit+=pageSize;
+        appendPage(start);
+        list.children[start]?.querySelector('button')?.focus();
       });
-      function paint(){
-        const rows=filterPersonnel(items,{search,unit,status});
-        const n=rows.length;
-        summary.textContent=n===0?'Nenhum militar encontrado.':(n===1?'1 militar':n+' militares')+' · Por antiguidade';
-        more.hidden=n<=limit;
-        list.hidden=n===0;
-        list.replaceChildren(...rows.slice(0,limit).map(p=>{
+      function appendPage(start){
+        more.hidden=rows.length<=limit;
+        list.append(...rows.slice(start,limit).map(p=>{
           const title=node('strong','',p.displayName);
           const id=node('span','per-id','RG '+p.rg+' · '+unitOf(p));
           const info=node('span','per-person',title,id);
@@ -142,6 +158,14 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
           open.append(showStatus(p),arrow);
           return node('li','',open);
         }));
+      }
+      function paint(){
+        rows=filter({search,unit,status});
+        const n=rows.length;
+        summary.textContent=n===0?'Nenhum militar encontrado.':(n===1?'1 militar':n+' militares')+' · Por antiguidade';
+        list.hidden=n===0;
+        list.replaceChildren();
+        appendPage(0);
       }
       function update(){
         search=q.value;unit=u.value;status=s.value;limit=pageSize;paint();
@@ -202,23 +226,39 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
       ui.body.replaceChildren(card,host);
       ui.body.removeAttribute('aria-busy');
       if(!focusLeaves)moveFocus(title);
-      if(editable){
-        if(!ui.recovery)edit.append(node('span','per-hint','Conferindo pendências…'));
-        await enableEdit(run,edit,rg);
+      const live=()=>run===ticket&&active();
+      const refresh=(confirmation)=>{
+        if(!live())return;
+        ui.list=null;changed();
+        const next=profile(rg,true);
+        if(confirmation)ui.feedback.replaceChildren(note(confirmation,'success'));
+        return next;
+      };
+      function showLeaves(readOnly){
+        const initial=readOnly && data.leaves?{...data.leaves,editableTypes:[]}:data.leaves;
+        const expanded=host.querySelector('.pl-history')?.open;
+        leaves.render(host,{rg,name:p.displayName,permissions:ui.permissions,refresh,initial,
+          profilePending:queue.length>0,
+          profileBusy:()=>readOnly||!live()||busy||!!dialog||queue.length>0});
+        if(expanded){
+          const history=host.querySelector('.pl-history');
+          if(history)history.open=true;
+        }
       }
-      if(run!==ticket||!active())return;
-      if(!queue.length && (!leaves.pendingRg()||leaves.pendingRg()===rg)){
-        const refresh=(confirmation)=>{
-          if(run!==ticket||!active())return;
-          ui.list=null;changed();
-          const next=profile(rg,true);
-          if(confirmation)ui.feedback.replaceChildren(note(confirmation,'success'));
-          return next;
-        };
-        leaves.render(host,{rg,name:p.displayName,permissions:ui.permissions,refresh,initial:data.leaves,
-          profileBusy:()=>busy||!!dialog||queue.length>0});
-        if(focusLeaves)moveFocus(host);
-      }
+      if(editable && ui.recoveryReady===undefined)edit.append(node('span','per-hint','Conferindo pendências…'));
+      const check=editable?enableEdit(run,edit,rg):ui.recovery;
+      if(leaves.pendingRg()&&leaves.pendingRg()!==rg)return;
+      // Render the authorized snapshot immediately. Pending forms gate writes,
+      // not reads. An existing leave receipt must never be mounted twice.
+      const preview=check && ui.recoveryReady===undefined && data.leaves && !leaves.pending();
+      if(preview)showLeaves(true);
+      if(focusLeaves && preview)moveFocus(host);
+      if(check)await check;
+      if(!live())return;
+      if(queue.length && !data.leaves)return;
+      const readOnly=(!!check&&ui.recoveryReady!==true)||queue.length>0;
+      if(!preview||(!readOnly && data.leaves.editableTypes?.length))showLeaves(readOnly);
+      if(focusLeaves && !preview)moveFocus(host);
     }catch(error){
       if(run===ticket&&active())showError(error,()=>void profile(rg));
     }
@@ -253,6 +293,7 @@ export function createPersonnel({node,div,pill,query,command,current,back,change
       return result.blocked===false;
     }).catch(()=>false);
     const ready=await view.recovery;
+    if(ui===view)view.recoveryReady=ready;
     if(run!==ticket||!active())return;
     holder.replaceChildren();
     showProgress();
