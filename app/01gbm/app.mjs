@@ -1,10 +1,11 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.16';
+import { createSession } from './session.mjs?v=1.17';
+import { renderExtraMonth } from './extra-month.mjs?v=1.17';
 import { renderSupportMonth } from './support-month.mjs?v=1.16';
 import { createVacations } from './vacations.mjs?v=1.15';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.16';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.17';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
@@ -26,7 +27,7 @@ const session = createSession({
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
-  vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',
+  vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',extras:'Serviços Extras',
   'wings-planning':'Mapa das Alas',wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
@@ -209,15 +210,16 @@ function swaps(content, data) {
 function access(content,data,view,ticket) {
   const current=()=>screen===ticket && active?.area==='central';
   const rights=data.personnel;
-  if(view==='expediente'||view==='oncall'){
-    if(data.support?.includes(view)){
-      supportMonth=renderSupportMonth(content,view,{node,div,pill,current,today:brasiliaToday,
+  if(view==='expediente'||view==='oncall'||view==='extras'){
+    if(view==='extras'?data.sections?.includes('schedules'):data.support?.includes(view)){
+      const ui={node,div,pill,current,today:brasiliaToday,
         pending:supportPending,back:()=>{if(current())void show('central');},
         changed:()=>{
           for(const key of snapshots.keys())if(key.startsWith('calendar:'))snapshots.delete(key);
         },
         command:(action,body)=>current()?session.command(view+'-'+action,body):
-          Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}))});
+          Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}))};
+      supportMonth=view==='extras'?renderExtraMonth(content,ui):renderSupportMonth(content,view,ui);
       return;
     }
     content.append(empty('A consulta desta escala não está liberada para este perfil.'));

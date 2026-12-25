@@ -41,7 +41,7 @@ export function renderAdminPanel(content,data,ui){
   const grid=div('bn-admin-grid');
   const body=div('bn-admin-details');
   const root=div('bn-admin',grid,body,catalogue(data.permissions,!sections.length&&!data.wings&&!data.vacations&&!data.support?.length,ui));
-  if(data.personnel||data.wings||data.vacations||data.support?.length){
+  if(data.personnel||data.wings||data.vacations||data.support?.length||sections.includes('schedules')){
     const shortcuts=div('bn-admin-military');
     const add=(view,title,caption,shape)=>{
       const action=node('button','',icon(shape),node('span','',node('strong','',title),node('small','',caption)),
@@ -67,6 +67,9 @@ export function renderAdminPanel(content,data,ui){
     if(data.support?.includes('oncall'))add('oncall','Sobreavisos',
       ui.supportPending?.has('oncall')?'Conferir envio pendente':'Militares por dia e função',
       'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l4 2');
+    if(sections.includes('schedules'))add('extras','Serviços Extras',
+      ui.supportPending?.has('extras')?'Conferir envio pendente':'Calendário e reforços de 24h',
+      'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M12 13v5M9.5 15.5h5');
     root.prepend(shortcuts);
   }
   if(!sections.length){grid.hidden=true;body.hidden=true;}
