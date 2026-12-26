@@ -1,5 +1,5 @@
 import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,suggestDaily,changeDaily,
-  dailyReview,syncDailyPermutas,syncDailyNotes} from './daily-model.mjs?v=1.22';
+  dailyReview,syncDailyPermutas,syncDailyNotes,personRg} from './daily-model.mjs?v=1.22.2';
 import {dailyFlow} from './daily-flow.mjs?v=1.18';
 import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.22';
 import {dailyDrag} from './daily-drag.mjs?v=1.20';
@@ -21,6 +21,22 @@ export function renderDaily(holder,ui){
   const {current,date,command,node,div,pill,back}=ui;
   const day=date.split('-').reverse().join('/'),flow=dailyFlow(ui);
   let item=null,state=null,edit=false,editing=false,dirty=false,busy=false,stale=false,reload=false;
+  // A marcação pertence ao RG, nunca à vaga nem ao histórico de edição.
+  let drivers=new Set();
+  function driverList(data){
+    return data.precariousRgs===null?null:new Set(data.precariousRgs);
+  }
+  function militaryLabel(person,text=name(person),tag='strong'){
+    const label=node(tag,'',text);
+    if(!person?.manualExternal && drivers?.has(personRg(person))){
+      label.classList.add('bd-precarious');
+      label.title='Condutor precário';
+    }
+    return label;
+  }
+  function infoName(person){
+    return name(person)?militaryLabel(person,name(person),'span'):null;
+  }
   const undo=[],redo=[],folded=new Set(),searches=new Map();
   let measure, lastVacancy='';
   const swaps=ui.swapReview;
@@ -136,6 +152,7 @@ export function renderDaily(holder,ui){
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
   function blocked(){
     invalidateNotes();
+    drivers=new Set();
     measure?.disconnect();
     notes.dispose();
     item=state=null;
@@ -185,11 +202,13 @@ export function renderDaily(holder,ui){
       if(data.dateIso!==date||typeof data.edit!=='boolean'||data.item?.dateIso&&data.item.dateIso!==date)throw Error();
       const saved=data.item;
       let next=saved?.state;
+      let directory=data;
       if(!saved&&data.edit){
         root.lastChild.textContent='Conferindo a ala, os oficiais, o RAS e as permutas…';
         const sources=await command('prepare',{dateIso:date});
         if(!current())return;
         next=makeDailyState(date,sources);
+        directory=sources;
         if(!notesQueued&&!notePending())reader.preview(sources);
       }
       if(saved?.legacy){
@@ -207,6 +226,7 @@ export function renderDaily(holder,ui){
         return;
       }
       if(next.dateIso!==date)throw Error();
+      drivers=data.edit?driverList(directory):new Set();
       item=saved;
       state=next;
       edit=data.edit&&!saved?.legacy;
@@ -384,6 +404,7 @@ export function renderDaily(holder,ui){
         if(swaps)syncSwaps(fresh.permutas);
         if(next.preview.observations?.rules){notesGeneration++;syncNotes(next.preview.observations);}
         if(!notesQueued&&!notePending())reader.preview(fresh);
+        drivers=driverList(fresh);
         return next;
       });
     });
@@ -405,7 +426,7 @@ export function renderDaily(holder,ui){
       draw();
       const prompt=dialog(advanced?'Sugestão avançada':'Sugestão de guarda');
       for(const slot of dailyGroups(next).flatMap(g=>g.slots).filter(s=>s.inicio||s.destino==='I35')){
-        prompt.body.append(div('bd-line',node('small','',role(slot)),node('strong','',slot.militar||'Vago')));
+        prompt.body.append(div('bd-line',node('small','',role(slot)),militaryLabel(slot.militar?slot:null,slot.militar||'Vago')));
         if(slot.restWarning)prompt.body.append(notice(slot.restWarning,'bd-warning'));
       }
       for(const warning of [...(result.avisos||[]),...(result.pendencias||[])])prompt.body.append(notice(warning,'bd-warning'));
@@ -473,15 +494,17 @@ export function renderDaily(holder,ui){
     return state.draft.disponiveis.filter(p=>assigned(p)&&p.rg)
       .map(p=>({person:p,from:'rg:'+p.rg,text:join(p.militar,p.rg,mark(p))}));
   }
-  function peopleRow(p,sub,fn){
-    const b=button(node('strong','',name(p)),fn,'bd-person');
-    if(sub)b.append(node('small','',sub));
+  function peopleRow(p,sub,fn,occupant){
+    const label=typeof p==='string'?node('strong','',p):militaryLabel(p);
+    const b=button(label,fn,'bd-person');
+    if(label.title)b.setAttribute('aria-description',label.title);
+    if(sub)b.append(militaryLabel(occupant,sub,'small'));
     return b;
   }
   function choose(slot,slots){
     const prompt=dialog(role(slot));
     if(assigned(slot)){
-      prompt.body.append(div('bd-row',node('strong','',slot.militar),button('Deixar vago',
+      prompt.body.append(div('bd-row',militaryLabel(slot),button('Deixar vago',
         ()=>apply(()=>moveDaily(state,slot.destino,''),prompt),'bd-red')));
     }
     for(const [destination,label,action] of [['I37','Usar condutor mais moderno','auto-fogo'],['AA36','Usar o mais antigo','auto-motoristas']]){
@@ -503,7 +526,7 @@ export function renderDaily(holder,ui){
     searches.delete('target');
     prompt.body.append(node('p','bd-muted','Selecione a função que o militar vai assumir.'),
       searchable('target','Viatura ou função',slots.map(slot=>({slot,text:role(slot)})),({slot})=>
-        peopleRow(role(slot),slot.militar||'Vago',()=>apply(()=>moveDaily(state,p.from,slot.destino),prompt))));
+        peopleRow(role(slot),slot.militar||'Vago',()=>apply(()=>moveDaily(state,p.from,slot.destino),prompt),slot.militar?slot:null)));
   }
   function section(key,label,contents,startClosed=false){
     const summary=node('summary','',label);
@@ -533,15 +556,22 @@ export function renderDaily(holder,ui){
       box.append(heading);
       for(const text of list)box.append(node('p','',text));
     };
-    field('Expediente 24h',records(p.expediente24h).map(r=>join(name(r),r.sector,r.available===false?'Indisponível':'')));
-    field('Serviços Extras',records(p.extraServices).map(r=>join(name(r),r.originObm,r.available===false?'Indisponível':'')));
-    field('RAS',s.ras.map(r=>join(name(r),r.serviceUnit,r.location,r.role,r.status)));
-    field('Permutas',s.permutas.map(r=>join((r.militaryIn||r.rgIn)+' no lugar de '+(r.militaryOut||r.rgOut),
-      draft.appliedPermutaKeys?.[r.requestKey]?'Aplicada':r.statusLabel||r.status)));
+    const entry=(person,...fields)=>{
+      const label=infoName(person),details=join(...fields);
+      return label&&details?node('span','',label,' · ',details):label||details;
+    };
+    field('Expediente 24h',records(p.expediente24h).map(r=>entry(r,r.sector,r.available===false?'Indisponível':'')));
+    field('Serviços Extras',records(p.extraServices).map(r=>entry(r,r.originObm,r.available===false?'Indisponível':'')));
+    field('RAS',s.ras.map(r=>entry(r,r.serviceUnit,r.location,r.role,r.status)));
+    field('Permutas',s.permutas.map(r=>{
+      const status=draft.appliedPermutaKeys?.[r.requestKey]?'Aplicada':r.statusLabel||r.status;
+      return node('span','',militaryLabel({rg:r.rgIn},r.militaryIn||r.rgIn,'span'),' no lugar de ',
+        militaryLabel({rg:r.rgOut},r.militaryOut||r.rgOut,'span'),status?' · '+status:'');
+    }));
     const start=box.childElementCount;
-    field('Afastados',records(p.afastados).map(name));
+    field('Afastados',records(p.afastados).map(infoName));
     for(const entry of [...box.children].slice(start))entry.classList.add('bd-away-mobile');
-    field('Cedidos e apoios',records(p.cedidosApoio).map(name));
+    field('Cedidos e apoios',records(p.cedidosApoio).map(infoName));
     box.append(noteLines());
     const sources=section('sources','Dados do dia e observações',box,true);
     sources.classList.add('bd-info-panel');
@@ -665,6 +695,7 @@ export function renderDaily(holder,ui){
     const titleBar=div('bd-date',node('h2','','Escala de '+day),pill('Ala '+(state.preview.ala||'—'),'blue'));
     root.replaceChildren(div('bd-heading',head,titleBar));
     if(message)root.append(notice(message,tone));
+    if(!drivers)root.append(notice('Não foi possível conferir os condutores precários. A escala está sem esse destaque.','bd-warning'));
     if(stale)root.append(button('Conferir versão da Central',load));
     if(item?.status==='finalized'&&!editing){
       root.append(notice('Para arquivar no Drive ou baixar o PDF, abra esta data na Central.'));
@@ -705,12 +736,14 @@ export function renderDaily(holder,ui){
       const person=slot.required?'Vaga obrigatória':slot.militar||'Vago';
       const text=div('bd-description');
       if(!guardTime)text.append(node('span','',slot.role||slot.funcao));
-      text.append(node('strong','',person));
+      const label=militaryLabel(slot.militar&&!slot.required?slot:null,person);
+      text.append(label);
       const tag=join(mark(slot),slot.restWarning,slot.situacao==='AFASTADO'?'Afastado':'');
       if(tag)text.append(node('small','',tag));
       const css='bd-slot'+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
       const row=active?button(text,()=>choose(slot,slots),css):div(css,text);
       row.dataset.dest=slot.destino;
+      if(label.title)row.setAttribute('aria-description',label.title);
       if(active){
         row.setAttribute('aria-label',join(guardTime?join(slot.vehicle,guardTime):role(slot),person,tag));
         drag.target(row,slot.destino);
@@ -722,7 +755,7 @@ export function renderDaily(holder,ui){
     // One distribution and one set of targets. Rebuild only the presentation
     // at the breakpoint, leaving drafts, history, dialogs and requests intact.
     const wide=window.matchMedia('(min-width:1024px)');
-    const away=edit&&!stale?records(state.preview.afastados).map(name).filter(Boolean):null;
+    const away=edit&&!stale?records(state.preview.afastados).map(infoName).filter(Boolean):null;
     let board,desktop;
     function layout(){
       if(board&&desktop===wide.matches)return;

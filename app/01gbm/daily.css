@@ -120,6 +120,7 @@ body:has(.bd-swaps[open]){overflow:hidden}
 .bd-crew .bd-slot:not(.bd-missing,.bd-rest):nth-child(even){background:var(--bd-tint)}
 .bd-description{min-width:0}
 .bd-description strong{font-weight:630}
+.bn-day .bd-precarious{color:#bf1d27}
 .bd-description>span{font-size:12px;font-weight:550}
 .bd-guard{table-layout:fixed;width:100%;border-collapse:collapse;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
 .bd-guard th,.bd-guard td{padding:6px 9px}

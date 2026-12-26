@@ -14,7 +14,7 @@ function rgOf(value) {
   return digits.replace(/^0+(?=\d)/, '');
 }
 
-function personRg(value) {
+export function personRg(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const direct = rgOf(value.rg || value.RG || value.militaryRg || value.militarRg);
     if (/^\d{3,12}$/.test(direct)) return direct;
