@@ -1,3 +1,13 @@
+.bd-window .bd-window-head,.bd-windows{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.bd-window .bd-window-head{justify-content:space-between;padding-block:10px;font-size:15px}
+.bd-window-head span{font-size:13px;color:#d1e5f4}
+.bd-window main{padding:10px 0 36px}
+.bd-window .bn-day{--bd-nav:0px;scroll-margin-top:52px}
+.bd-windows{flex:1 0 100%}
+.bd-windows span{font-size:13px;color:var(--sub)}
+.bn-extra-board .bn-extra-plan.bd-launch::before{content:'↗';font-size:18px}
+.bd-window-link{min-height:38px;background:#e1edf9;border:1px solid #c7daee;color:#154c78;font-size:13px}
+.bd-window-link.bd-wait{background:#fff6e1;border-color:#ebd7ac;color:#80510a}
 .bn-day{
   --bd-border:1px solid var(--line);--bd-tint:#f4f8fb;
   --bd-nav:51px;--bd-tools:60px;--bd-offset:calc(var(--bd-nav) + var(--bd-tools) + 10px);

@@ -2,15 +2,16 @@ import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.19';
-import { renderExtraMonth } from './extra-month.mjs?v=1.18';
-import {renderDaily} from './daily.mjs?v=1.20';
+import { renderExtraMonth } from './extra-month.mjs?v=1.21';
+import {renderDaily} from './daily.mjs?v=1.21';
+import {createDailyWindows} from './daily-windows.mjs?v=1.21';
 import { renderSupportMonth } from './support-month.mjs?v=1.16';
 import { createVacations } from './vacations.mjs?v=1.15';
 import { renderAdminPanel } from './admin-panel.mjs?v=1.18';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
-import { createAdminSwaps } from './admin-swaps.mjs?v=1.19';
+import { createAdminSwaps } from './admin-swaps.mjs?v=1.21';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.11';
@@ -34,7 +35,7 @@ const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
-let adminSwaps,personnel,leaves,wings,vacations,supportMonth;
+let adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
 const supportPending=new Map();
 let reviewAllowed=false,reviewSection=null;
 function pendingAccess() {
@@ -220,6 +221,7 @@ function access(content,data,view,ticket) {
           for(const key of snapshots.keys())if(key.startsWith('calendar:'))snapshots.delete(key);
         },
         openDaily:view==='daily'?renderDaily:null,
+        windows:view==='daily'?dailyWindows:null,
         swapReview:view==='daily'&&data.sections?.includes('swaps')?adminSwaps:null,
         editSwaps:data.editSwaps===true,
         command:(action,body)=>current()?session.command((calendarView&&action==='month'?'extras':view)+'-'+action,body):
@@ -262,7 +264,8 @@ function access(content,data,view,ticket) {
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
     query:(name,body)=>session.command(name,body),
     pendingProfile:personnel.pending()&&!leaves.pending(),pendingLeave:leaves.pending(),
-    pendingVacation:vacations.pending(),supportPending,
+    pendingVacation:vacations.pending(),supportPending:dailyWindows?.list().some(d=>d.pending)?
+      new Map(supportPending).set('daily',true):supportPending,
     pendingMap:wings.pending(),openPersonnel:target=>{if(current())void show('central',target);},
     pending:adminSwaps.pending(),open:()=>{if(current())void show('central','admin-swaps');}});
 }
@@ -330,6 +333,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   if(supportMonth && !supportMonth.canLeave())return;
+  supportMonth?.dispose?.();
   supportMonth=null;
   const ticket = ++screen;
   const remember=board?.capture(focusTeam);
@@ -432,6 +436,8 @@ function reset(message='') {
   board?.dispose();board=null;
   ++generation;
   ++screen;
+  dailyWindows?.reset();
+  dailyWindows=null;
   editor?.dispose();
   editor=null;
   swapEditor?.dispose();
@@ -568,12 +574,20 @@ get('sign-in').addEventListener('submit',async event => {
     const inAdmin=()=>gen===generation && active?.view==='admin-swaps';
     const requestAdmin=(view,body)=>inAdmin()?session.command(view,body):
       Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}));
+    const changedSchedule=()=>{
+      if(gen!==generation)return;
+      for(const key of snapshots.keys())if(key==='swaps'||key.startsWith('calendar:'))snapshots.delete(key);
+    };
     adminSwaps=createAdminSwaps({node,div,pill,current:inAdmin,query:requestAdmin,command:requestAdmin,
-      back:()=>{if(inAdmin())void show('central');},
-      changed:()=>{
-        if(gen!==generation)return;
-        for(const key of snapshots.keys())if(key==='swaps'||key.startsWith('calendar:'))snapshots.delete(key);
-      }});
+      otherPending:date=>dailyWindows?.swapPending(date)?'Confira a decisão pendente na escala de '+civilLabel(date)+'.':'',
+      back:()=>{if(inAdmin())void show('central');},changed:changedSchedule});
+    dailyWindows=createDailyWindows({node,div,pill,identity:identity.label,render:renderDaily,
+      current:()=>gen===generation&&!!active,changed:changedSchedule,
+      command:(action,body)=>session.command('daily-'+action,body),
+      notify:()=>supportMonth?.updateWindows?.(),
+      confirmed:(date,status)=>supportMonth?.confirmed?.(date,status),
+      createSwaps:()=>createAdminSwaps({node,div,pill,current:()=>false,changed:changedSchedule,
+        otherPending:date=>adminSwaps?.pendingDate()===date?'Confira a decisão pendente em Central → Permutas.':''})});
     const inDirectory=()=>gen===generation && active?.area==='central' && ['personnel','leaves','vacations'].includes(active.view);
     const readPersonnel=(view,body)=>inDirectory()?session.command(view,body):
       Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}));
@@ -609,11 +623,11 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{

@@ -16,6 +16,7 @@ const assigned=r=>r.situacao==='DISPONÍVEL'&&!!r.militar;
 const denied=e=>['DENIED','MODULE_DENIED','EXPIRED'].includes(e?.code);
 
 export function renderDaily(holder,ui){
+  const document=holder.ownerDocument,window=document.defaultView;
   const {current,date,command,node,div,pill,back}=ui;
   const day=date.split('-').reverse().join('/'),flow=dailyFlow(ui);
   let item=null,state=null,edit=false,editing=false,dirty=false,busy=false,stale=false,reload=false;
@@ -140,6 +141,7 @@ export function renderDaily(holder,ui){
       const result=await flow.run(mode,state,item);
       if(!current()||!result)return;
       reload=true;
+      ui.settled?.(result.saved&&!result.stale?result.item?.status:null);
       if(result.pending){waiting(result.message);return;}
       item=result.item;
       state=result.state;
@@ -547,7 +549,7 @@ export function renderDaily(holder,ui){
     if(item?.status==='finalized'&&!editing){
       root.append(notice('Para arquivar no Drive ou baixar o PDF, abra esta data na Central.'));
       if(edit)root.append(button('Editar escala finalizada',()=>{
-        if(confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();}
+        if(window.confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();}
       }));
     }
     const checks=div('bd-checks');
@@ -564,6 +566,8 @@ export function renderDaily(holder,ui){
     if(edit&&!stale)checks.append(info());
     root.append(checks);
     const frame=div('bd-grid');
+    // Adopt the board into its destination before binding gestures to its viewport.
+    root.append(frame);
     const drag=active?dailyDrag(frame,(from,to)=>{
       if(!current()||busy||swapDialog||!frame.isConnected||root.querySelector('dialog[open]'))return;
       apply(()=>moveDaily(state,from,to));
@@ -610,15 +614,14 @@ export function renderDaily(holder,ui){
       if(focus)[...board.querySelectorAll('[data-dest]')].find(r=>r.dataset.dest===focus)?.focus({preventScroll:true});
     }
     layout();
-    root.append(frame);
     const ribbon=root.querySelector('.bd-ribbon'),bar=ribbon?.querySelector('.bd-actions');
-    measure=new ResizeObserver(()=>{
+    measure=new window.ResizeObserver(()=>{
       if(!frame.isConnected)return;
       layout();
       if(!ribbon)return;
       const height=ribbon.offsetHeight||bar.offsetHeight;
       const nav=document.querySelector('#inside > nav');
-      root.style.setProperty('--bd-nav',(nav?.offsetHeight||51)+'px');
+      root.style.setProperty('--bd-nav',(nav?.offsetHeight??0)+'px');
       root.style.setProperty('--bd-tools',height+'px');
     });
     measure.observe(frame);
@@ -626,5 +629,6 @@ export function renderDaily(holder,ui){
     if(active&&poolScroll)frame.querySelector('.bd-pool .bd-options').scrollTop=poolScroll;
   }
   if(flow.task())waiting();else void load();
-  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,refresh:()=>!swapDialog&&(flow.task()?save('check'):load())};
+  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,dispose:()=>measure?.disconnect(),
+    refresh:()=>!swapDialog&&(flow.task()?save('check'):load())};
 }

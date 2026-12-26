@@ -77,6 +77,26 @@ export function renderExtraMonth(content,ui){
   const root=div('bn-extra-month');
   content.append(root);
   let month=today().slice(0,7),selected=null,calendar=null,editor=null,loading=false,version=0;
+  let inline,windowList,updateDay;
+  const windows=daily?ui.windows:null;
+  const review=!!ui.swapReview;
+  function dispose(){
+    editor?.dispose?.();
+    inline?.release();
+    inline=null;
+  }
+  function updateWindows(){
+    if(!current()||!windowList?.isConnected||editor)return;
+    const links=[];
+    for(const {date,open,pending} of windows.list()){
+      if(!open&&!pending)continue;
+      const label=(pending?'Conferir envio de ':'Ir para ')+civil(date);
+      links.push(button('bd-window-link'+(pending?' bd-wait':''),label,()=>openEditor(null,date)));
+    }
+    windowList.hidden=!links.length;
+    windowList.replaceChildren(...links);
+    if(links.length)windowList.append(node('span','','Mantenha esta janela aberta enquanto edita as escalas.'));
+  }
 
   function button(css,label,fn,accessible=label){
     const element=node('button',css,label),ticket=version;
@@ -98,14 +118,18 @@ export function renderExtraMonth(content,ui){
   }
   function openEditor(original,date){
     if(!current()||editor||loading||(!daily&&!calendar?.edit&&!pending.has(key)))return;
+    if(windows?.open(date,{review,editSwaps:ui.editSwaps}))return;
+    if(windows)inline=windows.inline(date,review);
     const ticket=++version;
     const isCurrent=()=>current()&&ticket===version;
     const holder=div('bn-extra-editor-host');
     root.replaceChildren(holder);
-    editor=(ui.openDaily||renderExtraEditor)(holder,{...ui,current:isCurrent,original,date,
+    if(windows)holder.before(message('O navegador bloqueou a nova janela. A escala abriu aqui. Para editar mais de uma data, permita pop-ups para este site.'));
+    editor=(ui.openDaily||renderExtraEditor)(holder,{...ui,...inline,current:isCurrent,original,date,
       calendarDay:calendar?.days.find(d=>d.dateIso===date),
       back:(reload=false)=>{
         if(!isCurrent())return;
+        dispose();
         editor=null;
         if(pending.has(key))back();
         else if(calendar&&!reload)draw();
@@ -118,7 +142,7 @@ export function renderExtraMonth(content,ui){
         const target=dateIso||date;
         void load(target.slice(0,7),target,'Alteração confirmada na Central.');
       },
-      denied:()=>{if(isCurrent())denied();}
+      denied:()=>{if(isCurrent()){dispose();denied();}}
     });
     holder.scrollIntoView({block:'nearest'});
   }
@@ -186,7 +210,13 @@ export function renderExtraMonth(content,ui){
       if(daily){
         const label=!edit?'Consultar escala':!known?'Abrir escala':day.status==='none'?'Montar escala':
           day.status==='draft'?'Abrir rascunho':'Ver escala finalizada';
-        detail.append(button('bn-extra-plan',label,()=>openEditor(null,day.dateIso)));
+        const launch=button('bn-extra-plan',label,()=>openEditor(null,day.dateIso));
+        if(windows){
+          launch.title='Abrir a escala de '+civil(day.dateIso)+' em outra janela';
+          launch.setAttribute('aria-description',launch.title);
+          launch.classList.add('bd-launch');
+        }
+        detail.append(launch);
       }else if(edit)detail.append(button('bn-extra-plan','Planejar serviço',()=>openEditor(null,day.dateIso)));
       if(day.active.length)detail.append(node('h3','',countLabel(day.active.length)+' de 24h'),names);
       else detail.append(node('p','bn-extra-empty','Nenhum serviço extra planejado para este dia.'));
@@ -237,6 +267,25 @@ export function renderExtraMonth(content,ui){
     }
     const board=node('section','card bn-extra-calendar',controls,summaryLine,grid,legend);
     root.replaceChildren(top);
+    if(windows){
+      windowList=div('bd-windows');
+      windowList.setAttribute('aria-label','Escalas abertas e envios pendentes');
+      windowList.setAttribute('role','group');
+      top.append(windowList);
+      updateWindows();
+      updateDay=(date,status)=>{
+        if(!current()||editor||ticket!==version||!known||!['draft','finalized'].includes(status))return;
+        const day=days.find(d=>d.dateIso===date);
+        if(!day)return;
+        day.status=status;
+        day.label=labels[status];
+        const cell=buttons.get(date);
+        cell.dataset.status=status;
+        cell.title=[dayTitle(date),day.label,day.active.length?countLabel(day.active.length):'Sem reforços'].join(' · ');
+        cell.setAttribute('aria-label',cell.title);
+        if(selected===date)select(day);
+      };
+    }
     if(confirmation)root.append(message(confirmation,'bn-extra-ok'));
     if(!known)root.append(message('A situação das escalas diárias está indisponível. Os serviços extras do mês foram carregados.'));
     root.append(div('bn-extra-board',board,detail));
@@ -275,6 +324,7 @@ export function renderExtraMonth(content,ui){
     openEditor(null,selected);
   }else void load(month);
   return {
+    dispose,updateWindows,confirmed:(date,status)=>updateDay?.(date,status),
     dirty:()=>!!editor?.dirty()||pending.has(key),
     canLeave:()=>!editor||editor.canLeave(),
     refresh:()=>editor?editor.refresh():load(month,selected)

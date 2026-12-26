@@ -13,7 +13,7 @@ export function filterAdminSwaps(rows,{search='',status='',from='',to=''}={}) {
     (!q || [row.militaryIn,row.militaryOut,row.rgIn,row.rgOut].some(v=>normalized(v).includes(q))));
 }
 
-export function createAdminSwaps({node,div,pill,query,command,current,back,changed}) {
+export function createAdminSwaps({node,div,pill,query,command,current,back,changed,otherPending}) {
   let ui, dialog, ticket=0, busy=false, pending=null, disposed=false;
   let group='pending', year, search='', status='', from='', to='', limit=batch;
   const visible=()=>!disposed && (ui?.day?ui.day.current():current());
@@ -52,7 +52,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     return pill(label||'Outra',{pending:'amber',authorized:'',cancelled:'asw-red',duplicate:'violet'}[row.statusKey]??'grey');
   }
   function allowed(row){
-    if(!ui.edit || pending || !Array.isArray(row.actions))return [];
+    if(!ui.edit || pending || otherPending?.(row.serviceIso) || !Array.isArray(row.actions))return [];
     if(ui.day)return row.statusKey==='pending'?['authorize','deny'].filter(k=>row.actions.includes(k)):[];
     return Object.keys(actionLabels).filter(k=>row.actions.includes(k));
   }
@@ -218,7 +218,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     return Boolean(dialog?.querySelector('[name=swapReason]')?.value.trim());
   }
   function close(){
-    if(!modified() || window.confirm('Descartar a justificativa que você escreveu?'))dismiss();
+    if(!modified() || dialog.ownerDocument.defaultView.confirm('Descartar a justificativa que você escreveu?'))dismiss();
   }
   function detailBody(row,action){
     const title=node('h2','',action?actionLabels[action]:'Detalhes da permuta');
@@ -242,7 +242,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     dialog=node('dialog','asw-dialog');
     dialog.setAttribute('aria-labelledby','asw-heading');
     dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-    document.body.append(dialog);
+    ui.feedback.ownerDocument.body.append(dialog);
     function summary(){
       const panel=detailBody(row);
       const fields=node('dl','asw-fields');
@@ -258,7 +258,8 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
         const controls=div('asw-actions');
         for(const action of actions)controls.append(button(actionLabels[action],'asw-'+action,'adminAction',()=>decide(row,action,summary),action));
         panel.append(controls);
-      }else if(pending)panel.append(notice('Confira a decisão pendente na lista antes de iniciar outra.','warn'));
+      }else if(otherPending?.(row.serviceIso))panel.append(notice(otherPending(row.serviceIso),'warn'));
+      else if(pending)panel.append(notice('Confira a decisão pendente na lista antes de iniciar outra.','warn'));
       else if(!ui.edit)panel.append(notice('Somente consulta.'));
       if(dialog.open)dialog.querySelector('h2').focus();
     }
@@ -278,11 +279,13 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     const error=node('p','asw-issue');error.setAttribute('role','alert');
     reason.oninput=()=>{error.textContent='';reason.removeAttribute('aria-invalid');};
     const undo=button('Voltar','asw-review','adminUndo',()=>{
-      if(!modified() || window.confirm('Descartar a justificativa que você escreveu?'))summary();
+      if(!modified() || dialog.ownerDocument.defaultView.confirm('Descartar a justificativa que você escreveu?'))summary();
     });
     const confirm=button({authorize:'Confirmar autorização',deny:'Confirmar indeferimento',
       cancel:'Confirmar cancelamento',duplicate:'Confirmar duplicidade'}[action],
       'asw-final asw-'+action,'adminConfirm',()=>{
+        const elsewhere=otherPending?.(row.serviceIso);
+        if(elsewhere){error.textContent=elsewhere;return;}
         if(pending || !allowed(row).includes(action) || !ui.rows.includes(row) || !dialog?.contains(confirm))return;
         const text=reason.value.trim();
         if(required && !text){
@@ -322,7 +325,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     if(!busy && ui.canEdit){
       const line=div('asw-options',button('Consultar resultado','asw-review','adminReceipt',()=>submit()));
       if(pending.checked)line.append(button('Encerrar tentativa sem registro','asw-link','adminResolve',()=>{
-        if(window.confirm('Conferir novamente e encerrar a tentativa somente se a decisão não tiver sido gravada?'))void submit(null,true);
+        if(ui.feedback.ownerDocument.defaultView.confirm('Conferir novamente e encerrar a tentativa somente se a decisão não tiver sido gravada?'))void submit(null,true);
       }));
       box.append(line);
     }
