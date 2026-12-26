@@ -113,6 +113,49 @@ const valid=(data,date)=>data?.ok===true&&data.dateIso===date&&hash(data.revisio
 const denied=e=>['DENIED','MODULE_DENIED','EXPIRED'].includes(e?.code);
 const signature=r=>JSON.stringify([r.text,r.mode,r.wings,r.weekdays,r.date,r.startDate,r.endDate,r.active]);
 
+// One instance per editor. A roster draft and its undo stack never contain
+// the full set of rules. Only use a verified live preview or a Central reply.
+export function dailyNotesReader(date,request,now=Date.now){
+  let snapshot=null,at=0,pending=null,generation=0;
+  function clear(){
+    generation++;
+    snapshot=pending=null;
+  }
+  function remember(data){
+    if(!valid(data,date))throw Error('Invalid observations');
+    const {requestId,savedId,...current}=data;
+    snapshot=current;
+    at=now();
+    return current;
+  }
+  function preview(sources){
+    clear();
+    const data=sources?.preview?.observations;
+    if(sources?.notesReady===true&&sources.dateIso===date&&valid(data,date)&&
+       data.wing===Number(sources.preview.ala))remember(data);
+  }
+  function saved(data){
+    clear();
+    remember(data);
+  }
+  function read(force=false){
+    if(pending)return pending;
+    const age=now()-at;
+    if(!force&&snapshot&&age>=0&&age<30000)return Promise.resolve(snapshot);
+    snapshot=null;
+    const ticket=generation;
+    pending=Promise.resolve().then(()=>{
+      if(ticket!==generation)throw Error('Obsolete observations');
+      return request();
+    }).then(data=>{
+      if(ticket!==generation)throw Error('Obsolete observations');
+      return remember(data);
+    }).finally(()=>{if(ticket===generation)pending=null;});
+    return pending;
+  }
+  return {read,preview,saved,clear};
+}
+
 // Keep the editorial revision out of the roster's undo stack. Only a response
 // for this dialog, date and original request can settle its pending save.
 export function dailyNotes(root,ui){
@@ -163,7 +206,7 @@ export function dailyNotes(root,ui){
     const area=div('bd-note-area'),compare=div('bd-note-compare');
     const notice=node('p','bd-message');
     notice.setAttribute('role','status');
-    const reload=button('Atualizar programações',load);
+    const reload=button('Atualizar programações',()=>load(true));
     const back=button('Voltar',()=>{
       if(!dirty()||win.confirm('Descartar as alterações não salvas desta observação?'))finish();
     });
@@ -260,19 +303,20 @@ export function dailyNotes(root,ui){
       subtitle.textContent='Escala de '+civil(date)+' · Ala '+data.wing;
       accept(data,saved);
     }
-    async function load(){
+    async function load(force=false){
       if(!live()||busy||task())return;
       busy='read';
       status('Consultando as observações na Central…');
       let data;
       try{
-        data=await command('notes',{dateIso:date});
+        data=await ui.read(force);
         if(!live())return;
         if(!valid(data,date))throw Error();
       }catch(e){
         if(!live())return;
         if(denied(e)){block();return;}
         busy='';
+        ui.conflict?.();
         status('Não foi possível atualizar as observações. Tente novamente.','bd-warning');
         return;
       }

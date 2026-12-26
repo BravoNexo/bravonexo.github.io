@@ -3,7 +3,7 @@ import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,sugge
 import {dailyFlow} from './daily-flow.mjs?v=1.18';
 import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.22';
 import {dailyDrag} from './daily-drag.mjs?v=1.20';
-import {dailyNotes} from './daily-notes.mjs?v=1.22';
+import {dailyNotes,dailyNotesReader} from './daily-notes.mjs?v=1.22.1';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
 const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
@@ -32,14 +32,22 @@ export function renderDaily(holder,ui){
   let notesStale=false,notesQueued=false,readingNotes=false,disposed=false,notesGeneration=0;
   const notePending=()=>ui.pending.has('notes');
   const checkNotes=()=>notePending()||notesStale||notesQueued||readingNotes;
+  const reader=dailyNotesReader(date,()=>command('notes',{dateIso:date}));
+  function invalidateNotes(){
+    notesGeneration++;
+    reader.clear();
+  }
   const notes=dailyNotes(root,{
-    node,div,date,current,command,pending:ui.pending,edit:()=>editing&&!stale,
-    changed:()=>{ui.settled?.();showNotesStatus();},
-    conflict:()=>{notesGeneration++;notesStale=true;showNotesStatus();},
+    node,div,date,current,command,read:reader.read,pending:ui.pending,edit:()=>editing&&!stale,
+    changed:()=>{invalidateNotes();ui.settled?.();showNotesStatus();},
+    conflict:()=>{invalidateNotes();notesStale=true;showNotesStatus();},
     denied:blocked,
     accept:(snapshot,saved)=>{
       notesGeneration++;
-      try{syncNotes(snapshot);}catch{notesStale=true;}
+      try{
+        syncNotes(snapshot);
+        if(saved&&!notesQueued)reader.saved(snapshot);
+      }catch{reader.clear();notesStale=true;}
       if(saved){ui.changed();ui.notesChanged?.();}
       showNotesStatus();
     },
@@ -78,7 +86,9 @@ export function renderDaily(holder,ui){
     if(lines)lines.replaceWith(noteLines());
   }
   function queueNotes(){
+    invalidateNotes();
     notesQueued=true;
+    showNotesStatus();
     void readQueuedNotes();
   }
   async function readQueuedNotes(){
@@ -89,15 +99,17 @@ export function renderDaily(holder,ui){
     const ticket=++notesGeneration;
     showNotesStatus();
     try{
-      const fresh=await command('notes',{dateIso:date});
+      const fresh=await reader.read();
       if(disposed||!current()||ticket!==notesGeneration)return;
-      // A foreground edit or a roster operation may have started while the
-      // read was in transit. Recheck after it finishes, without closing it.
-      if(notes.active()||busy||flow.task())notesQueued=true;
+      // If the dialog joined this read it will accept the same snapshot.
+      // If it has already closed, update the day here instead.
+      if(notes.active())return;
+      if(busy||flow.task())notesQueued=true;
       else if(!notesQueued&&editing&&!stale)syncNotes(fresh);
     }catch(error){
       if(disposed||!current()||ticket!==notesGeneration)return;
       if(denied(error)){blocked();return;}
+      reader.clear();
       notesStale=true;
     }finally{
       readingNotes=false;
@@ -123,6 +135,7 @@ export function renderDaily(holder,ui){
   const title=()=>div('bn-extra-top',home(),node('strong','',day));
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
   function blocked(){
+    invalidateNotes();
     measure?.disconnect();
     notes.dispose();
     item=state=null;
@@ -165,6 +178,8 @@ export function renderDaily(holder,ui){
     if(flow.task()){waiting();return;}
     if(!leave())return;
     return run('Conferindo a escala de '+day+' na Central…',async()=>{
+      invalidateNotes();
+      notesQueued=false;
       const data=await command('read',{dateIso:date});
       if(!current())return;
       if(data.dateIso!==date||typeof data.edit!=='boolean'||data.item?.dateIso&&data.item.dateIso!==date)throw Error();
@@ -175,6 +190,7 @@ export function renderDaily(holder,ui){
         const sources=await command('prepare',{dateIso:date});
         if(!current())return;
         next=makeDailyState(date,sources);
+        if(!notesQueued&&!notePending())reader.preview(sources);
       }
       if(saved?.legacy){
         // Historic compositions have no reversible draft. Never replace one
@@ -230,6 +246,7 @@ export function renderDaily(holder,ui){
       stale=!!result.stale;
       edit=true;
       editing=item?.status!=='finalized'||dirty;
+      if(stale||!editing)invalidateNotes();
       if(item?.status==='finalized'&&!dirty)undo.length=redo.length=0;
       draw(result.message,stale||dirty||mode==='finish'&&editing?'bd-warning':'bd-success');
       if(result.output==='failed')root.prepend(notice('A escala foi finalizada, mas a saída para a planilha precisa de conferência na Central.','bd-warning'));
@@ -356,12 +373,17 @@ export function renderDaily(holder,ui){
   }
   function sources(){
     return run('Conferindo fontes do dia…',async()=>{
+      // If the new preview fails, a superseded background check must not
+      // leave the old draft ready for finalization without a fresh check.
+      if(readingNotes)notesStale=true;
+      invalidateNotes();
       const fresh=await command('prepare',{dateIso:date});
       if(!current())return;
       apply(()=>{
         const next=refreshDaily(state,fresh);
         if(swaps)syncSwaps(fresh.permutas);
         if(next.preview.observations?.rules){notesGeneration++;syncNotes(next.preview.observations);}
+        if(!notesQueued&&!notePending())reader.preview(fresh);
         return next;
       });
     });
@@ -729,6 +751,6 @@ export function renderDaily(holder,ui){
   }
   if(flow.task())waiting();else void load();
   return {dirty:()=>dirty||!!flow.task()||notes.dirty(),canLeave:leave,
-    dispose:()=>{disposed=true;notes.dispose();measure?.disconnect();},
+    dispose:()=>{disposed=true;invalidateNotes();notes.dispose();measure?.disconnect();},
     refresh:()=>!swapDialog&&!notes.active()&&(flow.task()?save('check'):load())};
 }
