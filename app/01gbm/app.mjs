@@ -1,16 +1,16 @@
 import { createServiceBoard } from './service-board.mjs?v=1.11';
 import { createCommander } from './commander.mjs?v=1.11';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.18';
+import { createSession } from './session.mjs?v=1.19';
 import { renderExtraMonth } from './extra-month.mjs?v=1.18';
-import {renderDaily} from './daily.mjs?v=1.18';
+import {renderDaily} from './daily.mjs?v=1.19';
 import { renderSupportMonth } from './support-month.mjs?v=1.16';
 import { createVacations } from './vacations.mjs?v=1.15';
 import { renderAdminPanel } from './admin-panel.mjs?v=1.18';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
-import { createAdminSwaps } from './admin-swaps.mjs?v=1.12';
+import { createAdminSwaps } from './admin-swaps.mjs?v=1.19';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.11';
@@ -220,6 +220,8 @@ function access(content,data,view,ticket) {
           for(const key of snapshots.keys())if(key.startsWith('calendar:'))snapshots.delete(key);
         },
         openDaily:view==='daily'?renderDaily:null,
+        swapReview:view==='daily'&&data.sections?.includes('swaps')?adminSwaps:null,
+        editSwaps:data.editSwaps===true,
         command:(action,body)=>current()?session.command((calendarView&&action==='month'?'extras':view)+'-'+action,body):
           Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'}))};
       supportMonth=calendarView?renderExtraMonth(content,ui):renderSupportMonth(content,view,ui);

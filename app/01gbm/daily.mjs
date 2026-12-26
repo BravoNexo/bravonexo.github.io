@@ -1,5 +1,5 @@
 import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,suggestDaily,changeDaily,
-  dailyReview} from './daily-model.mjs?v=1.18';
+  dailyReview,syncDailyPermutas} from './daily-model.mjs?v=1.19';
 import {dailyFlow} from './daily-flow.mjs?v=1.18';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
@@ -18,6 +18,10 @@ export function renderDaily(holder,ui){
   const day=date.split('-').reverse().join('/'),flow=dailyFlow(ui);
   let item=null,state=null,edit=false,editing=false,dirty=false,busy=false,stale=false,reload=false;
   const undo=[],redo=[],folded=new Set(),searches=new Map();
+  const swaps=ui.swapReview;
+  let swapDialog=null,swapSyncNeeded=false;
+  const undecided=()=>swaps?.pendingDate()===date;
+  const checkSwaps=()=>swapSyncNeeded||undecided();
   const root=div('bn-day');
   holder.replaceChildren(root);
 
@@ -33,7 +37,7 @@ export function renderDaily(holder,ui){
     text.setAttribute('role','status');
     return text;
   }
-  const leave=()=>!busy&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
+  const leave=()=>!busy&&!swapDialog&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
   function home(){return button('Voltar ao calendário',()=>{if(leave())back(reload);},'bn-extra-home');}
   const title=()=>div('bn-extra-top',home(),node('strong','',day));
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
@@ -106,14 +110,26 @@ export function renderDaily(holder,ui){
       state=next;
       edit=data.edit&&!saved?.legacy;
       editing=edit&&saved?.status!=='finalized';
-      dirty=stale=false;
+      dirty=stale=swapSyncNeeded=false;
       undo.length=redo.length=0;
+      // Saved drafts can predate requests or decisions made elsewhere.
+      if(swaps&&editing&&saved){
+        try{
+          const response=await command('swap-source',{dateIso:date});
+          if(!current())return;
+          syncSwaps(response);
+        }catch(error){
+          if(!current())return;
+          if(denied(error))throw error;
+          swapSyncNeeded=true;
+        }
+      }
       draw(saved?.legacy?'Escala histórica disponível para consulta.':
         editing&&item?'Rascunho da Central. Use Atualizar dados do dia para conferir as mudanças sem refazer a distribuição.':'');
     });
   }
   async function save(mode){
-    if(!flow.task()&&(!editing||stale))return;
+    if(!flow.task()&&(!editing||stale||mode==='finish'&&checkSwaps()))return;
     return run(mode==='finish'?'Salvando o rascunho e conferindo a escala oficial…':
       mode==='save'?'Salvando o rascunho…':'Conferindo a solicitação da escala…',async()=>{
       const result=await flow.run(mode,state,item);
@@ -146,6 +162,70 @@ export function renderDaily(holder,ui){
     root.append(dlg);
     dlg.showModal();
     return {body,close,error:text=>{msg.hidden=false;msg.textContent=text;dlg.scrollTop=0;}};
+  }
+  // A Central decision is independent of local edits. Update all snapshots
+  // atomically so undo/redo can change the roster but never undo a decision.
+  function syncSwaps(response){
+    const update=snapshot=>syncDailyPermutas(snapshot,response);
+    const next=update(state),past=undo.map(update),future=redo.map(update);
+    state=next;
+    undo.splice(0,undo.length,...past);
+    redo.splice(0,redo.length,...future);
+    swapSyncNeeded=false;
+  }
+  function reviewSwaps(){
+    if(!swaps||swapDialog||!editing||stale||flow.task())return;
+    const dlg=node('dialog','bd-dialog bd-swaps');
+    const label='Permutas de '+day;
+    dlg.setAttribute('aria-label',label);
+    const panel=div('bd-body');
+    const visible=()=>current()&&swapDialog===dlg&&dlg.open&&dlg.isConnected;
+    function close(){
+      if(!visible()||swaps.blocked())return;
+      swaps.suspend();
+      swapDialog=null;
+      dlg.close();dlg.remove();
+      draw();
+      root.querySelector('.bd-open-swaps')?.focus({preventScroll:true});
+    }
+    dlg.oncancel=e=>{e.preventDefault();close();};
+    dlg.append(div('bd-caption',node('h2','',label),button('Fechar',close)),panel);
+    swapDialog=dlg;
+    root.append(dlg);
+    dlg.showModal();
+    swaps.renderDay(panel,{
+      dateIso:date,edit:ui.editSwaps===true,current:visible,command,
+      needsRefresh:()=>{swapSyncNeeded=true;},
+      load:async()=>{
+        // Only the public scale projection may enter a draft. Keep reasons,
+        // administrative actions and receipts inside the review panel.
+        const data=await command('swap-review',{dateIso:date});
+        if(!visible())return;
+        if(data?.dateIso!==date || !Array.isArray(data.records) ||
+          data.records.some(r=>r.serviceIso!==date))throw Error();
+        const same=(source)=>{
+          const entries=new Map(source.map(r=>[r.requestId,r]));
+          return source.length===data.records.length && data.records.every(r=>{
+            const s=entries.get(r.requestId);
+            return s && s.rgIn===r.rgIn && s.rgOut===r.rgOut && s.statusKey===r.statusKey &&
+              (!r.decisionRevision || !s.decisionRevision || s.decisionRevision===r.decisionRevision);
+          });
+        };
+        if(swapSyncNeeded || !same(state.sources.permutas)){
+          swapSyncNeeded=true;
+          try{
+            const response=await command('swap-source',{dateIso:date});
+            if(!visible())return;
+            if(!same(response.records))throw Error();
+            syncSwaps(response);
+          }catch(error){
+            if(denied(error))throw error;
+            return {...data,syncFailed:true};
+          }
+        }
+        return data;
+      }
+    });
   }
   function history(from,to){
     to.push(state);
@@ -182,7 +262,11 @@ export function renderDaily(holder,ui){
     return run('Conferindo fontes do dia…',async()=>{
       const fresh=await command('prepare',{dateIso:date});
       if(!current())return;
-      apply(()=>refreshDaily(state,fresh));
+      apply(()=>{
+        const next=refreshDaily(state,fresh);
+        if(swaps)syncSwaps(fresh.permutas);
+        return next;
+      });
     });
   }
   function guard(advanced){
@@ -335,11 +419,24 @@ export function renderDaily(holder,ui){
       const b=button(label,fn);
       b.disabled=disabled;
       bar.append(b);
+      return b;
     };
     add('Desfazer',()=>history(undo,redo),!undo.length);
     add('Refazer',()=>history(redo,undo),!redo.length);
-    add('Atualizar dados do dia',sources);
-    add('Aplicar permutas',()=>apply(()=>changeDaily(state,{action:'permutas'})),!state.sources.permutas.length);
+    const refresh=add('Atualizar dados do dia',sources);
+    if(swaps){
+      refresh.classList.add('bd-refresh-day');
+      const n=state.sources.permutas.filter(r=>r.statusKey==='pending').length;
+      const count=checkSwaps()?'Conferir':n+' '+(n===1?'pendente':'pendentes');
+      const open=button('Permutas',reviewSwaps,'bd-open-swaps'+(n||checkSwaps()?' bd-pending':''));
+      open.append(node('span','bd-swap-count',count));
+      open.setAttribute('aria-label','Permutas · '+count);
+      open.setAttribute('aria-haspopup','dialog');
+      bar.append(open);
+    }
+    const ready=state.sources.permutas.some(r=>r.statusKey==='authorized' && r.participantsEligible===true &&
+      !r.hasFormerParticipant && !state.draft.appliedPermutaKeys?.[r.requestKey]);
+    add('Aplicar permutas',()=>apply(()=>changeDaily(state,{action:'permutas'})),checkSwaps()||!ready);
     add('Sugerir guarda',()=>guard(false));
     add('Guarda avançada',()=>guard(true));
     return bar;
@@ -361,7 +458,9 @@ export function renderDaily(holder,ui){
       }));
     }
     if(active){
-      root.append(div('bd-save',button('Salvar rascunho',()=>save('save')),button('Finalizar escala',review,'bd-main')));
+      const finish=button('Finalizar escala',review,'bd-main');
+      finish.disabled=checkSwaps();
+      root.append(div('bd-save',button('Salvar rascunho',()=>save('save')),finish));
       const vacant=slots.filter(s=>s.required).length;
       const stats=div('bd-stats');
       for(const [total,label] of [[available.length,'Disponíveis'],[vacant,'Vagas obrigatórias'],[state.sources.ras.length,'RAS']]){
@@ -370,6 +469,9 @@ export function renderDaily(holder,ui){
         stats.append(stat);
       }
       root.append(stats,tools());
+      if(checkSwaps())root.append(notice(undecided()?
+        'Abra Permutas e consulte o resultado da decisão antes de aplicar as trocas ou finalizar.':
+        'Abra Permutas para atualizar a lista antes de aplicar as trocas ou finalizar. Os ajustes da escala foram mantidos.','bd-warning'));
       const {blockers,warnings}=dailyReview(state),all=[...blockers,...warnings];
       if(all.length)root.append(section('warnings','Conferir antes de finalizar ('+all.length+')',
         div('bd-alerts',...all.map(t=>node('p','',t))),true));
@@ -406,5 +508,5 @@ export function renderDaily(holder,ui){
     root.append(frame);
   }
   if(flow.task())waiting();else void load();
-  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,refresh:()=>flow.task()?save('check'):load()};
+  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,refresh:()=>!swapDialog&&(flow.task()?save('check'):load())};
 }

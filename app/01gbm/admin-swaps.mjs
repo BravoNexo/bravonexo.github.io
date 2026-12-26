@@ -16,7 +16,7 @@ export function filterAdminSwaps(rows,{search='',status='',from='',to=''}={}) {
 export function createAdminSwaps({node,div,pill,query,command,current,back,changed}) {
   let ui, dialog, ticket=0, busy=false, pending=null, disposed=false;
   let group='pending', year, search='', status='', from='', to='', limit=batch;
-  const visible=()=>!disposed && current();
+  const visible=()=>!disposed && (ui?.day?ui.day.current():current());
   const history=()=>group==='history';
   function button(label,css,key,click,value='') {
     const part=node('button','asw-btn '+css,label);
@@ -46,11 +46,14 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     return div('asw-pair',person('Entra','',row.militaryIn,row.rgIn),person('Sai','blue',row.militaryOut,row.rgOut));
   }
   function badge(row) {
+    if(ui.day && row.statusKey==='cancelled' && row.cancellationReason?.startsWith('Indeferida: '))
+      return pill('Indeferida','asw-red');
     const label=row.statusKey==='other'?row.statusLabel:statusLabels[row.statusKey];
     return pill(label||'Outra',{pending:'amber',authorized:'',cancelled:'asw-red',duplicate:'violet'}[row.statusKey]??'grey');
   }
   function allowed(row){
     if(!ui.edit || pending || !Array.isArray(row.actions))return [];
+    if(ui.day)return row.statusKey==='pending'?['authorize','deny'].filter(k=>row.actions.includes(k)):[];
     return Object.keys(actionLabels).filter(k=>row.actions.includes(k));
   }
   function card(row){
@@ -60,12 +63,19 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     if(row.deadlineKey==='late')tags.append(pill('Fora do prazo','grey'));
     const review=button(allowed(row).length?'Analisar':'Detalhes','asw-review','adminReview',()=>details(row));
     review.setAttribute('aria-label',review.textContent+' · '+time.textContent+' · '+row.militaryIn+' e '+row.militaryOut);
-    const li=node('li','asw-card',time,participants(row),tags,review);
+    const li=node('li','asw-card',...(ui.day?[]:[time]),participants(row),tags,review);
     li.dataset.adminRow='';
     return li;
   }
   function paint(){
     const {list,summary,more}=ui;
+    if(ui.day){
+      const rows=ui.rows,n=rows.length,count=rows.filter(r=>r.statusKey==='pending').length;
+      summary.textContent=n?(n===1?'1 permuta':n+' permutas')+' · '+count+
+        (count===1?' pendente de análise':' pendentes de análise'):'Nenhuma permuta para esta data.';
+      list.replaceChildren(...rows.map(card));
+      return;
+    }
     const wrongYear=history() && [from,to].some(d=>d && !d.startsWith(year+'-'));
     const invalid=wrongYear || (from && to && from>to);
     const matches=invalid?[]:filterAdminSwaps(ui.rows,{search,status:history()?status:'pending',from,to});
@@ -134,7 +144,41 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     }
     return line;
   }
+  async function loadDay(){
+    const run=++ticket,{day,results}=ui;
+    const valid=()=>run===ticket && visible();
+    ui.edit=false;ui.rows=[];
+    results.replaceChildren(notice('Consultando as permutas do dia…'));
+    results.setAttribute('aria-busy','true');
+    // A pending receipt can be checked on reopening. Serialize that check
+    // with this read to prevent an older list replacing a newer decision.
+    ui.tools.inert=ui.progress.inert=true;
+    try{
+      const data=await day.load();
+      if(!valid())return;
+      if(data?.dateIso!==day.dateIso || !Array.isArray(data.records) ||
+        data.records.some(r=>r.serviceIso!==day.dateIso))throw Error();
+      ui.rows=data.records.slice().sort((a,b)=>Number(b.statusKey==='pending')-Number(a.statusKey==='pending'));
+      ui.edit=ui.canEdit && data.edit===true;
+      ui.mode.replaceChildren(pill(ui.edit?'Consulta e edição':'Somente consulta',ui.edit?'':'blue'));
+      ui.summary=node('p','asw-summary');
+      ui.summary.setAttribute('role','status');
+      ui.list=node('ul','asw-list');
+      results.replaceChildren(ui.summary,ui.list);
+      paint();
+      if(data.syncFailed)results.prepend(notice('Confira a lista novamente em Atualizar permutas antes de aplicar as trocas. Sua distribuição foi mantida.','warn'));
+    }catch(error){
+      if(!valid())return;
+      ui.mode.replaceChildren();
+      results.replaceChildren(notice(error?.code==='MODULE_DENIED'?
+        'A análise de permutas não está liberada para esta conta.':
+        'Não foi possível consultar as permutas do dia. Use Atualizar permutas. Seus ajustes foram mantidos.','error'));
+    }finally{
+      if(valid()){results.removeAttribute('aria-busy');ui.tools.inert=ui.progress.inert=false;}
+    }
+  }
   async function load() {
+    if(ui.day)return loadDay();
     const run=++ticket;
     ui.edit=false;ui.rows=[];
     ui.tools.replaceChildren(navigation());
@@ -263,6 +307,11 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     const box=ui.progress;
     box.replaceChildren();
     if(!pending)return;
+    if(ui.day && (pending.date!==ui.day.dateIso || pending.ref.revisionMode ||
+        !['authorize','deny'].includes(pending.ref.action))){
+      box.append(notice('Há uma decisão de '+civil(pending.date)+' aguardando confirmação. Confira o resultado em Central → Permutas.','warn'));
+      return;
+    }
     const id=pending.ref.operationId;
     const intro=node('strong','',actionLabels[pending.ref.action]+' · '+civil(pending.date));
     const info=node('p','',busy?'Aguarde a confirmação.':pending.checked?
@@ -282,6 +331,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     if(busy || !pending || !visible())return;
     busy=true;
     const {ref}=pending;
+    const {day}=ui;
     const payload=body || (resolve?{...ref,resolve:true}:ref);
     ui.feedback.replaceChildren();
     showPending();
@@ -289,7 +339,8 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     ui.tools.inert=ui.results.inert=true;
     let state;
     try{
-      const result=await command(body?'admin-swap-write':'admin-swap-receipt',payload);
+      const result=day?await day.command(body?'swap-write':'swap-receipt',{...payload,dateIso:day.dateIso}):
+        await command(body?'admin-swap-write':'admin-swap-receipt',payload);
       if(disposed || pending?.ref!==ref)return;
       if(result.requestId===ref.requestId && result.operationId===ref.operationId)state=result.state;
     }catch(error){
@@ -311,12 +362,14 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     }
     if(state==='confirmed'){
       pending=null;changed();
-      inform(outcomes[ref.action],'success');
+      day?.needsRefresh();
+      inform(outcomes[ref.action]+(day&&ref.action==='authorize'?' Use Aplicar permutas na escala para efetuar a troca.':''),'success');
     }else if(state==='abandoned' && !body){
       pending=null;
       inform('Tentativa encerrada sem registro. Confira a situação antes de tomar outra decisão.','warn');
     }else if(body && ['conflict','invalid','notSent'].includes(state)){
       pending=null;
+      if(state==='conflict')day?.needsRefresh();
       inform(state==='conflict'?'A permuta mudou ou há um impedimento. Revise a situação atual antes de decidir.':
         state==='invalid'?'A decisão foi recusada. Confira as regras e a justificativa.':
         'A conferência parou antes do envio. Nenhuma decisão foi enviada.','error');
@@ -339,6 +392,16 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     content.append(div('asw-panel',header,ui.feedback,ui.progress,ui.tools,ui.results));
     showPending();void load();
   }
+  function renderDay(content,day){
+    if(disposed || busy || !day.current())return;
+    dismiss();
+    const mode=div('asw-mode');
+    const tools=div('asw-line',mode,button('Atualizar permutas','asw-link','dayRefresh',()=>void load()));
+    ui={day,mode,canEdit:day.edit===true,tools,results:div('asw-results'),
+      feedback:div('asw-feedback'),progress:div('asw-progress')};
+    content.append(div('asw-panel',tools,ui.feedback,ui.progress,ui.results));
+    showPending();void load();
+  }
   function suspend(keepFilters=false){
     ticket++;dismiss();ui=null;
     if(!keepFilters){search=from=to=status='';limit=batch;group='pending';year=null;}
@@ -346,5 +409,6 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
   function reset(){
     disposed=true;suspend();pending=null;
   }
-  return {render,reset,suspend,blocked:()=>busy,dirty:()=>Boolean(pending || modified()),pending:()=>Boolean(pending)};
+  return {render,renderDay,reset,suspend,blocked:()=>busy,dirty:()=>Boolean(pending || modified()),
+    pending:()=>Boolean(pending),pendingDate:()=>pending?.date};
 }

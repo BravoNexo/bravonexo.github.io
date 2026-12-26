@@ -167,6 +167,39 @@ function authorizedPermutas({dateIso, sources}) {
       || Number(a.createdSort || 0) - Number(b.createdSort || 0)
       || requestKeyOf(a).localeCompare(requestKeyOf(b)));
 }
+
+// A decision belongs to Central, not to the local undo stack. Update the
+// operational rows only, without applying an authorized swap or rebuilding
+// the draft. The administrative review contains additional private fields.
+const swapFields = ['requestId','requestKey','sourceRow','serviceDate','serviceIso','militaryIn','rgIn','qbmpIn',
+  'militaryOut','rgOut','qbmpOut','status','statusKey','statusLabel','hasFormerParticipant','participantsEligible',
+  'hasExternalParticipant','eligibilityReason','scaleMilitaryIn','decisionRevision'];
+export function syncDailyPermutas(state, response) {
+  const day = state?.dateIso;
+  assert(state?.version === 1 && state.preview?.data === day && Array.isArray(state.sources?.permutas) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && response?.dateIso === day && response.period === 'day' &&
+    response.ok !== false && Array.isArray(response.records), 'A consulta de permutas não corresponde ao dia da escala.');
+  const seen = new Set();
+  const permutas = response.records.map(row => {
+    const invalid = 'A lista de permutas do dia está incompleta ou divergente.';
+    assert(row?.serviceIso === day && row.hasFormerParticipant === false && typeof row.participantsEligible === 'boolean' &&
+      [row.rgIn,row.rgOut].every(rg => typeof rg === 'string' && /^[1-9]\d{2,11}$/.test(rg)) &&
+      typeof row.requestKey === 'string' && /^[a-f0-9]{24}$/.test(row.requestKey) &&
+      Number.isSafeInteger(row.sourceRow) && row.sourceRow >= 2 && !seen.has(row.sourceRow) &&
+      (!Object.hasOwn(row,'decisionRevision') || typeof row.decisionRevision === 'string' && /^[a-f0-9]{64}$/.test(row.decisionRevision)) &&
+      typeof row.statusKey === 'string' && row.statusKey,invalid);
+    seen.add(row.sourceRow);
+    const result = {};
+    for (const field of swapFields) {
+      if (!Object.hasOwn(row,field)) continue;
+      assert(['string','boolean','number'].includes(typeof row[field]),invalid);
+      result[field] = row[field];
+    }
+    return result;
+  });
+  return {...state,sources:{...state.sources,permutas}};
+}
+
 function sourceBundle(dateIso,{preview,ras,permutas,officers}) {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(dateIso) && preview?.data === dateIso &&
     Array.isArray(preview.funcoes) && preview.funcoes.length && Array.isArray(preview.disponiveis),
@@ -1191,6 +1224,19 @@ export function dailyReview(state) {
   const pending = sources.permutas.filter(row=>row.statusKey==='pending').length;
   if (missing.length) warnings.add(`${missing.length} permuta(s) autorizada(s) ainda não aplicada(s).`);
   if (pending) warnings.add(`${pending} permuta(s) pendente(s) de análise.`);
+  // Revocation never moves a person automatically, even when the substitute
+  // is currently in the available pool rather than in an assigned position.
+  const unbound = new Set(Object.keys(draft.appliedPermutaKeys));
+  for (const card of [...draft.funcoes,...draft.disponiveis]) {
+    if (!card.permutaRequestKey) continue;
+    unbound.delete(card.permutaRequestKey);
+    if (!swaps.some(row=>requestKeyOf(row)===card.permutaRequestKey && rgOf(row.rgIn)===rgOf(card.rg)))
+      warnings.add(`Confira a autorização da permuta de ${card.militar}.`);
+  }
+  for (const key of unbound) {
+    if (!swaps.some(row=>requestKeyOf(row)===key))
+      warnings.add(`Confira a autorização da permuta ${draft.appliedPermutaKeys[key]} aplicada na escala.`);
+  }
   if (!sources.serviceOfficers?.officialDay?.scheduled) warnings.add('Oficial de Dia não localizado.');
   if (!sources.serviceOfficers?.medical?.medical) warnings.add('Oficial Médico não localizado.');
   for (const slot of draft.funcoes.filter(visible)) {
@@ -1201,8 +1247,6 @@ export function dailyReview(state) {
     for (const warning of slot.manualWarnings || []) warnings.add(warning);
     if (slot.manualExternal?.pendingIdentification) warnings.add(`RG ${rg} com identificação pendente.`);
     if (slot.isExtraService && !extra.has(rg)) warnings.add(`Confira o serviço extra do RG ${rg}.`);
-    if (slot.permutaRequestKey && !swaps.some(row=>requestKeyOf(row)===slot.permutaRequestKey && rgOf(row.rgIn)===rg))
-      warnings.add(`Confira a autorização da permuta de ${slot.militar}.`);
     if (rg && !slot.secundaria) {
       if (primary.has(rg)) {
         (slot.manualOverride || primary.get(rg).manualOverride ? warnings : blockers).add(`RG ${rg} em mais de uma função principal.`);

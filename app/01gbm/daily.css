@@ -16,6 +16,10 @@
 .bd-stats strong{font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bd-stats span{color:var(--sub);line-height:1.25}
 .bd-actions .bd-action{padding:7px 12px;font-size:13px;flex:auto}
+.bd-actions .bd-open-swaps{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px}
+.bd-swap-count{border-radius:30px;background:#e9f2fa;color:#24587f;font-size:12px;line-height:1.5;padding:1px 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bn-day .bd-open-swaps.bd-pending{color:#824407;background:#fff7e6;border-color:#dfab62}
+.bd-pending .bd-swap-count{background:#ffe4af;color:#743b06}
 .bd-grid,.bd-posts,.bd-body,.bd-list,.bd-box,.bd-info{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;align-content:start}
 .bd-grid{align-items:start;gap:16px}
 .bd-box,.bd-section{border:var(--bd-border);border-radius:14px;background:white;box-shadow:0 2px 4px #19385105;min-width:0}
@@ -54,6 +58,22 @@
 .bd-dialog .bd-body>*{flex-shrink:0;min-width:0}
 .bd-dialog .bd-body input,.bd-dialog .bd-body button{scroll-margin-top:80px}
 .bd-support>button{margin-top:8px}
+.bd-dialog.bd-swaps{width:min(94vw,720px);background:#f4f8fb}
+body:has(.bd-swaps[open]){overflow:hidden}
+.bd-swaps .asw-card{grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
+.bd-swaps .asw-tags,.bd-swaps .asw-review,.bd-swaps .asw-pair{grid-area:auto}
+.bd-swaps .asw-tags{max-width:135px;justify-content:flex-end}
+.bd-swaps .asw-summary{margin:0 0 10px}
+.bd-swaps .asw-progress{overflow-wrap:anywhere;scroll-margin-top:82px}
+.bd-swaps .asw-results{min-width:0}
+@media(max-width:680px){
+  .bd-swaps .bd-body{padding:12px}
+  .bd-swaps .asw-card{grid-template-columns:minmax(0,1fr) auto;padding:12px}
+  .bd-swaps .asw-pair{grid-column:1 / -1}
+  .bd-swaps .asw-tags{max-width:none;justify-content:flex-start}
+  .bd-swaps .asw-card .asw-review{grid-area:auto}
+  .bd-swaps .asw-line{gap:4px}
+}
 @media(min-width:761px){
   .bd-grid:has(.bd-pool){grid-template-columns:minmax(0,1fr) minmax(240px,30%)}
   .bd-pool{grid-column:2;grid-row:1;position:sticky;top:118px}
@@ -68,6 +88,7 @@
   .bd-stats>div{flex-direction:column}
   .bd-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .bd-actions .bd-action{padding:6px;font-size:13px}
+  .bd-actions .bd-refresh-day{grid-column:1 / -1}
   .bd-line{flex-wrap:wrap}
 }
 @media(hover:hover){
