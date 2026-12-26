@@ -1,6 +1,8 @@
 import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,suggestDaily,changeDaily,
   dailyReview,syncDailyPermutas} from './daily-model.mjs?v=1.19';
 import {dailyFlow} from './daily-flow.mjs?v=1.18';
+import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.20';
+import {dailyDrag} from './daily-drag.mjs?v=1.20';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
 const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
@@ -18,6 +20,7 @@ export function renderDaily(holder,ui){
   const day=date.split('-').reverse().join('/'),flow=dailyFlow(ui);
   let item=null,state=null,edit=false,editing=false,dirty=false,busy=false,stale=false,reload=false;
   const undo=[],redo=[],folded=new Set(),searches=new Map();
+  let measure, lastVacancy='';
   const swaps=ui.swapReview;
   let swapDialog=null,swapSyncNeeded=false;
   const undecided=()=>swaps?.pendingDate()===date;
@@ -42,6 +45,7 @@ export function renderDaily(holder,ui){
   const title=()=>div('bn-extra-top',home(),node('strong','',day));
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
   function blocked(){
+    measure?.disconnect();
     item=state=null;
     dirty=edit=editing=false;
     undo.length=redo.length=0;
@@ -58,6 +62,7 @@ export function renderDaily(holder,ui){
   }
   async function run(message,fn){
     if(!current()||busy)return;
+    measure?.disconnect();
     busy=true;
     try{
       root.replaceChildren(title(),notice(message,'bd-loading'));
@@ -400,7 +405,12 @@ export function renderDaily(holder,ui){
     const box=div('bd-info');
     const field=(title,rows)=>{
       const list=rows.filter(Boolean);
-      box.append(node('h4','',title+' ('+list.length+')'));
+      const heading=node('h4','',title+' ('+list.length+')');
+      if(title==='RAS'){
+        heading.dataset.ras='';
+        heading.tabIndex=-1;
+      }
+      box.append(heading);
       for(const text of list)box.append(node('p','',text));
     };
     field('Expediente 24h',records(p.expediente24h).map(r=>join(name(r),r.sector,r.available===false?'Indisponível':'')));
@@ -408,47 +418,130 @@ export function renderDaily(holder,ui){
     field('RAS',s.ras.map(r=>join(name(r),r.serviceUnit,r.location,r.role,r.status)));
     field('Permutas',s.permutas.map(r=>join((r.militaryIn||r.rgIn)+' no lugar de '+(r.militaryOut||r.rgOut),
       draft.appliedPermutaKeys?.[r.requestKey]?'Aplicada':r.statusLabel||r.status)));
+    const start=box.childElementCount;
     field('Afastados',records(p.afastados).map(name));
+    for(const entry of [...box.children].slice(start))entry.classList.add('bd-away-mobile');
     field('Cedidos e apoios',records(p.cedidosApoio).map(name));
     field('Observações do dia',records(p.observations?.applicable||p.observations).map(r=>plain(r?.text||r?.texto||r)));
-    return section('sources','Dados do dia e observações',box,true);
+    const sources=section('sources','Dados do dia e observações',box,true);
+    sources.classList.add('bd-info-panel');
+    return sources;
   }
-  function tools(){
-    const bar=div('bd-actions');
-    const add=(label,fn,disabled=false)=>{
-      const b=button(label,fn);
+  function availableList(available,slots,drag,prompt){
+    return searchable(prompt?'picker':'available','Buscar por nome ou RG',available,p=>{
+      const row=peopleRow(p.person,join(mark(p.person),'RG '+p.person.rg),()=>{
+        prompt?.close();
+        allocate(p,slots);
+      });
+      drag?.source(row,p.from);
+      return row;
+    });
+  }
+  function tools(available,slots){
+    const bar=div('bd-actions'),extra=div('bd-secondary');
+    const add=(holder,label,icon,fn,disabled=false)=>{
+      const b=button(label,fn,'bd-tool-'+icon);
+      b.title=label;
+      b.replaceChildren(dailyIcon(icon),node('span','bd-label',label));
       b.disabled=disabled;
-      bar.append(b);
+      holder.append(b);
       return b;
     };
-    add('Desfazer',()=>history(undo,redo),!undo.length);
-    add('Refazer',()=>history(redo,undo),!redo.length);
-    const refresh=add('Atualizar dados do dia',sources);
+    add(bar,'Desfazer','undo',()=>history(undo,redo),!undo.length);
+    add(bar,'Refazer','redo',()=>history(redo,undo),!redo.length);
+    const picker=add(bar,'Disponíveis','people',()=>{
+      searches.delete('picker');
+      const prompt=dialog('Militares disponíveis ('+available.length+')');
+      prompt.body.append(availableList(available,slots,null,prompt));
+    });
+    picker.classList.add('bd-open-pool');
+    picker.setAttribute('aria-haspopup','dialog');
+    picker.setAttribute('aria-label','Militares disponíveis · '+available.length);
+    picker.append(node('span','bd-swap-count',String(available.length)));
     if(swaps){
-      refresh.classList.add('bd-refresh-day');
       const n=state.sources.permutas.filter(r=>r.statusKey==='pending').length;
       const count=checkSwaps()?'Conferir':n+' '+(n===1?'pendente':'pendentes');
-      const open=button('Permutas',reviewSwaps,'bd-open-swaps'+(n||checkSwaps()?' bd-pending':''));
+      const open=add(bar,'Permutas','swaps',reviewSwaps);
+      open.classList.add('bd-open-swaps');
+      if(n||checkSwaps())open.classList.add('bd-pending');
       open.append(node('span','bd-swap-count',count));
-      open.setAttribute('aria-label','Permutas · '+count);
+      open.title=open.getAttribute('aria-label')+' · '+count;
+      open.setAttribute('aria-label',open.title);
       open.setAttribute('aria-haspopup','dialog');
-      bar.append(open);
     }
     const ready=state.sources.permutas.some(r=>r.statusKey==='authorized' && r.participantsEligible===true &&
       !r.hasFormerParticipant && !state.draft.appliedPermutaKeys?.[r.requestKey]);
-    add('Aplicar permutas',()=>apply(()=>changeDaily(state,{action:'permutas'})),checkSwaps()||!ready);
-    add('Sugerir guarda',()=>guard(false));
-    add('Guarda avançada',()=>guard(true));
-    return bar;
+    add(extra,'Atualizar dados do dia','refresh',sources);
+    add(extra,'Aplicar permutas','apply',()=>apply(()=>changeDaily(state,{action:'permutas'})),checkSwaps()||!ready);
+    add(extra,'Sugerir guarda','guard',()=>guard(false));
+    add(extra,'Guarda avançada','advanced',()=>guard(true));
+    const saveBar=div('bd-save');
+    add(saveBar,'Salvar rascunho','save',()=>save('save'));
+    add(saveBar,'Finalizar escala','finish',review,checkSwaps()).classList.add('bd-main');
+    const ribbon=div('bd-ribbon',bar,extra,saveBar);
+    ribbon.setAttribute('role','group');
+    ribbon.setAttribute('aria-label','Ações da escala de '+day);
+    return ribbon;
   }
+  function reveal(element){
+    if(!element)return;
+    for(let parent=element.parentElement;parent&&parent!==root;parent=parent.parentElement){
+      if(parent.tagName==='DETAILS')parent.open=true;
+    }
+    element.focus({preventScroll:true});
+    element.scrollIntoView({block:'center'});
+  }
+  function shortcuts(groups,slots,active){
+    const stats=div('bd-stats');
+    if(active){
+      const empty=slots.filter(s=>s.required);
+      const label=empty.length===1?'Vaga obrigatória':'Vagas obrigatórias';
+      const missing=button(label,()=>{
+        const rows=[...root.querySelectorAll('.bd-slot.bd-missing')];
+        const next=(rows.findIndex(r=>r.dataset.dest===lastVacancy)+1)%rows.length;
+        if(rows[next]){
+          lastVacancy=rows[next].dataset.dest;
+          reveal(rows[next]);
+        }
+      },empty.length?'bd-missing':'');
+      missing.disabled=!empty.length;
+      missing.prepend(node('strong','',String(empty.length)));
+      missing.setAttribute('aria-label',empty.length+' '+label.toLowerCase()+(empty.length?'. Ir para a próxima vaga':''));
+      if(empty.length)missing.title='Ir para a próxima vaga obrigatória';
+      const ras=button('RAS',()=>reveal(root.querySelector('.bd-info h4[data-ras]')));
+      ras.prepend(node('strong','',String(state.sources.ras.length)));
+      ras.setAttribute('aria-label','Ver RAS do dia · '+state.sources.ras.length);
+      stats.append(missing,ras);
+    }
+    const jump=node('select','bd-jump',node('option','','Ir para…'));
+    jump.firstChild.value='';
+    jump.setAttribute('aria-label','Ir para seção da escala');
+    for(const group of groups){
+      const option=node('option','',group.title);
+      option.value=group.key;
+      jump.append(option);
+    }
+    jump.onchange=()=>{
+      const block=[...root.querySelectorAll('[data-group]')].find(el=>el.dataset.group===jump.value||el.dataset.link===jump.value);
+      if(!block)return;
+      block.open=true;
+      reveal(block.firstChild);
+      jump.value='';
+    };
+    if(groups.length)stats.append(jump);
+    return stats;
+  }
+
   function draw(message='',tone=''){
+    measure?.disconnect();
+    const poolScroll=root.querySelector('.bd-pool .bd-options')?.scrollTop||0;
     const groups=dailyGroups(state),slots=groups.flatMap(g=>g.slots);
     const available=options();
     const active=editing&&!stale;
     const status=dirty?'Alterações locais':item?.status==='finalized'?'Finalizada':item?'Rascunho':'Prévia';
     const head=div('bn-extra-top',home(),pill(edit?status:status+' · Consulta','blue'));
     const titleBar=div('bd-date',node('h2','','Escala de '+day),pill('Ala '+(state.preview.ala||'—'),'blue'));
-    root.replaceChildren(head,titleBar);
+    root.replaceChildren(div('bd-heading',head,titleBar));
     if(message)root.append(notice(message,tone));
     if(stale)root.append(button('Conferir versão da Central',load));
     if(item?.status==='finalized'&&!editing){
@@ -457,55 +550,80 @@ export function renderDaily(holder,ui){
         if(confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();}
       }));
     }
+    const checks=div('bd-checks');
     if(active){
-      const finish=button('Finalizar escala',review,'bd-main');
-      finish.disabled=checkSwaps();
-      root.append(div('bd-save',button('Salvar rascunho',()=>save('save')),finish));
-      const vacant=slots.filter(s=>s.required).length;
-      const stats=div('bd-stats');
-      for(const [total,label] of [[available.length,'Disponíveis'],[vacant,'Vagas obrigatórias'],[state.sources.ras.length,'RAS']]){
-        const stat=div('',node('strong','',String(total)),node('span','',label));
-        if(vacant&&label==='Vagas obrigatórias')stat.className='bd-missing';
-        stats.append(stat);
-      }
-      root.append(stats,tools());
+      root.append(tools(available,slots));
       if(checkSwaps())root.append(notice(undecided()?
         'Abra Permutas e consulte o resultado da decisão antes de aplicar as trocas ou finalizar.':
         'Abra Permutas para atualizar a lista antes de aplicar as trocas ou finalizar. Os ajustes da escala foram mantidos.','bd-warning'));
       const {blockers,warnings}=dailyReview(state),all=[...blockers,...warnings];
-      if(all.length)root.append(section('warnings','Conferir antes de finalizar ('+all.length+')',
+      if(all.length)checks.append(section('warnings','Conferir antes de finalizar ('+all.length+')',
         div('bd-alerts',...all.map(t=>node('p','',t))),true));
     }
-    if(edit&&!stale)root.append(info());
-    const frame=div('bd-grid'),main=div('bd-posts');
+    checks.append(shortcuts(groups,slots,active));
+    if(edit&&!stale)checks.append(info());
+    root.append(checks);
+    const frame=div('bd-grid');
+    const drag=active?dailyDrag(frame,(from,to)=>{
+      if(!current()||busy||swapDialog||!frame.isConnected||root.querySelector('dialog[open]'))return;
+      apply(()=>moveDaily(state,from,to));
+    }):null;
     if(active){
-      const list=searchable('available','Buscar por nome ou RG',available,p=>peopleRow(p.person,
-        join(mark(p.person),'RG '+p.person.rg),()=>allocate(p,slots)));
-      const aside=section('available','Militares disponíveis ('+available.length+')',list,window.matchMedia('(max-width:760px)').matches);
+      const list=availableList(available,slots,drag);
+      const aside=section('available','Militares disponíveis ('+available.length+')',list);
       aside.classList.add('bd-pool');
+      list.prepend(node('p','bd-drag-hint','Arraste até uma função ou clique no militar. Para retirá-lo, arraste de volta para cá.'));
+      drag.target(aside,'');
       frame.append(aside);
     }
-    for(const group of groups){
-      const wrap=div('bd-slots');
-      let prior='';
-      for(const slot of group.slots){
-        if(slot.vehicle&&slot.vehicle!==prior&&!slot.inicio)wrap.append(node('h4','',slot.vehicle));
-        prior=slot.vehicle;
-        const label=slot.inicio?join(slot.vehicle,slot.inicio+(slot.fim?' – '+slot.fim:'')):slot.role||slot.funcao;
-        const person=slot.militar||'Vago';
-        const text=div('bd-description',node('span','',label),node('strong','',person));
-        const tag=join(mark(slot),slot.restWarning,slot.situacao==='AFASTADO'?'Afastado':'',slot.required?'Obrigatória':'');
-        if(tag)text.append(node('small','',tag));
-        const css='bd-slot'+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
-        const row=active?button(text,()=>choose(slot,slots),css):div(css,text);
-        row.dataset.dest=slot.destino;
-        if(active)row.setAttribute('aria-label',join(role(slot),person,tag));
-        wrap.append(row);
+    function slotRow(slot,guardTime){
+      const person=slot.required?'Vaga obrigatória':slot.militar||'Vago';
+      const text=div('bd-description');
+      if(!guardTime)text.append(node('span','',slot.role||slot.funcao));
+      text.append(node('strong','',person));
+      const tag=join(mark(slot),slot.restWarning,slot.situacao==='AFASTADO'?'Afastado':'');
+      if(tag)text.append(node('small','',tag));
+      const css='bd-slot'+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
+      const row=active?button(text,()=>choose(slot,slots),css):div(css,text);
+      row.dataset.dest=slot.destino;
+      if(active){
+        row.setAttribute('aria-label',join(guardTime?join(slot.vehicle,guardTime):role(slot),person,tag));
+        drag.target(row,slot.destino);
+        if(assigned(slot))drag.source(row,slot.destino);
       }
-      main.append(section(group.key,group.title,wrap));
+      return row;
     }
-    frame.append(main);
+    const periods=state.draft.guardSuggestion?.periodos||[];
+    // One distribution and one set of targets. Rebuild only the presentation
+    // at the breakpoint, leaving drafts, history, dialogs and requests intact.
+    const wide=window.matchMedia('(min-width:1024px)');
+    const away=edit&&!stale?records(state.preview.afastados).map(name).filter(Boolean):null;
+    let board,desktop;
+    function layout(){
+      if(board&&desktop===wide.matches)return;
+      desktop=wide.matches;
+      const next=dailyBoard(groups,periods,{node,div,section,slotRow,desktop,away});
+      const focus=board?.contains(document.activeElement)?document.activeElement.dataset.dest:null;
+      if(board)board.replaceWith(next);
+      else frame.append(next);
+      board=next;
+      if(focus)[...board.querySelectorAll('[data-dest]')].find(r=>r.dataset.dest===focus)?.focus({preventScroll:true});
+    }
+    layout();
     root.append(frame);
+    const ribbon=root.querySelector('.bd-ribbon'),bar=ribbon?.querySelector('.bd-actions');
+    measure=new ResizeObserver(()=>{
+      if(!frame.isConnected)return;
+      layout();
+      if(!ribbon)return;
+      const height=ribbon.offsetHeight||bar.offsetHeight;
+      const nav=document.querySelector('#inside > nav');
+      root.style.setProperty('--bd-nav',(nav?.offsetHeight||51)+'px');
+      root.style.setProperty('--bd-tools',height+'px');
+    });
+    measure.observe(frame);
+    if(ribbon){measure.observe(ribbon);measure.observe(bar);}
+    if(active&&poolScroll)frame.querySelector('.bd-pool .bd-options').scrollTop=poolScroll;
   }
   if(flow.task())waiting();else void load();
   return {dirty:()=>dirty||!!flow.task(),canLeave:leave,refresh:()=>!swapDialog&&(flow.task()?save('check'):load())};
