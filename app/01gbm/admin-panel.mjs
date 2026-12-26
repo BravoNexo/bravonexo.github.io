@@ -67,6 +67,9 @@ export function renderAdminPanel(content,data,ui){
     if(data.support?.includes('oncall'))add('oncall','Sobreavisos',
       ui.supportPending?.has('oncall')?'Conferir envio pendente':'Militares por dia e função',
       'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l4 2');
+    if(sections.includes('schedules'))add('daily','Montar Escala',
+      ui.supportPending?.has('daily')?'Conferir envio pendente':'Distribuição e guarda do dia',
+      'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15l2 2 5-4');
     if(sections.includes('schedules'))add('extras','Serviços Extras',
       ui.supportPending?.has('extras')?'Conferir envio pendente':'Calendário e reforços de 24h',
       'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M12 13v5M9.5 15.5h5');

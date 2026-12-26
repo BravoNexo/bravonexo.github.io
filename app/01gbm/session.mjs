@@ -7,6 +7,8 @@ const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
   'admin-panel','admin-swaps','admin-swap-write','admin-swap-receipt',
   'vacation-year','vacation-batch','vacation-batch-receipt',
+  'daily-read','daily-write','daily-receipt','daily-prepare','daily-build-plan','daily-build','daily-build-receipt',
+  'daily-guard','daily-guard-advanced','daily-vacancy',
   'extras-month','extras-search','extras-write','extras-receipt',
   'expediente-month','expediente-write','expediente-receipt','oncall-month','oncall-write','oncall-receipt',
   'wings-preview','wings-current','wings-plan','wings-write','wings-receipt','wings-history',
@@ -55,7 +57,7 @@ async function json(response, pilot, path) {
   if (!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '') || !response.body) throw new SessionError();
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
   // Larger frames are limited to reads and receipts that include a full map or book.
-  let left = ['admin-swaps','extras-month','wings-preview','wings-current','wings-plan','wings-write','wings-receipt'].some(v=>path===PILOT+v) ? 8*1024*1024 :
+  let left = path.startsWith(PILOT+'daily-') || ['admin-swaps','extras-month','wings-preview','wings-current','wings-plan','wings-write','wings-receipt'].some(v=>path===PILOT+v) ? 8*1024*1024 :
     path===PILOT+'oncall-month'||path===PILOT+'expediente-month' ? 4*1024*1024 :
     path===PILOT+'deputy-book' ? 6500000 : pilot ? 1000000 : 64000, text = '';
   try {
@@ -93,7 +95,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     if (body) headers['Content-Type'] = 'application/json';
     if (access) headers.Authorization = 'Bearer ' + access;
     scope?.pending.add(control);
-    const timeout = setTimeout(() => control.abort(), path === LOGOUT ? 5000 : pilot && body ? 100000 : 40000);
+    const timeout = setTimeout(() => control.abort(), path === LOGOUT ? 5000 : path.startsWith(PILOT+'daily-') ? 125000 : pilot && body ? 100000 : 40000);
     const interrupted = new Promise((_, reject) => control.signal.addEventListener('abort', () => reject(new SessionError()), { once: true }));
     try {
       const response = await Promise.race([interrupted, fetchImpl(origin + path, {

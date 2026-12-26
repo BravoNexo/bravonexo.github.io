@@ -1,0 +1,410 @@
+import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,suggestDaily,changeDaily,
+  dailyReview} from './daily-model.mjs?v=1.18';
+import {dailyFlow} from './daily-flow.mjs?v=1.18';
+
+const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
+const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+const join=(...values)=>values.map(plain).filter(Boolean).join(' · ');
+const name=r=>plain(r)||plain(r?.militar||r?.scaleMilitary||r?.military?.displayName||r?.displayName||
+  r?.nomeGuerra||r?.name||r?.military||r?.nome)||(r?.rg?'RG '+r.rg:'');
+const role=s=>join(s.vehicle,s.role||s.funcao);
+const mark=r=>join(r.isRas?'RAS':'',r.isExtraService?'Reforço':'',r.isExpediente24h?'Expediente':'',r.permutaTag);
+const match=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+const assigned=r=>r.situacao==='DISPONÍVEL'&&!!r.militar;
+const denied=e=>['DENIED','MODULE_DENIED','EXPIRED'].includes(e?.code);
+
+export function renderDaily(holder,ui){
+  const {current,date,command,node,div,pill,back}=ui;
+  const day=date.split('-').reverse().join('/'),flow=dailyFlow(ui);
+  let item=null,state=null,edit=false,editing=false,dirty=false,busy=false,stale=false,reload=false;
+  const undo=[],redo=[],folded=new Set(),searches=new Map();
+  const root=div('bn-day');
+  holder.replaceChildren(root);
+
+  function button(label,fn,style=''){
+    const b=node('button','bd-action '+style,label);
+    b.type='button';
+    if(typeof label==='string')b.setAttribute('aria-label',label);
+    b.onclick=()=>{if(current()&&!busy&&b.isConnected)fn();};
+    return b;
+  }
+  function notice(message,style=''){
+    const text=node('p','bd-message '+style,message);
+    text.setAttribute('role','status');
+    return text;
+  }
+  const leave=()=>!busy&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
+  function home(){return button('Voltar ao calendário',()=>{if(leave())back(reload);},'bn-extra-home');}
+  const title=()=>div('bn-extra-top',home(),node('strong','',day));
+  const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
+  function blocked(){
+    item=state=null;
+    dirty=edit=editing=false;
+    undo.length=redo.length=0;
+    ui.denied();
+  }
+  function waiting(message){
+    const task=flow.task();
+    const stage={draft:'Gravação do rascunho',build:'Montagem oficial',link:'Confirmação final'}[task.phase];
+    root.replaceChildren(title(),node('section','bd-box',node('h2','',stage),
+      notice(message||'Há uma solicitação para esta data. Confira o resultado antes de editar a escala.','bd-warning'),
+      button('Conferir envio',()=>save('check'),'bd-main')));
+    if(task.canResume)root.lastChild.append(button('Retomar confirmação',()=>save('resume')));
+    scroll();
+  }
+  async function run(message,fn){
+    if(!current()||busy)return;
+    busy=true;
+    try{
+      root.replaceChildren(title(),notice(message,'bd-loading'));
+      root.setAttribute('aria-busy','true');
+      scroll();
+      await fn();
+    }catch(error){
+      if(!current())return;
+      if(denied(error))blocked();
+      else if(flow.task())waiting();
+      else if(state)draw('Não foi possível concluir. Sua distribuição foi preservada.','bd-warning');
+      else root.replaceChildren(title(),notice('Não foi possível conferir a escala de '+day+'. Nenhuma alteração foi enviada.','bd-warning'),
+        button('Tentar novamente',load));
+    }finally{
+      busy=false;
+      root.removeAttribute('aria-busy');
+    }
+  }
+  function load(){
+    if(flow.task()){waiting();return;}
+    if(!leave())return;
+    return run('Conferindo a escala de '+day+' na Central…',async()=>{
+      const data=await command('read',{dateIso:date});
+      if(!current())return;
+      if(data.dateIso!==date||typeof data.edit!=='boolean'||data.item?.dateIso&&data.item.dateIso!==date)throw Error();
+      const saved=data.item;
+      let next=saved?.state;
+      if(!saved&&data.edit){
+        root.lastChild.textContent='Conferindo a ala, os oficiais, o RAS e as permutas…';
+        const sources=await command('prepare',{dateIso:date});
+        if(!current())return;
+        next=makeDailyState(date,sources);
+      }
+      if(saved?.legacy){
+        // Historic compositions have no reversible draft. Never replace one
+        // with a freshly generated distribution for that day.
+        const c=saved.composition;
+        next={dateIso:date,preview:{ala:c.wing},draft:{funcoes:c.assignments,disponiveis:[],guardSuggestion:c.guardSuggestion}};
+      }
+      if(!next){
+        if(saved)throw Error();
+        item=state=null;
+        dirty=editing=edit=false;
+        undo.length=redo.length=0;
+        root.replaceChildren(title(),notice('Ainda não há escala salva para esta data.'));
+        return;
+      }
+      if(next.dateIso!==date)throw Error();
+      item=saved;
+      state=next;
+      edit=data.edit&&!saved?.legacy;
+      editing=edit&&saved?.status!=='finalized';
+      dirty=stale=false;
+      undo.length=redo.length=0;
+      draw(saved?.legacy?'Escala histórica disponível para consulta.':
+        editing&&item?'Rascunho da Central. Use Atualizar dados do dia para conferir as mudanças sem refazer a distribuição.':'');
+    });
+  }
+  async function save(mode){
+    if(!flow.task()&&(!editing||stale))return;
+    return run(mode==='finish'?'Salvando o rascunho e conferindo a escala oficial…':
+      mode==='save'?'Salvando o rascunho…':'Conferindo a solicitação da escala…',async()=>{
+      const result=await flow.run(mode,state,item);
+      if(!current()||!result)return;
+      reload=true;
+      if(result.pending){waiting(result.message);return;}
+      item=result.item;
+      state=result.state;
+      dirty=!result.saved;
+      stale=!!result.stale;
+      edit=true;
+      editing=item?.status!=='finalized'||dirty;
+      if(item?.status==='finalized'&&!dirty)undo.length=redo.length=0;
+      draw(result.message,stale||dirty||mode==='finish'&&editing?'bd-warning':'bd-success');
+      if(result.output==='failed')root.prepend(notice('A escala foi finalizada, mas a saída para a planilha precisa de conferência na Central.','bd-warning'));
+      if(result.alerts?.length)root.prepend(section('receipt','Avisos da Central',div('bd-alerts',...result.alerts.map(t=>node('p','',t)))));
+    });
+  }
+
+  function dialog(label){
+    const dlg=node('dialog','bd-dialog');
+    const close=()=>{dlg.close();dlg.remove();};
+    const msg=notice('','bd-warning');
+    msg.hidden=true;
+    const body=div('bd-body');
+    dlg.setAttribute('aria-label',label);
+    const cancel=button('Fechar',close);
+    dlg.append(div('bd-caption',node('h2','',label),cancel),msg,body);
+    dlg.onclose=()=>dlg.remove();
+    root.append(dlg);
+    dlg.showModal();
+    return {body,close,error:text=>{msg.hidden=false;msg.textContent=text;dlg.scrollTop=0;}};
+  }
+  function history(from,to){
+    to.push(state);
+    state=from.pop();
+    dirty=true;
+    draw();
+  }
+  function apply(fn,popup){
+    if(!editing||stale||flow.task())return;
+    try{
+      const next=fn();
+      popup?.close();
+      undo.push(state);
+      if(undo.length>15)undo.shift();
+      redo.length=0;
+      state=next;
+      dirty=true;
+      draw();
+    }catch(error){
+      const message=error?.name==='Error'?error.message:'Confira a distribuição antes de continuar.';
+      if(popup)popup.error(message);
+      else{draw(message,'bd-warning');scroll();}
+    }
+  }
+  function review(){
+    const {blockers,warnings}=dailyReview(state);
+    const prompt=dialog('Finalizar escala de '+day+'?');
+    prompt.body.append(node('p','','A Central vai salvar o rascunho e conferir a distribuição antes de confirmar a escala oficial. O arquivamento e o PDF continuam na Central.'));
+    if(blockers.length)prompt.body.append(notice('Resolva os impedimentos antes de finalizar.','bd-warning'));
+    for(const text of [...blockers,...warnings])prompt.body.append(notice(text,'bd-warning'));
+    if(!blockers.length)prompt.body.append(button('Confirmar finalização',()=>{prompt.close();void save('finish');},'bd-main'));
+  }
+  function sources(){
+    return run('Conferindo fontes do dia…',async()=>{
+      const fresh=await command('prepare',{dateIso:date});
+      if(!current())return;
+      apply(()=>refreshDaily(state,fresh));
+    });
+  }
+  function guard(advanced){
+    let assignments;
+    try{assignments=dailyAssignments(state);}
+    catch{draw('Confira as funções da guarda e atualize os dados do dia antes de pedir a sugestão.','bd-warning');scroll();return;}
+    return run('Consultando a sugestão da Guarda…',async()=>{
+      const result=await command(advanced?'guard-advanced':'guard',{dateIso:date,assignments});
+      if(!current())return;
+      if(!result.ok){
+        draw(result.error?.message||result.bloqueios?.[0]||result.mensagem||'Não foi possível sugerir a guarda.','bd-warning');
+        return;
+      }
+      let next;
+      try{next=suggestDaily(state,result);}
+      catch(error){draw(error.name==='Error'?error.message:'A sugestão de guarda está incompleta.','bd-warning');return;}
+      draw();
+      const prompt=dialog(advanced?'Sugestão avançada':'Sugestão de guarda');
+      for(const slot of dailyGroups(next).flatMap(g=>g.slots).filter(s=>s.inicio||s.destino==='I35')){
+        prompt.body.append(div('bd-line',node('small','',role(slot)),node('strong','',slot.militar||'Vago')));
+        if(slot.restWarning)prompt.body.append(notice(slot.restWarning,'bd-warning'));
+      }
+      for(const warning of [...(result.avisos||[]),...(result.pendencias||[])])prompt.body.append(notice(warning,'bd-warning'));
+      prompt.body.append(button('Aplicar sugestão',()=>apply(()=>next,prompt),'bd-main'));
+    });
+  }
+  function input(label,css=''){
+    const field=node('input',css);
+    field.type='search';
+    field.placeholder=label;
+    field.setAttribute('aria-label',label);
+    field.autocomplete='off';
+    field.maxLength=100;
+    return field;
+  }
+  function searchable(key,placeholder,items,make){
+    const box=div('bd-options'),field=input(placeholder);
+    field.value=searches.get(key)||'';
+    function update(){
+      const q=match(field.value);
+      searches.set(key,field.value);
+      const found=items.filter(it=>match(it.text).includes(q));
+      box.replaceChildren(...found.map(make));
+      if(!found.length)box.append(node('p','bd-muted',q?'Nenhum resultado.':'Nenhum militar disponível.'));
+    }
+    field.oninput=update;
+    update();
+    return div('bd-list',field,box);
+  }
+  function vacant(prompt,slot){
+    const box=node('details','bd-support',node('summary','','Buscar apoio por RG'));
+    const field=input('RG do apoio');
+    field.type='text';
+    field.inputMode='numeric';
+    field.maxLength=12;
+    const extra=div('bd-list'),rank=input('Posto ou graduação'),warName=input('Nome de guerra');
+    rank.maxLength=40;
+    const check=button('Conferir RG',async()=>{
+      const candidate={dateIso:date,destination:slot.destino,rg:field.value.trim(),manualOverride:true};
+      if(!/^\d{3,12}$/.test(candidate.rg)){prompt.error('Informe o RG com números.');return;}
+      if(extra.contains(rank))Object.assign(candidate,{manualExternal:true,rank:rank.value.trim().toUpperCase(),warName:warName.value.trim().toUpperCase()});
+      if(candidate.manualExternal&&(!candidate.rank||!candidate.warName)){prompt.error('Informe a graduação e o nome de guerra.');return;}
+      check.disabled=true;
+      try{
+        const result=await command('vacancy',{candidate});
+        if(!current()||!check.isConnected||field.value.trim()!==candidate.rg)return;
+        if(!result.ok){prompt.error(result.error?.message||'Não foi possível conferir o apoio.');return;}
+        if(result.requiresManual){
+          extra.replaceChildren(node('p','','Militar externo. Confira a identificação.'),rank,warName);
+          check.textContent='Conferir identificação';
+          check.setAttribute('aria-label',check.textContent);
+        }else{
+          extra.replaceChildren(...(result.occupant.manualWarnings||[]).map(text=>notice(text,'bd-warning')),
+            button('Incluir '+name(result.occupant),()=>apply(()=>changeDaily(state,{action:'vacancy',
+              destination:slot.destino,result,rg:candidate.rg}),prompt),'bd-main'));
+        }
+      }catch(e){if(current()&&check.isConnected){if(denied(e))blocked();else prompt.error('A consulta do apoio falhou.');}}
+      finally{check.disabled=false;}
+    });
+    field.oninput=()=>{extra.replaceChildren();check.textContent='Conferir RG';check.setAttribute('aria-label',check.textContent);};
+    box.append(field,extra,check);
+    return box;
+  }
+  function options(){
+    return state.draft.disponiveis.filter(p=>assigned(p)&&p.rg)
+      .map(p=>({person:p,from:'rg:'+p.rg,text:join(p.militar,p.rg,mark(p))}));
+  }
+  function peopleRow(p,sub,fn){
+    const b=button(node('strong','',name(p)),fn,'bd-person');
+    if(sub)b.append(node('small','',sub));
+    return b;
+  }
+  function choose(slot,slots){
+    const prompt=dialog(role(slot));
+    if(assigned(slot)){
+      prompt.body.append(div('bd-row',node('strong','',slot.militar),button('Deixar vago',
+        ()=>apply(()=>moveDaily(state,slot.destino,''),prompt),'bd-red')));
+    }
+    for(const [destination,label,action] of [['I37','Usar condutor mais moderno','auto-fogo'],['AA36','Usar o mais antigo','auto-motoristas']]){
+      if(slot.destino===destination)prompt.body.append(button(label,()=>apply(()=>changeDaily(state,{action}),prompt)));
+    }
+    const choices=options();
+    for(const p of slots.filter(p=>assigned(p)&&p.destino!==slot.destino)){
+      choices.push({person:p,from:p.destino,text:join(p.militar,p.rg,role(p))});
+    }
+    searches.delete('candidate');
+    prompt.body.append(vacant(prompt,slot),node('h3','','Disponíveis e escalados'),
+      node('p','bd-muted','Escolha um militar disponível ou selecione outra função para trocar os ocupantes.'),
+      searchable('candidate','Nome ou RG',choices,({person,from})=>peopleRow(person,
+        join(person.destino?role(person):'Disponível',mark(person),person.rg?'RG '+person.rg:''),
+        ()=>apply(()=>moveDaily(state,from,slot.destino),prompt))));
+  }
+  function allocate(p,slots){
+    const prompt=dialog(name(p.person));
+    searches.delete('target');
+    prompt.body.append(node('p','bd-muted','Selecione a função que o militar vai assumir.'),
+      searchable('target','Viatura ou função',slots.map(slot=>({slot,text:role(slot)})),({slot})=>
+        peopleRow(role(slot),slot.militar||'Vago',()=>apply(()=>moveDaily(state,p.from,slot.destino),prompt))));
+  }
+  function section(key,label,contents,startClosed=false){
+    const summary=node('summary','',label);
+    const block=node('details','bd-section',summary,contents);
+    block.open=folded.has(key)?!startClosed:startClosed===false;
+    block.ontoggle=()=>{
+      if(block.isConnected){if(block.open===startClosed)folded.add(key);else folded.delete(key);}
+    };
+    return block;
+  }
+  function info(){
+    const {preview:p,sources:s,draft}=state;
+    const box=div('bd-info');
+    const field=(title,rows)=>{
+      const list=rows.filter(Boolean);
+      box.append(node('h4','',title+' ('+list.length+')'));
+      for(const text of list)box.append(node('p','',text));
+    };
+    field('Expediente 24h',records(p.expediente24h).map(r=>join(name(r),r.sector,r.available===false?'Indisponível':'')));
+    field('Serviços Extras',records(p.extraServices).map(r=>join(name(r),r.originObm,r.available===false?'Indisponível':'')));
+    field('RAS',s.ras.map(r=>join(name(r),r.serviceUnit,r.location,r.role,r.status)));
+    field('Permutas',s.permutas.map(r=>join((r.militaryIn||r.rgIn)+' no lugar de '+(r.militaryOut||r.rgOut),
+      draft.appliedPermutaKeys?.[r.requestKey]?'Aplicada':r.statusLabel||r.status)));
+    field('Afastados',records(p.afastados).map(name));
+    field('Cedidos e apoios',records(p.cedidosApoio).map(name));
+    field('Observações do dia',records(p.observations?.applicable||p.observations).map(r=>plain(r?.text||r?.texto||r)));
+    return section('sources','Dados do dia e observações',box,true);
+  }
+  function tools(){
+    const bar=div('bd-actions');
+    const add=(label,fn,disabled=false)=>{
+      const b=button(label,fn);
+      b.disabled=disabled;
+      bar.append(b);
+    };
+    add('Desfazer',()=>history(undo,redo),!undo.length);
+    add('Refazer',()=>history(redo,undo),!redo.length);
+    add('Atualizar dados do dia',sources);
+    add('Aplicar permutas',()=>apply(()=>changeDaily(state,{action:'permutas'})),!state.sources.permutas.length);
+    add('Sugerir guarda',()=>guard(false));
+    add('Guarda avançada',()=>guard(true));
+    return bar;
+  }
+  function draw(message='',tone=''){
+    const groups=dailyGroups(state),slots=groups.flatMap(g=>g.slots);
+    const available=options();
+    const active=editing&&!stale;
+    const status=dirty?'Alterações locais':item?.status==='finalized'?'Finalizada':item?'Rascunho':'Prévia';
+    const head=div('bn-extra-top',home(),pill(edit?status:status+' · Consulta','blue'));
+    const titleBar=div('bd-date',node('h2','','Escala de '+day),pill('Ala '+(state.preview.ala||'—'),'blue'));
+    root.replaceChildren(head,titleBar);
+    if(message)root.append(notice(message,tone));
+    if(stale)root.append(button('Conferir versão da Central',load));
+    if(item?.status==='finalized'&&!editing){
+      root.append(notice('Para arquivar no Drive ou baixar o PDF, abra esta data na Central.'));
+      if(edit)root.append(button('Editar escala finalizada',()=>{
+        if(confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();}
+      }));
+    }
+    if(active){
+      root.append(div('bd-save',button('Salvar rascunho',()=>save('save')),button('Finalizar escala',review,'bd-main')));
+      const vacant=slots.filter(s=>s.required).length;
+      const stats=div('bd-stats');
+      for(const [total,label] of [[available.length,'Disponíveis'],[vacant,'Vagas obrigatórias'],[state.sources.ras.length,'RAS']]){
+        const stat=div('',node('strong','',String(total)),node('span','',label));
+        if(vacant&&label==='Vagas obrigatórias')stat.className='bd-missing';
+        stats.append(stat);
+      }
+      root.append(stats,tools());
+      const {blockers,warnings}=dailyReview(state),all=[...blockers,...warnings];
+      if(all.length)root.append(section('warnings','Conferir antes de finalizar ('+all.length+')',
+        div('bd-alerts',...all.map(t=>node('p','',t))),true));
+    }
+    if(edit&&!stale)root.append(info());
+    const frame=div('bd-grid'),main=div('bd-posts');
+    if(active){
+      const list=searchable('available','Buscar por nome ou RG',available,p=>peopleRow(p.person,
+        join(mark(p.person),'RG '+p.person.rg),()=>allocate(p,slots)));
+      const aside=section('available','Militares disponíveis ('+available.length+')',list,window.matchMedia('(max-width:760px)').matches);
+      aside.classList.add('bd-pool');
+      frame.append(aside);
+    }
+    for(const group of groups){
+      const wrap=div('bd-slots');
+      let prior='';
+      for(const slot of group.slots){
+        if(slot.vehicle&&slot.vehicle!==prior&&!slot.inicio)wrap.append(node('h4','',slot.vehicle));
+        prior=slot.vehicle;
+        const label=slot.inicio?join(slot.vehicle,slot.inicio+(slot.fim?' – '+slot.fim:'')):slot.role||slot.funcao;
+        const person=slot.militar||'Vago';
+        const text=div('bd-description',node('span','',label),node('strong','',person));
+        const tag=join(mark(slot),slot.restWarning,slot.situacao==='AFASTADO'?'Afastado':'',slot.required?'Obrigatória':'');
+        if(tag)text.append(node('small','',tag));
+        const css='bd-slot'+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
+        const row=active?button(text,()=>choose(slot,slots),css):div(css,text);
+        row.dataset.dest=slot.destino;
+        if(active)row.setAttribute('aria-label',join(role(slot),person,tag));
+        wrap.append(row);
+      }
+      main.append(section(group.key,group.title,wrap));
+    }
+    frame.append(main);
+    root.append(frame);
+  }
+  if(flow.task())waiting();else void load();
+  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,refresh:()=>flow.task()?save('check'):load()};
+}

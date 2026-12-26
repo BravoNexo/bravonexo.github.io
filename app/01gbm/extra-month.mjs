@@ -73,6 +73,7 @@ export function initialExtraDate(calendar,today,selected){
 
 export function renderExtraMonth(content,ui){
   const {node,div,pill,current,today,pending,back,changed,command}=ui;
+  const daily=!!ui.openDaily,key=daily?'daily':'extras';
   const root=div('bn-extra-month');
   content.append(root);
   let month=today().slice(0,7),selected=null,calendar=null,editor=null,loading=false,version=0;
@@ -93,19 +94,20 @@ export function renderExtraMonth(content,ui){
   function denied(){
     ++version;
     calendar=editor=null;
-    root.replaceChildren(home(),message('Seu acesso aos Serviços Extras mudou. Volte ao painel para conferir as permissões.'));
+    root.replaceChildren(home(),message(daily?'Seu acesso à montagem de escalas mudou. Volte ao painel.':'Seu acesso aos Serviços Extras mudou. Volte ao painel para conferir as permissões.'));
   }
   function openEditor(original,date){
-    if(!current()||editor||loading||(!calendar?.edit&&!pending.has('extras')))return;
+    if(!current()||editor||loading||(!daily&&!calendar?.edit&&!pending.has(key)))return;
     const ticket=++version;
     const isCurrent=()=>current()&&ticket===version;
     const holder=div('bn-extra-editor-host');
     root.replaceChildren(holder);
-    editor=renderExtraEditor(holder,{...ui,current:isCurrent,original,date,
+    editor=(ui.openDaily||renderExtraEditor)(holder,{...ui,current:isCurrent,original,date,
+      calendarDay:calendar?.days.find(d=>d.dateIso===date),
       back:(reload=false)=>{
         if(!isCurrent())return;
         editor=null;
-        if(pending.has('extras'))back();
+        if(pending.has(key))back();
         else if(calendar&&!reload)draw();
         else void load(month,selected);
       },
@@ -129,7 +131,7 @@ export function renderExtraMonth(content,ui){
     if(calendar.edit&&nonempty(item.reason))text.append(node('p','',item.reason));
     const li=node('li',cancelled?'bn-extra-cancelled':'',text);
     if(cancelled)li.append(pill('Cancelado','bn-extra-inactive'));
-    else if(calendar.edit)li.append(button('bn-extra-change','Editar',()=>openEditor(item,item.dateIso)));
+    else if(calendar.edit&&!daily)li.append(button('bn-extra-change','Editar',()=>openEditor(item,item.dateIso)));
     return li;
   }
   function draw(confirmation=''){
@@ -181,7 +183,11 @@ export function renderExtraMonth(content,ui){
       const names=node('ul','bn-extra-list');
       for(const item of day.active)names.append(card(item,false));
       detail.replaceChildren(block);
-      if(edit)detail.append(button('bn-extra-plan','Planejar serviço',()=>openEditor(null,day.dateIso)));
+      if(daily){
+        const label=!edit?'Consultar escala':!known?'Abrir escala':day.status==='none'?'Montar escala':
+          day.status==='draft'?'Abrir rascunho':'Ver escala finalizada';
+        detail.append(button('bn-extra-plan',label,()=>openEditor(null,day.dateIso)));
+      }else if(edit)detail.append(button('bn-extra-plan','Planejar serviço',()=>openEditor(null,day.dateIso)));
       if(day.active.length)detail.append(node('h3','',countLabel(day.active.length)+' de 24h'),names);
       else detail.append(node('p','bn-extra-empty','Nenhum serviço extra planejado para este dia.'));
       if(day.cancelled.length){
@@ -244,7 +250,7 @@ export function renderExtraMonth(content,ui){
     calendar=null;
     loading=true;
     root.setAttribute('aria-busy','true');
-    root.replaceChildren(home(),message('Consultando os serviços extras de '+months.format(dateTime(month+'-01'))+'…','bn-extra-loading'));
+    root.replaceChildren(home(),message((daily?'Consultando as escalas de ':'Consultando os serviços extras de ')+months.format(dateTime(month+'-01'))+'…','bn-extra-loading'));
     if(confirmation)root.append(message(confirmation,'bn-extra-ok'));
     try{
       const result=await command('month',{month});
@@ -256,20 +262,20 @@ export function renderExtraMonth(content,ui){
       if(e?.code==='MODULE_DENIED'){denied();return;}
       root.replaceChildren(home());
       if(confirmation)root.append(message(confirmation,'bn-extra-ok'));
-      root.append(message('Não foi possível conferir os serviços extras deste mês.'),
+      root.append(message(daily?'Não foi possível consultar o calendário.':'Não foi possível conferir os serviços extras deste mês.'),
         button('bn-extra-retry','Tentar novamente',()=>load(month,selected)));
     }finally{
       loading=false;
       if(current())root.setAttribute('aria-busy','false');
     }
   }
-  if(pending.has('extras')){
-    selected=pending.get('extras')?.dateIso||today();
+  if(pending.has(key)){
+    selected=pending.get(key)?.dateIso||today();
     month=selected.slice(0,7);
     openEditor(null,selected);
   }else void load(month);
   return {
-    dirty:()=>!!editor?.dirty()||pending.has('extras'),
+    dirty:()=>!!editor?.dirty()||pending.has(key),
     canLeave:()=>!editor||editor.canLeave(),
     refresh:()=>editor?editor.refresh():load(month,selected)
   };
