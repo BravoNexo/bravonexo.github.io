@@ -1,8 +1,9 @@
 import {makeDailyState,refreshDaily,dailyAssignments,dailyGroups,moveDaily,suggestDaily,changeDaily,
-  dailyReview,syncDailyPermutas} from './daily-model.mjs?v=1.19';
+  dailyReview,syncDailyPermutas,syncDailyNotes} from './daily-model.mjs?v=1.22';
 import {dailyFlow} from './daily-flow.mjs?v=1.18';
-import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.20';
+import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.22';
 import {dailyDrag} from './daily-drag.mjs?v=1.20';
+import {dailyNotes} from './daily-notes.mjs?v=1.22';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
 const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
@@ -28,6 +29,82 @@ export function renderDaily(holder,ui){
   const checkSwaps=()=>swapSyncNeeded||undecided();
   const root=div('bn-day');
   holder.replaceChildren(root);
+  let notesStale=false,notesQueued=false,readingNotes=false,disposed=false,notesGeneration=0;
+  const notePending=()=>ui.pending.has('notes');
+  const checkNotes=()=>notePending()||notesStale||notesQueued||readingNotes;
+  const notes=dailyNotes(root,{
+    node,div,date,current,command,pending:ui.pending,edit:()=>editing&&!stale,
+    changed:()=>{ui.settled?.();showNotesStatus();},
+    conflict:()=>{notesGeneration++;notesStale=true;showNotesStatus();},
+    denied:blocked,
+    accept:(snapshot,saved)=>{
+      notesGeneration++;
+      try{syncNotes(snapshot);}catch{notesStale=true;}
+      if(saved){ui.changed();ui.notesChanged?.();}
+      showNotesStatus();
+    },
+    closed:()=>{
+      if(!current())return;
+      showNotesStatus();
+      void readQueuedNotes();
+      root.querySelector('.bd-tool-notes')?.focus({preventScroll:true});
+    }
+  });
+  ui.listenNotes?.(queueNotes);
+
+  // An observation is saved independently of a roster edit. Never let a
+  // previous distribution restore an old set of observations on undo/redo.
+  function syncNotes(snapshot){
+    const next=syncDailyNotes(state,snapshot);
+    // All positions in this history belong to the same day. Keep one
+    // immutable projection instead of copying the program for every move.
+    const update=s=>({...s,preview:{...s.preview,observations:next.preview.observations}});
+    state=next;
+    undo.splice(0,undo.length,...undo.map(update));
+    redo.splice(0,redo.length,...redo.map(update));
+    notesStale=false;
+  }
+  function showNotesStatus(){
+    if(disposed||!current()||!editing||stale)return;
+    const warning=root.querySelector('.bd-notes-warning');
+    if(!warning)return;
+    warning.hidden=!checkNotes();
+    warning.textContent=notePending()?'Abra Observações e consulte o resultado do envio antes de finalizar a escala.':
+      readingNotes||notesQueued?'Conferindo as observações desta escala…':notesStale?
+      'Abra Observações para conferir a programação atual antes de finalizar. Sua distribuição foi mantida.':'';
+    root.querySelector('.bd-tool-notes').classList.toggle('bd-pending',notePending()||notesStale);
+    root.querySelector('.bd-tool-finish').disabled=checkSwaps()||checkNotes();
+    const lines=root.querySelector('.bd-observations');
+    if(lines)lines.replaceWith(noteLines());
+  }
+  function queueNotes(){
+    notesQueued=true;
+    void readQueuedNotes();
+  }
+  async function readQueuedNotes(){
+    if(!notesQueued||disposed||!current()||busy||readingNotes||notes.active()||notePending()||
+      !editing||stale||flow.task())return;
+    notesQueued=false;
+    readingNotes=true;
+    const ticket=++notesGeneration;
+    showNotesStatus();
+    try{
+      const fresh=await command('notes',{dateIso:date});
+      if(disposed||!current()||ticket!==notesGeneration)return;
+      // A foreground edit or a roster operation may have started while the
+      // read was in transit. Recheck after it finishes, without closing it.
+      if(notes.active()||busy||flow.task())notesQueued=true;
+      else if(!notesQueued&&editing&&!stale)syncNotes(fresh);
+    }catch(error){
+      if(disposed||!current()||ticket!==notesGeneration)return;
+      if(denied(error)){blocked();return;}
+      notesStale=true;
+    }finally{
+      readingNotes=false;
+      showNotesStatus();
+      if(notesQueued)void readQueuedNotes();
+    }
+  }
 
   function button(label,fn,style=''){
     const b=node('button','bd-action '+style,label);
@@ -41,12 +118,13 @@ export function renderDaily(holder,ui){
     text.setAttribute('role','status');
     return text;
   }
-  const leave=()=>!busy&&!swapDialog&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
+  const leave=()=>!busy&&!swapDialog&&!notes.active()&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
   function home(){return button('Voltar ao calendário',()=>{if(leave())back(reload);},'bn-extra-home');}
   const title=()=>div('bn-extra-top',home(),node('strong','',day));
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
   function blocked(){
     measure?.disconnect();
+    notes.dispose();
     item=state=null;
     dirty=edit=editing=false;
     undo.length=redo.length=0;
@@ -80,6 +158,7 @@ export function renderDaily(holder,ui){
     }finally{
       busy=false;
       root.removeAttribute('aria-busy');
+      void readQueuedNotes();
     }
   }
   function load(){
@@ -117,6 +196,8 @@ export function renderDaily(holder,ui){
       edit=data.edit&&!saved?.legacy;
       editing=edit&&saved?.status!=='finalized';
       dirty=stale=swapSyncNeeded=false;
+      notesStale=false;
+      if(editing&&saved)notesQueued=true;
       undo.length=redo.length=0;
       // Saved drafts can predate requests or decisions made elsewhere.
       if(swaps&&editing&&saved){
@@ -135,7 +216,7 @@ export function renderDaily(holder,ui){
     });
   }
   async function save(mode){
-    if(!flow.task()&&(!editing||stale||mode==='finish'&&checkSwaps()))return;
+    if(!flow.task()&&(!editing||stale||notes.active()||mode==='finish'&&(checkSwaps()||checkNotes())))return;
     return run(mode==='finish'?'Salvando o rascunho e conferindo a escala oficial…':
       mode==='save'?'Salvando o rascunho…':'Conferindo a solicitação da escala…',async()=>{
       const result=await flow.run(mode,state,item);
@@ -259,11 +340,19 @@ export function renderDaily(holder,ui){
   }
   function review(){
     const {blockers,warnings}=dailyReview(state);
+    const reviewedNotes=state.preview.observations?.fingerprint;
     const prompt=dialog('Finalizar escala de '+day+'?');
     prompt.body.append(node('p','','A Central vai salvar o rascunho e conferir a distribuição antes de confirmar a escala oficial. O arquivamento e o PDF continuam na Central.'));
     if(blockers.length)prompt.body.append(notice('Resolva os impedimentos antes de finalizar.','bd-warning'));
     for(const text of [...blockers,...warnings])prompt.body.append(notice(text,'bd-warning'));
-    if(!blockers.length)prompt.body.append(button('Confirmar finalização',()=>{prompt.close();void save('finish');},'bd-main'));
+    if(!blockers.length)prompt.body.append(button('Confirmar finalização',()=>{
+      prompt.close();
+      if(checkNotes()||reviewedNotes!==state.preview.observations?.fingerprint){
+        draw('As observações foram atualizadas ou aguardam conferência. Revise o texto do dia antes de finalizar.','bd-warning');
+        return;
+      }
+      void save('finish');
+    },'bd-main'));
   }
   function sources(){
     return run('Conferindo fontes do dia…',async()=>{
@@ -272,6 +361,7 @@ export function renderDaily(holder,ui){
       apply(()=>{
         const next=refreshDaily(state,fresh);
         if(swaps)syncSwaps(fresh.permutas);
+        if(next.preview.observations?.rules){notesGeneration++;syncNotes(next.preview.observations);}
         return next;
       });
     });
@@ -402,6 +492,12 @@ export function renderDaily(holder,ui){
     };
     return block;
   }
+  function noteLines(){
+    const data=state.preview.observations;
+    const lines=records(data?.applicable||data).map(r=>plain(r?.text||r?.texto||r)).filter(Boolean);
+    return div('bd-observations',node('h4','','Observações do dia ('+lines.length+')'),
+      ...lines.map((text,i)=>node('p','bd-observation','OBS '+(i+1)+'. '+text)));
+  }
   function info(){
     const {preview:p,sources:s,draft}=state;
     const box=div('bd-info');
@@ -424,7 +520,7 @@ export function renderDaily(holder,ui){
     field('Afastados',records(p.afastados).map(name));
     for(const entry of [...box.children].slice(start))entry.classList.add('bd-away-mobile');
     field('Cedidos e apoios',records(p.cedidosApoio).map(name));
-    field('Observações do dia',records(p.observations?.applicable||p.observations).map(r=>plain(r?.text||r?.texto||r)));
+    box.append(noteLines());
     const sources=section('sources','Dados do dia e observações',box,true);
     sources.classList.add('bd-info-panel');
     return sources;
@@ -477,9 +573,11 @@ export function renderDaily(holder,ui){
     add(extra,'Aplicar permutas','apply',()=>apply(()=>changeDaily(state,{action:'permutas'})),checkSwaps()||!ready);
     add(extra,'Sugerir guarda','guard',()=>guard(false));
     add(extra,'Guarda avançada','advanced',()=>guard(true));
+    const openNotes=add(extra,'Observações','notes',notes.open);
+    openNotes.setAttribute('aria-haspopup','dialog');
     const saveBar=div('bd-save');
     add(saveBar,'Salvar rascunho','save',()=>save('save'));
-    add(saveBar,'Finalizar escala','finish',review,checkSwaps()).classList.add('bd-main');
+    add(saveBar,'Finalizar escala','finish',review,checkSwaps()||checkNotes()).classList.add('bd-main');
     const ribbon=div('bd-ribbon',bar,extra,saveBar);
     ribbon.setAttribute('role','group');
     ribbon.setAttribute('aria-label','Ações da escala de '+day);
@@ -549,12 +647,13 @@ export function renderDaily(holder,ui){
     if(item?.status==='finalized'&&!editing){
       root.append(notice('Para arquivar no Drive ou baixar o PDF, abra esta data na Central.'));
       if(edit)root.append(button('Editar escala finalizada',()=>{
-        if(window.confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();}
+        if(window.confirm('Ao salvar uma edição, a escala de '+day+' voltará a rascunho. Continuar?')){editing=true;draw();queueNotes();}
       }));
     }
     const checks=div('bd-checks');
     if(active){
-      root.append(tools(available,slots));
+      root.append(tools(available,slots),notice('','bd-warning bd-notes-warning'));
+      showNotesStatus();
       if(checkSwaps())root.append(notice(undecided()?
         'Abra Permutas e consulte o resultado da decisão antes de aplicar as trocas ou finalizar.':
         'Abra Permutas para atualizar a lista antes de aplicar as trocas ou finalizar. Os ajustes da escala foram mantidos.','bd-warning'));
@@ -629,6 +728,7 @@ export function renderDaily(holder,ui){
     if(active&&poolScroll)frame.querySelector('.bd-pool .bd-options').scrollTop=poolScroll;
   }
   if(flow.task())waiting();else void load();
-  return {dirty:()=>dirty||!!flow.task(),canLeave:leave,dispose:()=>measure?.disconnect(),
-    refresh:()=>!swapDialog&&(flow.task()?save('check'):load())};
+  return {dirty:()=>dirty||!!flow.task()||notes.dirty(),canLeave:leave,
+    dispose:()=>{disposed=true;notes.dispose();measure?.disconnect();},
+    refresh:()=>!swapDialog&&!notes.active()&&(flow.task()?save('check'):load())};
 }

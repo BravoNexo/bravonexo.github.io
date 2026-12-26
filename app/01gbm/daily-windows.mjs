@@ -31,7 +31,7 @@ function openWindow(date,identity){
     const sheets=[];
     for(const link of document.head.querySelectorAll('link[rel=stylesheet]')){
       const url=new URL(link.href);
-      if(url.origin!==location.origin||!/(?:^|\/)(app|extra-month|daily|admin-swaps)\.css$/.test(url.pathname))continue;
+      if(url.origin!==location.origin||!/(?:^|\/)(app|extra-month|daily|daily-notes|admin-swaps)\.css$/.test(url.pathname))continue;
       if('adoptedStyleSheets' in doc&&popup.CSSStyleSheet?.prototype.replaceSync&&link.sheet){
         const sheet=new popup.CSSStyleSheet();
         sheet.replaceSync(Array.from(link.sheet.cssRules,r=>r.cssText).join('\n'));
@@ -68,7 +68,7 @@ function openWindow(date,identity){
 export function createDailyWindows({current,identity,command,changed,confirmed,notify,render,createSwaps,node,div,pill}){
   const days=new Map();
   let disposed=false;
-  const awaiting=day=>day.pending.has('daily')||!!day.swaps?.pending();
+  const awaiting=day=>day.pending.has('daily')||day.pending.has('notes')||!!day.swaps?.pending();
   const dirty=day=>awaiting(day)||day.frame?.editor?.dirty()||day.swaps?.dirty();
   function scope(date,review){
     let day=days.get(date);
@@ -77,9 +77,16 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
       days.set(date,day);
     }
     if(review)day.swaps??=createSwaps();
-    return {day,pending:day.pending,swapReview:review?day.swaps:null};
+    // A recurrence edited on one date can affect another open date. Only
+    // invalidate the other editors. Each one reads its own day with its session.
+    const notesChanged=()=>{
+      if(!disposed&&current())for(const other of days.values())if(other!==day)other.refreshNotes?.();
+    };
+    const listenNotes=fn=>{day.refreshNotes=fn;};
+    return {day,pending:day.pending,swapReview:review?day.swaps:null,notesChanged,listenNotes};
   }
   function release(date,day){
+    day.refreshNotes=null;
     day.swaps?.suspend();
     if(!awaiting(day)){
       day.swaps?.reset();
@@ -114,7 +121,7 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
     // Run synchronously in the user's click, before any remote read.
     const frame=openWindow(date,identity);
     if(!frame)return false;
-    const {day,pending,swapReview}=scope(date,review);
+    const {day,pending,swapReview,notesChanged,listenNotes}=scope(date,review);
     day.frame=frame;
     const live=()=>!disposed&&current()&&day.frame===frame&&sameDocument(frame);
     const back=()=>{
@@ -129,7 +136,7 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
     frame.popup.addEventListener('beforeunload',frame.warn);
     frame.popup.addEventListener('pagehide',frame.hide);
     frame.editor=render(frame.holder,{
-      node,div,pill,date,current:live,back,pending,swapReview,editSwaps,
+      node,div,pill,date,current:live,back,pending,swapReview,editSwaps,notesChanged,listenNotes,
       command:(action,body)=>live()&&(action==='vacancy'?body?.candidate:body)?.dateIso===date?command(action,body):
         Promise.reject(Object.assign(Error('Janela de escala encerrada.'),{code:'NOT_SENT'})),
       changed,settled:status=>{if(live()){notify();if(status)confirmed(date,status);}},
@@ -145,8 +152,8 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
   }
   // The same receipt must be available if a browser blocks a subsequent popup.
   function inline(date,review){
-    const {day,pending,swapReview}=scope(date,review);
-    return {pending,swapReview,release:()=>release(date,day)};
+    const {day,pending,swapReview,notesChanged,listenNotes}=scope(date,review);
+    return {pending,swapReview,notesChanged,listenNotes,settled:()=>notify(),release:()=>release(date,day)};
   }
   function reset(){
     disposed=true;

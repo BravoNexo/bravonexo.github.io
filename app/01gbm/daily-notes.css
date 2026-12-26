@@ -1,0 +1,60 @@
+.bd-dialog.bd-notes{width:min(94vw,680px);max-height:91vh;max-height:91dvh;background:#f4f8fb}
+.bd-notes .bd-note-shell{--edge:18px;gap:0;font-size:14px}
+.bd-notes .bd-caption{padding:12px var(--edge);z-index:2}
+.bd-note-heading{flex:1;min-width:0}
+.bd-note-subtitle{display:block;font-size:13px;color:#cce3f3;margin-top:3px;font-variant-numeric:tabular-nums}
+.bd-note-shell :is(button,input,textarea,select){scroll-margin-block:95px 130px}
+.bd-note-tools,.bd-note-buttons,.bd-note-tabs,.bd-note-tags,.bd-note-active,.bd-note-choice{display:flex;align-items:center}
+.bd-note-tools{justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px var(--edge) 0}
+.bd-note-tabs{gap:3px;border-radius:12px;background:#dfe9f1;padding:3px}
+.bd-note-tabs .bd-action{background:transparent;color:#375673;border-color:transparent;min-height:39px;padding:6px 11px}
+.bd-note-tabs .bd-action[aria-pressed=true]{background:white;box-shadow:0 1px 3px #19364d21;color:var(--navy)}
+.bd-note-add::before{content:'+';font-size:20px;font-weight:450;line-height:1}
+.bd-note-area,.bd-note-list,.bd-note-form,.bd-note-field,.bd-note-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.bd-note-area:not(:empty){padding:14px var(--edge)}
+.bd-note-list>.bd-muted{padding-block:14px;text-align:center}
+.bd-note-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;background:white;border:var(--bd-border);border-radius:12px;padding:12px}
+.bd-note-row .bd-action{min-height:40px;padding:6px 11px}
+.bd-note-text{white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+.bd-note-tags{flex-wrap:wrap;gap:5px;margin-bottom:6px;font-size:12px}
+.bd-note-tags span,.bd-note-tags strong{border-radius:6px;background:#e7f2fc;font-weight:600;padding:3px 7px;color:#21547e}
+.bd-note-tags strong{background:#ffeed7;color:#804306}
+.bd-note-shell fieldset{margin:0;padding:0;border:0;min-width:0}
+.bd-note-form{gap:14px}
+.bd-note-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bd-note-field{gap:5px}
+.bd-note-field .bd-row span:first-child,.bd-note-form legend{font-weight:600;font-size:14px;color:var(--slate)}
+.bd-note-field .bd-row{gap:4px;font-size:12px;font-weight:400;color:var(--sub)}
+.bd-note-form legend{margin-bottom:7px;padding:0}
+.bd-note-counter{font-variant-numeric:tabular-nums}
+.bd-note-field :is(select,textarea),.bd-note-field input[type=date]{
+  font:inherit;font-size:16px;line-height:1.4;border:1px solid #adc5d8;border-radius:9px;padding:9px 10px;
+  color:var(--navy);background:white;width:100%;min-width:0;min-height:44px;height:auto
+}
+.bd-note-field textarea{resize:vertical;min-height:100px}
+.bd-note-field :is(textarea,input,select):focus,.bd-note-choice:focus-within{box-shadow:0 0 0 3px #299ac94d;border-color:#248cb7}
+.bd-note-choices{display:flex;gap:6px;flex-wrap:wrap}
+.bd-note-choice{justify-content:center;flex:1 0 auto;gap:6px;cursor:pointer;min-height:42px;padding:6px 8px;border-radius:9px;background:white;border:1px solid #c5d6e5;font-size:14px;font-weight:550;white-space:nowrap}
+.bd-note-choice:has(:checked){color:var(--accent);background:var(--sea);border-color:#91ccbf}
+.bd-note-choice input[type=checkbox]{accent-color:var(--accent);padding:0;margin:0;width:16px;min-height:16px;height:16px}
+.bd-note-active{gap:12px;flex-wrap:wrap}
+.bd-note-active .bd-note-choice{flex:none}
+.bd-note-hint{font-size:13px;line-height:1.4;color:var(--sub);flex:1 1 225px}
+.bd-note-compare{margin:0 var(--edge) 14px;border:1px solid #ead097;background:#fffbf2;padding:12px;border-radius:10px;scroll-margin-block:90px 150px}
+.bd-note-compare p:first-of-type{color:#845010;font-size:13px;margin:4px 0}
+.bd-note-footer{position:sticky;bottom:0;padding:11px var(--edge);background:white;border-top:var(--bd-border)}
+.bd-note-buttons{gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.bd-note-footer .bd-message{font-size:13px;padding:9px 11px;border-radius:9px}
+.bd-note-footer .bd-message:not([hidden])+.bd-note-buttons:has(button:not([hidden])){margin-top:8px}
+@media(max-width:600px){
+  .bd-notes .bd-note-shell{--edge:12px}
+  .bd-note-tools{display:grid;grid-template-columns:minmax(0,1fr)}
+  .bd-note-tabs .bd-action{font-size:13px;padding-inline:6px;flex:auto}
+  .bd-note-pair{grid-template-columns:1fr}
+  .bd-note-row{gap:8px;padding:10px}
+  .bd-note-choice{font-size:13px;min-height:44px}
+  .bd-note-buttons .bd-action{flex:auto;padding-inline:9px}
+}
+@media(max-height:490px){
+  .bd-notes .bd-caption,.bd-notes .bd-note-footer{position:static}
+}

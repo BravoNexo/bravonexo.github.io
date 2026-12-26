@@ -9,6 +9,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'vacation-year','vacation-batch','vacation-batch-receipt',
   'daily-read','daily-write','daily-receipt','daily-prepare','daily-build-plan','daily-build','daily-build-receipt',
   'daily-guard','daily-guard-advanced','daily-vacancy',
+  'daily-notes','daily-notes-save','daily-notes-receipt',
   'daily-swap-review','daily-swap-write','daily-swap-receipt','daily-swap-source',
   'extras-month','extras-search','extras-write','extras-receipt',
   'expediente-month','expediente-write','expediente-receipt','oncall-month','oncall-write','oncall-receipt',

@@ -200,6 +200,37 @@ export function syncDailyPermutas(state, response) {
   return {...state,sources:{...state.sources,permutas}};
 }
 
+// The editor in Central checks rules, applicable and revision together on
+// reopening a draft. Keep only the day's rows, in official order. The complete
+// schedule and any operation receipts belong to the notes dialog alone.
+export function syncDailyNotes(state, snapshot) {
+  const {dateIso,preview}=state;
+  const error='As observações não correspondem à data e à ala desta escala. Confira a programação.';
+  assert(state.version===1 && preview?.data===dateIso && snapshot?.ok===true && snapshot.dateIso===dateIso &&
+    [1,2,3,4].includes(Number(preview.ala)) && Number(preview.ala)===snapshot.wing &&
+    typeof snapshot.revision==='string' && snapshot.revision && /^[a-f0-9]{64}$/.test(snapshot.fingerprint) &&
+    Array.isArray(snapshot.rules) && Array.isArray(snapshot.applicable),error);
+  const ids=new Set();
+  const applicable=snapshot.applicable.map(row=>{
+    assert(typeof row?.id==='string' && row.id && !ids.has(row.id) && row.active===true &&
+      typeof row.text==='string' && row.text.trim() && (row.mode!=='date'||row.date===dateIso),error);
+    ids.add(row.id);
+    const {id,text,active,mode,wings,weekdays,date,startDate,endDate}=row;
+    return {id,text,active,mode,wings:[...wings],weekdays:[...weekdays],date,startDate,endDate,
+      ...(row.automatic===true?{automatic:true,editable:false,origin:'expediente24h'}:{})};
+  });
+  const {wing,revision,fingerprint,maxRules,legacy,manualLegacy}=snapshot;
+  const observations=clone({ok:true,dateIso,wing,revision,fingerprint,maxRules,legacy,manualLegacy,applicable,
+    rules:applicable.filter(row=>!row.automatic),automatic:applicable.filter(row=>row.automatic)});
+  return {...state,preview:{...preview,observations}};
+}
+
+function dayPreview(dateIso, source) {
+  const preview=clone(source);
+  return preview.observations?.rules ?
+    syncDailyNotes({version:1,dateIso,preview},preview.observations).preview : preview;
+}
+
 function sourceBundle(dateIso,{preview,ras,permutas,officers}) {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(dateIso) && preview?.data === dateIso &&
     Array.isArray(preview.funcoes) && preview.funcoes.length && Array.isArray(preview.disponiveis),
@@ -218,7 +249,7 @@ function sourceBundle(dateIso,{preview,ras,permutas,officers}) {
 
 export function makeDailyState(dateIso, data) {
   const sources = sourceBundle(dateIso,data);
-  const preview = clone(data.preview);
+  const preview = dayPreview(dateIso,data.preview);
   const draft = {funcoes:preview.funcoes,disponiveis:preview.disponiveis,
     guardSuggestion:preview.guarda ? clone(preview.guarda) : null,appliedPermutaKeys:{},orderDirty:false};
   const state = {version:1,dateIso,preview,draft,initialDraft:null,sources,ui:{availableSearch:''}};
@@ -233,7 +264,7 @@ export function makeDailyState(dateIso, data) {
 // automatic distribution. Fresh conflicts remain visible until explicitly fixed.
 export function refreshDaily(state, data) {
   const sources = sourceBundle(state.dateIso,data);
-  const preview = clone(data.preview);
+  const preview = dayPreview(state.dateIso,data.preview);
   assert(String(preview.ala) === String(state.preview.ala), 'A ala do dia mudou. Confira o rascunho antes de continuar.');
   const draft = clone(state.draft);
   const assigned = new Set(draft.funcoes.filter(occupied).map(row=>rgOf(row.rg)));
