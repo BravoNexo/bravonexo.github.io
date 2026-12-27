@@ -7,7 +7,7 @@ import {renderDaily} from './daily.mjs?v=1.22.2';
 import {createDailyWindows} from './daily-windows.mjs?v=1.22';
 import { renderSupportMonth } from './support-month.mjs?v=1.16';
 import { createVacations } from './vacations.mjs?v=1.15';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.18';
+import { renderAdminPanel } from './admin-panel.mjs?v=1.23.1';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
@@ -46,7 +46,6 @@ function serviceUnsaved() {
   return duty?.unsaved() || people?.unsaved() || Object.values(servicePanels).some(p=>p.unsaved());
 }
 const pending = new Map(), snapshots = new Map();
-let personalView = 'ras';
 let rasQueue = Promise.resolve();
 
 function node(tag, css, ...children) {
@@ -362,15 +361,13 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   }
   for (const b of document.querySelectorAll('[data-area]')) b.setAttribute('aria-pressed',String(b.dataset.area === area));
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',String(b.dataset.view === view));
-  const tool = ['schedule','swaps'].includes(view) ? view : 'ras';
-  if (area === 'personal') personalView = view;
-  get('my-tools').hidden = area !== 'personal';
+  const tool = area === 'personal' ? (['schedule','swaps'].includes(view) ? view : 'ras') : null;
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
-  get('tabs').hidden = area !== 'personal' || tool !== 'ras';
-  get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
-    view==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':'Piloto · Central';
+  get('tabs').hidden = tool !== 'ras';
+  get('mode').textContent=tool==='ras'?'Piloto · Controle de RAS':
+    tool==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':area==='central'?'Piloto · Central':'';
   get('heading').textContent = headings[view] || headings[area];
-  if(fromHome)get(area==='personal'?'my-tools':'area-nav').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  if(fromHome)get('heading').focus({preventScroll:true});
   get('panel').setAttribute('aria-busy','true');
   get('refresh').disabled = true;
   get('message').dataset.state = 'loading';
@@ -477,7 +474,6 @@ function reset(message='') {
   active = null;
   calendarMonth=calendarDate=null;
   for(const url of openPdfs)releasePdf(url);
-  personalView = 'ras';
   snapshots.clear();
   pending.clear();
   rasQueue = Promise.resolve();
@@ -681,8 +677,7 @@ get('goHome').addEventListener('click',()=>void show('home'));
 for (const button of document.querySelectorAll('[data-area],[data-open-area]')) {
   button.addEventListener('click',()=> {
     const area = button.dataset.area || button.dataset.openArea;
-    const view = button.dataset.openTool || (area === 'personal' ? personalView : area);
-    void show(area,view);
+    void show(area,button.dataset.openTool);
   });
 }
 for (const button of document.querySelectorAll('[data-tool]')) {

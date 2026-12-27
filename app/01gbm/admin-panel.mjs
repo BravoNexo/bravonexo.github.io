@@ -35,7 +35,7 @@ export function renderAdminPanel(content,data,ui){
   const {node,div,current,query,civilLabel}=ui;
   const sections=Object.keys(blocks).filter(k=>data.sections?.includes(k));
   if(!data.permissions.length){
-    content.append(node('p','empty','Você não tem áreas administrativas liberadas. Use Meu espaço ou Serviço para acessar suas funções.'));
+    content.append(node('p','empty','Você não tem áreas administrativas liberadas. Volte ao Início para acessar sua escala, seus RAS e suas permutas ou abra Serviço.'));
     return;
   }
   const grid=div('bn-admin-grid');
