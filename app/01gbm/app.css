@@ -24,6 +24,8 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;str
 .hero h1{font-size:clamp(29px,3.45vw,40px);margin-top:15px;font-weight:650}
 .hero em{color:#85e0ca;font-style:normal}
 .login{padding:clamp(29px,4.25vw,57px);align-self:center}
+.login-info{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.login-version{color:var(--sub);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .status,.pill{display:inline-flex;align-items:center;gap:7px;width:fit-content;border-radius:7px;font-size:12px;font-weight:650;color:var(--accent);background:var(--sea);padding:5px 9px}
 .status i{height:6px;width:6px;background:currentColor;border-radius:50%}
 .login h2{font-size:clamp(24px,3.1vw,29px);margin:18px 0 8px}
@@ -145,6 +147,46 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:14px 0 calc(10px
  .login{padding:21px 17px}
 }
 @media(prefers-reduced-motion:reduce){#refresh:disabled svg{animation:none}}
+
+/* Início */
+#home,#home:not([hidden])~footer{max-width:756px;margin-inline:auto}
+#home{padding-top:clamp(0px,5vh - 25px,48px)}
+.home-banner{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:clamp(24px,5vw,45px) clamp(17px,4vw,36px);background:linear-gradient(110deg,#102e48,#194e6b 70%,#197988);color:white}
+.home-banner img{position:absolute;z-index:-1;right:0;bottom:0;height:105%;max-width:61%;object-fit:contain;object-position:right bottom;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.home-banner .eyebrow{color:#92edda}
+#home-title{font-size:clamp(20px,4.8vw,34px);margin-top:7px;outline:0}
+.home-areas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,2.3vw,20px);margin-top:clamp(12px,2.8vw,22px)}
+.home-areas button{grid-column:span 2}
+.home-areas button[data-open-area="service"]{grid-column:2 / span 2}
+.home-areas button{--ink:#145d9a;--tone:#e5f2ff;flex-direction:column;min-width:0;width:100%;aspect-ratio:1;gap:clamp(8px,1.75vw,14px);padding:8px 3px;color:var(--navy);background:white;border:1px solid var(--line);border-radius:clamp(13px,3vw,20px);box-shadow:0 3px 7px #102f4708,0 8px 23px #102f4705;font-size:clamp(12px,3.4vw,21px);font-weight:700;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.home-areas [data-open-tool="ras"]{--ink:#a35404;--tone:#fff1d9}
+.home-areas [data-open-tool="swaps"]{--ink:#a5355d;--tone:#ffe9f0}
+.home-areas [data-open-area="service"]{--ink:#056c60;--tone:#ddf6ed}
+.home-areas [data-open-area="central"]{--ink:#67469a;--tone:#f0e9fc}
+.home-areas svg{width:clamp(36px,11vw,72px);height:auto;aspect-ratio:1;padding:clamp(7px,2.2vw,15px);border-radius:30%;background:var(--tone);color:var(--ink)}
+.home-areas small{font-weight:500;font-size:14px;color:var(--sub);letter-spacing:0;margin-top:-6px}
+@media(hover:hover){.home-areas button:hover{border-color:var(--ink);box-shadow:0 6px 18px #14355215;color:var(--ink)}}
+.home-areas button:active{background:var(--tone);border-color:var(--ink)}
+@media(min-width:900px){
+ #home,#home:not([hidden])~footer{max-width:1016px}
+ .home-areas{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+ .home-areas button,.home-areas button[data-open-area="service"]{grid-column:auto;gap:12px;font-size:clamp(17px,1.8vw,19px)}
+ .home-areas svg{width:62px;padding:13px}
+ .home-areas small{font-size:13px}
+}
+@media(max-width:660px){
+ .home-areas small,#goHome span{display:none}
+ .home-areas button{padding-block:4px}
+ .home-areas button>span{display:grid;align-items:center;min-height:2.4em;text-wrap:balance}
+ #goHome{flex:0 0 44px}
+ .home-banner{border-radius:15px}
+ .home-banner img{mask-image:linear-gradient(90deg,transparent 2%,#000 59%)}
+ .home-banner .eyebrow{font-size:10px}
+}
+@media(max-width:360px){
+ #area-nav button[data-area] svg{display:none}
+ #home-title{font-size:18px}
+}
 
 /* Personal shortcuts keep the module and the RAS subviews distinct. */
 #my-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}

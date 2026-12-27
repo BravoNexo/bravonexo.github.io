@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/bravonexo-48-v1.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/bravonexo-180-v1.png">
-<link rel="stylesheet" href="./app.css?v=1.2">
+<link rel="stylesheet" href="./app.css?v=1.23">
 <link rel="stylesheet" href="./ras-labels.css?v=1.2">
 <link rel="stylesheet" href="./ras-editor.css?v=1.2">
 <link rel="stylesheet" href="./swap-editor.css?v=1.3">
@@ -46,6 +46,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="sprites" aria-hidden="true" width="0" height="0">
  <symbol id="review-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="4"/><path d="M4.5 21v-1.8A5.2 5.2 0 0 1 9.7 14h4.6a5.2 5.2 0 0 1 5.2 5.2V21"/></symbol>
+ <symbol id="house" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 14.5v2"/></symbol>
  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5.4-3.4 8.3-8 11-4.6-2.7-8-5.6-8-11V5Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
@@ -65,7 +66,7 @@
       <img class="landscape" src="./rio.svg" alt="">
     </div>
     <div class="login">
-      <div class="status"><i></i>Piloto restrito</div>
+      <div class="login-info"><div class="status"><i></i>Piloto restrito</div><span class="login-version">v1.23</span></div>
       <h2>Entrar no BravoNexo</h2>
       <p>Use o RG e a mesma senha do Gestão de Serviço.</p>
       <form id="sign-in" method="post" autocomplete="off">
@@ -88,12 +89,43 @@
     <span id="identity"></span>
     <button type="button" id="logout"><svg><use href="#exit"/></svg>Sair</button></div>
   </header>
-  <nav aria-label="Áreas do BravoNexo"><div class="wrap">
+  <nav id="area-nav" aria-label="Áreas do BravoNexo" hidden><div class="wrap">
+    <button type="button" id="goHome" aria-label="Início" title="Início"><svg aria-hidden="true"><use href="#house"/></svg><span>Início</span></button>
     <button data-area="personal"><svg><use href="#person"/></svg>Meu espaço</button>
     <button data-area="service"><svg><use href="#shield"/></svg>Serviço</button>
     <button data-area="central"><svg><use href="#central"/></svg>Central</button>
   </div></nav>
   <main class="wrap content">
+    <section id="home" aria-labelledby="home-title" hidden>
+      <div class="home-banner">
+        <img src="./rio.svg" alt="">
+        <div class="eyebrow">Portal do Militar</div>
+        <h1 id="home-title" tabindex="-1">Escolha uma área</h1>
+      </div>
+      <div class="home-areas">
+        <button type="button" data-open-area="personal" data-open-tool="schedule" aria-labelledby="home-schedule">
+          <svg aria-hidden="true"><use href="#calendar"/></svg>
+          <span id="home-schedule">Minha escala</span><small>Calendário pessoal</small>
+        </button>
+        <button type="button" data-open-area="personal" data-open-tool="ras" aria-labelledby="home-ras">
+          <svg aria-hidden="true"><use href="#clock"/></svg>
+          <span id="home-ras">Meu RAS</span><small>Vagas e preferências</small>
+        </button>
+        <button type="button" data-open-area="personal" data-open-tool="swaps" aria-labelledby="home-swaps">
+          <svg aria-hidden="true"><use href="#exchange"/></svg>
+          <span id="home-swaps">Minhas permutas</span><small>Pedidos e histórico</small>
+        </button>
+        <button type="button" data-open-area="service" aria-labelledby="home-service">
+          <svg aria-hidden="true"><use href="#shield"/></svg>
+          <span id="home-service">Serviço</span><small>Equipe, acessos e livros</small>
+        </button>
+        <button type="button" data-open-area="central" aria-labelledby="home-central">
+          <svg aria-hidden="true"><use href="#central"/></svg>
+          <span id="home-central">Central</span><small>Painel administrativo</small>
+        </button>
+      </div>
+    </section>
+    <div id="area-controls" hidden>
     <div id="my-tools" role="group" aria-label="Meu espaço">
       <button data-tool="schedule"><svg aria-hidden="true"><use href="#calendar"/></svg>Minha escala</button>
       <button data-tool="ras"><svg aria-hidden="true"><use href="#clock"/></svg>Meu RAS</button>
@@ -121,9 +153,10 @@
       </div>
     </section>
     <div id="message" role="status" aria-live="polite"></div>
-    <div id="panel"></div>
-    <footer>BravoNexo · Piloto 1.22.2 <span>Horário de Brasília</span></footer>
+    </div>
+    <div id="panel" hidden></div>
+    <footer>BravoNexo · Piloto 1.23 <span>Horário de Brasília</span></footer>
   </main>
 </div>
-<script type="module" src="./app.mjs?v=1.22.2"></script>
+<script type="module" src="./app.mjs?v=1.23"></script>
 </body></html>

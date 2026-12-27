@@ -339,7 +339,21 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   const remember=board?.capture(focusTeam);
   board?.dispose();board=null;
   if(active.view==='review')servicePanels.review.suspend();
+  const fromHome=active.area==='home';
   active = {area,view};
+  const home=area==='home';
+  get('home').hidden=!home;
+  for(const id of ['area-nav','area-controls','panel'])get(id).hidden=home;
+  get('panel').replaceChildren();
+  if (home) {
+    // Use the same leave guards and invalidate outstanding renders before returning here.
+    get('panel').setAttribute('aria-busy','false');
+    get('message').replaceChildren();
+    get('refresh').disabled=true;
+    window.scrollTo(0,0);
+    get('home-title').focus({preventScroll:true});
+    return;
+  }
   const servicePanel=view==='review'?servicePanels.review:null;
   get('open-review').hidden=area!=='service' || view==='review' || !reviewAllowed;
   get('review-nav').hidden=view!=='review';
@@ -356,7 +370,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   get('mode').textContent=area==='personal' && tool==='ras'?'Piloto · Controle de RAS':
     view==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':'Piloto · Central';
   get('heading').textContent = headings[view] || headings[area];
-  get('panel').replaceChildren();
+  if(fromHome)get(area==='personal'?'my-tools':'area-nav').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   get('panel').setAttribute('aria-busy','true');
   get('refresh').disabled = true;
   get('message').dataset.state = 'loading';
@@ -612,7 +626,7 @@ get('sign-in').addEventListener('submit',async event => {
     personnel=createPersonnel({node,div,pill,leaves,query:readPersonnel,command:readPersonnel,changed,
       current:()=>inDirectory()&&active.view==='personnel',back:()=>{if(inDirectory())void show('central');}});
     active = {};
-    void show('personal','ras');
+    void show('home');
   } catch (error) {
     if (gen !== generation) return;
     get('notice').textContent = error.code === 'DENIED' ? 'Esta conta não participa do piloto.' :
@@ -663,10 +677,12 @@ get('refresh').addEventListener('click',()=>{
   if(['wings','wings-planning'].includes(active?.view) && wings?.refresh())return;
   if(active)void show(active.area,active.view,true);
 });
-for (const button of document.querySelectorAll('[data-area]')) {
+get('goHome').addEventListener('click',()=>void show('home'));
+for (const button of document.querySelectorAll('[data-area],[data-open-area]')) {
   button.addEventListener('click',()=> {
-    const area = button.dataset.area;
-    void show(area,area === 'personal'?personalView:area);
+    const area = button.dataset.area || button.dataset.openArea;
+    const view = button.dataset.openTool || (area === 'personal' ? personalView : area);
+    void show(area,view);
   });
 }
 for (const button of document.querySelectorAll('[data-tool]')) {
