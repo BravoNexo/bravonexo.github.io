@@ -1,5 +1,6 @@
 // Transactions stay in Gestão. Only receipt checks may be sent again.
-import { advanceConvoy, createConvoy, crewProblem } from './convoy.mjs?v=1.26';
+import { advanceConvoy, createConvoy, crewProblem } from './convoy.mjs?v=1.27';
+import { createAutoVtr } from './auto-vtr.mjs?v=1.27';
 const normal=s=>s.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'').trim();
 function upper(input) {
   const a=input.selectionStart,b=input.selectionEnd;
@@ -334,7 +335,8 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       else driverBox.append(selectDriver);
       for(const person of crew) {
         const remove=button('Retirar','plain',()=>{
-          dirty=true;crew=crew.filter(p=>p.id!==person.id);paintCrew();
+          if(modal)dirty=true;
+          crew=crew.filter(p=>p.id!==person.id);paintCrew();
         });
         remove.setAttribute('aria-label','Retirar '+person.name);
         crewBox.append(div('vh-member',node('span','',label(person)),remove));
@@ -370,7 +372,8 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
             for(const person of rows) {
               const add=button(label(person),'plain',()=>{
                 if(isDriver)driver=person;else crew.push(person);
-                dirty=true;paintCrew();
+                if(modal)dirty=true;
+                paintCrew();
               });
               add.dataset.fleetPerson='';results.append(add);
             }
@@ -408,33 +411,35 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       section.open=true;
       edit();
     }
-    return {value:()=>active?active.value():{driver,crew},searching:()=>!!active?.searching()};
+    return {value:()=>active?active.value():{driver,crew},searching:()=>!!active?.searching(),cancel:()=>active?.cancel()};
   }
-  async function openConvoy(data,rows,batch=null){
-    if(modal || sending || !current(view) || (pending?pending.batch!==batch:!!batch))return;
+  async function openConvoy(data,rows,batch=null,review=null){
+    if(modal || sending || !current(view))return;
+    if(review ? pending || batch?.view!=='auto' : pending?pending.batch!==batch:!!batch)return;
     const ticket=++generation, live=()=>generation===ticket && modal===dialog && current(view);
     const dialog=node('dialog','duty-dialog pp-dialog vh-dialog vh-convoy'),form=node('form','');
     const total=batch?batch.items.length:rows.length;
     const action=batch?batch.action:(fleet && !rows[0].inside?'entrada':'saida');
     const returning=action==='entrada',singular=returning?'entrada':'saída',plural=singular+'s';
-    const heading=node('h2','',(returning?'Regresso de ':'Saída de ')+total+(fleet?' viaturas':' veículos externos'));
+    const auto=batch?.view==='auto';
+    const heading=node('h2','',auto?'Conferir '+singular:(returning?'Regresso de ':'Saída de ')+total+(fleet?' viaturas':' veículos externos'));
     heading.id='vh-modal-title';dialog.setAttribute('aria-labelledby',heading.id);
     const fields=node('fieldset','vh-fields'),summary=div('vh-progress');
     const answer=announce(node('p','duty-response')),back=button('Voltar','secondary',leave);
-    const save=button('Confirmar '+total+' '+plural,'primary');
+    const save=button(total===1?'Confirmar '+singular:'Confirmar '+total+' '+plural,'primary');
     save.type='submit';save.disabled=true;
     const date=batch?batch.items[0].check.date:data.date;
     form.append(heading,div('duty-form',node('p','duty-small','Serviço de '+civilLabel(date)+' · '+identity.label),
       fields,summary,answer,div('duty-actions',back,save)));
     dialog.append(form);document.body.append(dialog);modal=dialog;dialog.showModal();
     const editors=[];
-    let destination,notes,loaded=false,failed=false;
+    let destination,notes,loaded=false,failed=false,started=false;
     function leave(){
       if(sending || (!batch && dirty && !window.confirm('Descartar as alterações desta '+singular+'?')))return;
-      if(batch && !pending && !failed && batch.index<total &&
+      if(started && batch && !pending && !failed && batch.index<total &&
          !window.confirm('Encerrar aqui e deixar as demais '+plural+' sem enviar?'))return;
       close();
-      if(batch || failed)go(view,true,{movement:!!batch?.index});
+      if(started || failed)go(view,true,{movement:!!batch?.index,auto});
     }
     dialog.oncancel=e=>{e.preventDefault();leave();};
     form.oninput=e=>{if(!batch && e.target.type!=='search')dirty=true;};
@@ -463,7 +468,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         pending:'A confirmar',conflict:'Em conflito',rejected:'Recusada',blocked:'Não enviada'};
       summary.replaceChildren(...batch.items.map(({title,state})=>div('vh-step '+state,
         node('strong','',title),node('span','',labels[state]||'Não enviada'))));
-      answer.textContent=batch.index+' de '+total+' '+plural+' confirmadas.';
+      answer.textContent=total===1?'':batch.index+' de '+total+' '+plural+' confirmadas.';
     }
     async function submit(){
       if(!batch){
@@ -474,6 +479,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         })));
       }
       const checking=!!pending;
+      started=true;
       sending=back.disabled=save.disabled=fields.disabled=true;
       fields.hidden=true;
       dialog.scrollTop=0;
@@ -484,8 +490,9 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       const item=batch.items[batch.index];
       pending=null;
       if(!item){
-        notice=total+' '+plural+' registradas · '+batch.items.map(e=>e.title).join(' · ');
-        query='';inside=returning;close();go(view,true,{movement:true});return;
+        notice=(total===1?(returning?'Entrada':'Saída')+' registrada':total+' '+plural+' registradas')+
+          ' · '+batch.items.map(e=>e.title).join(' · ');
+        query='';inside=returning;close();go(view,true,{movement:true,auto});return;
       }
       if(item.state==='pending'){
         pending={batch,check:item.check,title:item.title};
@@ -499,8 +506,24 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       failed=true;
       answer.textContent+=' Confira '+item.title+'. '+(item.state==='conflict'?'A situação mudou. ':
         item.state==='rejected'?'O Gestão recusou o registro. ':'Confira o serviço e a guarnição. ')+
-        'A sequência parou. Confira a lista antes de registrar as '+plural+' restantes.';
+        (total===1?'Atualize a lista antes de tentar novamente.':'A sequência parou. Confira a lista antes de registrar as '+plural+' restantes.');
       back.textContent='Voltar e atualizar';save.hidden=true;
+    }
+    // An inline draft becomes a fixed review. Only a previously pending
+    // receipt can run on open, never the first write or the next vehicle.
+    if(review){
+      const [first]=batch.items;
+      fields.append(node('p','duty-prompt','Destino · '+first.fields.destination));
+      for(const {title,driver,crew,origin} of review){
+        const item=div('vh-roster',node('strong','',title));
+        showValue(item,'Procedência',origin);
+        showValue(item,'Condutor',driver);
+        showValue(item,'Guarnição',crew.join(' · '));
+        fields.append(item);
+      }
+      showValue(fields,'Observações',first.fields.notes);
+      save.disabled=false;
+      return;
     }
     if(batch)return submit();
     if(returning){
@@ -555,6 +578,9 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
   }
   function suspend(){generation++;for(const t of timers)clearTimeout(t);timers.clear();}
   return {initial:force=>{if(!force)query='';return command(view+'-list',{});},
+    createAuto:options=>createAutoVtr({...options,node,div,button,clock,command,dropdown,notesField,reference,rosterFields,
+      msg,annotation,crewEditor,returnEditor,review:(batch,details)=>openConvoy(null,null,batch,details)}),
+    openExternal:data=>{if(!fleet && data?.canWrite && data.stamp)void open(data,null);},
     render,feedback,suspend,busy:()=>!!modal,pending:()=>!!pending,unsaved:()=>sending || dirty || !!pending,
     dispose(){close();pending=null;query=notice='';}};
 }

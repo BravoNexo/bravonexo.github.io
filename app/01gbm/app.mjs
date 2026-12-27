@@ -1,4 +1,4 @@
-import { createServiceBoard } from './service-board.mjs?v=1.26';
+import { createServiceBoard } from './service-board.mjs?v=1.27';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.22';
@@ -15,7 +15,7 @@ import { createAdminSwaps } from './admin-swaps.mjs?v=1.21';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.25';
-import { createVehiclePanel } from './vehicles.mjs?v=1.26';
+import { createVehiclePanel } from './vehicles.mjs?v=1.27';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.25';
 import { createDuty } from './duty.mjs?v=1.11';
 import { renderCalendar } from './calendar.mjs?v=1.4';
@@ -43,7 +43,7 @@ function pendingAccess() {
   return Object.keys(servicePanels).find(key=>servicePanels[key].pending());
 }
 function serviceUnsaved() {
-  return duty?.unsaved() || people?.unsaved() || Object.values(servicePanels).some(p=>p.unsaved());
+  return board?.autoDirty() || duty?.unsaved() || people?.unsaved() || Object.values(servicePanels).some(p=>p.unsaved());
 }
 const pending = new Map(), snapshots = new Map();
 let rasQueue = Promise.resolve();
@@ -321,6 +321,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
     if(!window.confirm('Descartar as alterações desta análise de permuta?'))return;
   }
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
+  if(board?.autoDirty() && !window.confirm('Descartar a seleção e os ajustes de Auto/VTR ainda não enviados?'))return;
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
   if(['wings','wings-planning'].includes(active.view))wings.suspend();
   if(active.view==='personnel')personnel.suspend(view==='personnel');

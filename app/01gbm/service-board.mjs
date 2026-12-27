@@ -50,6 +50,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   const guard=onWatch(team.roles);
   const retain=remember?.date===team.date && remember.guard===guard;
   let mode=retain?remember.mode:'individual',disposed=false,totalsStarted=false;
+  let recentFleet=null,autoVtr;
   let direction=retain && remember.direction==='saida'?'saida':'entrada';
   const live=()=>!disposed;
   const busy=()=>duty.busy()||people.busy()||Object.values(panels).some(p=>p.busy());
@@ -98,10 +99,13 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     const key=counts[view];
     if(!key || body.query || body.cursor)return request(view,body);
     if(reads.has(key))return reads.get(key);
+    if(key==='fleet')recentFleet=null;
     const job=request(view,body).then(page=>{
       if(live() && reads.get(key)===job){
         if(page.date && page.date!==team.date)throw Object.assign(Error(),{code:'STALE'});
         const total=summaryCount(key,page);
+        // The count already uses the full, authorized fleet for this service.
+        if(key==='fleet')recentFleet={page,at:Date.now()};
         blocks.get(key).count.textContent=total && ['private','external'].includes(key)?total+' dentro':total;
       }
       return page;
@@ -126,7 +130,8 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     const active=()=>live() && part.version===version;
     async function run(){
       try {
-        const data=peopleView(key)?await people.initial(key,force):await panel.initial(force);
+        const recent=key==='fleet' && !force && recentFleet && Date.now()-recentFleet.at<15000;
+        const data=recent?recentFleet.page:peopleView(key)?await people.initial(key,force):await panel.initial(force);
         if(!active())return;
         const responseDay=data?.date||data?.garage?.date;
         if(responseDay && responseDay!==team.date)throw Object.assign(Error(),{code:'STALE'});
@@ -137,6 +142,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
           content.append(div('sb-filter',label,clear));
           const update=panel.render(content,data,key,direction);
           part.updateDirection=()=>{
+            if(label.dataset.direction===direction)return;
             label.textContent=direction==='entrada'?'Entrada':'Saída';
             label.dataset.direction=direction;
             update?.(direction);
@@ -144,7 +150,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
           part.updateDirection();
         } else panel.render(content,data,key);
         mount.replaceChildren(content);
-        part.ready=true;part.at=Date.now();
+        part.ready=true;part.at=key==='fleet' && recentFleet?recentFleet.at:Date.now();
         if(key==='access' && data.canWrite)void fillCounts();
       } catch(error) {
         if(!active())return;
@@ -170,8 +176,37 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   const action=(label,fn)=>{
     const b=node('button','',label);b.type='button';b.onclick=fn;return b;
   };
+  const keepFleet=part=>panels.fleet.pending() || part.mount.querySelector('input:checked') ||
+    part.mount.querySelector('input[type=search]')?.value;
+  function refreshOnOpen(part) {
+    return part.ready && part.key!=='history' && Date.now()-part.at>30000 &&
+      !(part.key==='fleet' && keepFleet(part)) &&
+      !(part.key==='comandante_guarda' && panels.comandante_guarda.unsaved());
+  }
+  function autoVisible(){
+    return mode==='auto' && blocks.get('access').el.open;
+  }
+  function syncFleet(showList=false){
+    const access=blocks.get('access');
+    if(!live() || !root.isConnected || busy())return;
+    // Keep independent consultation blocks when not working on the Auto/VTR form.
+    for(const key of ['fleet','external']){
+      const part=blocks.get(key);
+      part.el.hidden=autoVisible();
+      if(!part.el.hidden && part.el.open)load(part,refreshOnOpen(part));
+    }
+    if(!autoVisible())return;
+    autoVtr.show(direction);
+    if(showList && window.innerHeight-autoVtr.el.getBoundingClientRect().top<340)
+      access.el.scrollIntoView({block:'start'});
+  }
   function buildAccess(part) {
-    const choices=div('sb-modes'),auto=div('sb-targets');
+    autoVtr=panels.fleet.createAuto({date:team.date,external:panels.external,feedback:panels.fleet.feedback,
+      live,icon,blocked:()=>duty.pending() || !!pendingKey(),read:key=>{
+        if(key==='fleet' && recentFleet && Date.now()-recentFleet.at<15000)return Promise.resolve(recentFleet.page);
+        return read(key+'-list',{});
+      }});
+    const choices=div('sb-modes'),auto=div('sb-auto',autoVtr.el);
     choices.setAttribute('role','group');choices.setAttribute('aria-label','Forma do registro');
     const directions=div('sb-directions');
     directions.setAttribute('role','group');directions.setAttribute('aria-label','Tipo de movimentação');
@@ -182,7 +217,15 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       for(const block of blocks.values())block.updateDirection?.();
     }
     for(const [value,label] of [['entrada','Entrada'],['saida','Saída']]){
-      const b=action(label,()=>{if(live() && !busy() && direction!==value)selectDirection(value);});
+      const b=action(label,()=>{
+        if(!live() || busy())return;
+        if(direction!==value){
+          if(!autoVtr.canChange())return;
+          if(mode!=='auto')autoVtr.invalidate();
+          selectDirection(value);
+        }
+        if(mode==='auto')syncFleet(true);
+      });
       b.dataset.accessDirection=value;directions.append(b);
     }
     selectDirection(direction);
@@ -191,16 +234,16 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       for(const btn of choices.children)btn.setAttribute('aria-pressed',String(btn.dataset.accessMode===next));
       auto.hidden=mode!=='auto';
       part.mount.hidden=!auto.hidden;
+      syncFleet(true);
       if(!part.mount.hidden && part.el.open && root.isConnected)load(part);
     }
     for(const [key,label] of [['individual','Individual'],['auto','Auto/VTR']]){
       const b=action(label,()=>{if(live() && !busy())setMode(key);});
       b.dataset.accessMode=key;b.prepend(icon(key==='auto'?'fleet':'service'));choices.append(b);
     }
-    for(const [key,label] of [['fleet','Viaturas do quartel'],['external','Veículos externos'],['private','Veículos particulares']]){
-      const b=action(label,()=>go(key,false,{fromAccess:true}));
-      b.dataset.accessTarget=key;b.prepend(icon(key));auto.append(b);
-    }
+    const privateLink=action('Veículos particulares',()=>go('private',false,{fromAccess:true}));
+    privateLink.dataset.accessTarget='private';privateLink.prepend(icon('private'));
+    auto.append(div('sb-targets',privateLink));
     const movement=div('sb-movement',node('span','','Tipo de movimentação'),directions);
     part.body.prepend(choices,movement,auto);
     part.setMode=setMode;
@@ -212,10 +255,9 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     part.body.append(part.mount);
     if(key==='access')buildAccess(part);
     part.el.ontoggle=()=>{
-      if(!live() || !part.el.open || part.mount.hidden)return;
-      const refresh=part.ready && key!=='history' && Date.now()-part.at>30000 &&
-        !(key==='comandante_guarda' && controller(key).unsaved());
-      if(!busy())load(part,refresh);
+      if(key==='access')syncFleet();
+      if(!live() || !part.el.open || part.el.hidden || part.mount.hidden)return;
+      if(!busy())load(part,refreshOnOpen(part));
     };
     return part;
   }
@@ -244,6 +286,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   root.prepend(reminder);
   function warn(){
     const key=pendingKey();
+    autoVtr.validate();
     reminder.replaceChildren();
     // The team and books can be visible together. Guard both ways to close
     // a book while it has an unresolved receipt or an Adjunto draft.
@@ -256,24 +299,34 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       b.disabled=duty.pending() || panels.comandante_guarda.unsaved() || panels.comandante_guarda.busy();
     }
     if(!key)return;
-    const button=action('Conferir envio',()=>go(key));
+    const button=action('Conferir envio',()=>{
+      if(autoVisible() && ['fleet','external'].includes(key))reveal(blocks.get('access'));
+      else go(key);
+    });
     reminder.append(div('pp-message','Há uma confirmação pendente em '+titles[key]+'. ',button));
   }
   function go(key,force=false,options={}) {
     const part=blocks.get(key);
     if(!live()||!part || busy())return;
     if(key==='access')part.setMode('individual');
-    if(options.fromAccess || options.selected || options.all || options.movement)
+    if(options.fromAccess || options.selected || options.all || (options.movement && key!=='fleet'))
       part.fromAccess=!!options.fromAccess;
     if(!force)reveal(part);
+    const vehicles=options.auto?['fleet','external']:['fleet','external'].includes(key)?[key]:[];
+    if(vehicles.length && force){
+      if(vehicles.includes('fleet'))recentFleet=null;
+      for(const k of vehicles)reads.delete(k);
+      autoVtr.invalidate(key==='external' && !options.auto && autoVisible());
+    }
     if(options.movement){
       // Trips can change the presence of multiple people. A response that
       // started before the confirmation must not restore the old count.
       people.resetSearch();
-      const changed=[key,'inside','access'];
+      const changed=[key,...vehicles,'inside','access'];
       const vehicle=['fleet','external','private'].includes(key);
+      const historyGroups=options.auto?['fleet','external']: [vehicle?key:''];
       if((key==='comandante_guarda' || peopleView(key) || vehicle) &&
-         (!blocks.get('history').el.open || !people.refreshHistory(vehicle?key:'')))changed.push('history');
+         (!blocks.get('history').el.open || !historyGroups.every(group=>people.refreshHistory(group))))changed.push('history');
       for(const k of new Set(changed)){
         const slot=blocks.get(k);
         reads.delete(k);
@@ -282,11 +335,14 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       }
       for(const k of new Set(changed)){
         const slot=blocks.get(k);
-        if(slot.el.open && !slot.mount.hidden)load(slot,true);
+        if(slot.el.open && !slot.el.hidden && !slot.mount.hidden)load(slot,true);
       }
       if(!blocks.get('inside').el.open && !reads.has('inside'))
         void read('people-inside',{query:'',cursor:null}).catch(()=>{});
+    } else if(vehicles.length && force && autoVisible()){
+      for(const k of vehicles)retire(blocks.get(k));
     } else load(part,force || !!options.selected || !!options.fromAccess);
+    if(vehicles.length && force && autoVisible())autoVtr.show(direction);
     warn();
   }
   async function fillCounts(){
@@ -304,13 +360,14 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   }
   function start(){
     warn();
+    syncFleet();
     for(const p of blocks.values()){
-      if(p.mount && p.el.open && !p.mount.hidden)load(p,retain);
+      if(p.mount && p.el.open && !p.el.hidden && !p.mount.hidden && !p.loading)load(p,retain);
     }
     if(guard)void fillCounts();
   }
   function dispose() {
-    disposed=true;reads.clear();
+    disposed=true;reads.clear();recentFleet=null;autoVtr.dispose();
     for(const part of blocks.values()){
       if(part.mount)retire(part);
     }
@@ -320,7 +377,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     if(focusTeam)open.push('service');
     return {date:team.date,guard,mode,direction,open};
   }
-  return {root,start,go,dispose,capture,read,warn,
+  return {root,start,go,dispose,capture,read,warn,autoDirty:autoVtr.dirty,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
       !!root.querySelector('details[open][data-block="history"], details.duty-past[open], .vh-check input:checked') ||

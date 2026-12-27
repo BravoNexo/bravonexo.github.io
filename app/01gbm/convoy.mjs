@@ -16,12 +16,22 @@ export function crewProblem(entries){
 }
 
 export function createConvoy(view,date,action,items){
-  if(!['fleet','external'].includes(view)||!['entrada','saida'].includes(action)||
-    (action==='entrada' && (view!=='fleet'||items.some(i=>i.destination!=='Quartel')))||
-    items.length<2||new Set(items.map(i=>i.id)).size!==items.length)
+  const auto=view==='auto';
+  if(!['fleet','external','auto'].includes(view)||!['entrada','saida'].includes(action)||
+    !Array.isArray(items)||items.length<(auto?1:2))
     throw Error('Seleção inválida.');
-  return {view,action,index:0,running:false,items:items.map(({title,id,...fields})=>({
-    title,state:'ready',check:{requestId:crypto.randomUUID(),date,id,action},fields
+  const ids=new Set();
+  for(const item of items){
+    const route=auto?item?.view:view;
+    if(!item?.id||ids.has(item.id)||!['fleet','external'].includes(route)||
+      (!auto && item.view!==undefined && item.view!==view)||
+      (action==='entrada' && (route!=='fleet'||item.destination!=='Quartel')))
+      throw Error('Seleção inválida.');
+    ids.add(item.id);
+  }
+  // Keep the route with the receipt, outside both Gestão payloads.
+  return {view,action,index:0,running:false,items:items.map(({title,id,view:route=view,...fields})=>({
+    title,view:route,state:'ready',check:{requestId:crypto.randomUUID(),date,id,action},fields
   }))};
 }
 
@@ -39,7 +49,7 @@ export async function advanceConvoy(batch,command,checking,live,progress){
       item.state=checking?'checking':'writing';progress();
       let outcome='pending';
       try{
-        const r=await command(batch.view+(checking?'-receipt':'-write'),checking?check:{...item.fields,...check});
+        const r=await command(item.view+(checking?'-receipt':'-write'),checking?check:{...item.fields,...check});
         if(r?.requestId===check.requestId && ['confirmed','conflict','rejected','notes-unavailable'].includes(r.state))
           outcome=r.state;
       }catch(error){

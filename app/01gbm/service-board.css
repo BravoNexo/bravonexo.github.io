@@ -58,7 +58,8 @@
 .sb-filter button{font-size:14px;color:var(--ink);background:var(--tint);min-height:40px;padding:6px 12px;border-radius:8px}
 .pp-direction-warning{font-weight:600;color:#89510d;padding-top:3px}
 .pp-visitor{display:grid;justify-items:start;gap:10px}
-.sb-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px 20px}
+.sb-targets{display:grid;grid-template-columns:minmax(0,1fr);padding:0 20px 16px}
+.sb-block[hidden],.sb-auto[hidden]{display:none}
 .sb-targets button,.sb-duty button{color:var(--ink);border:1px solid #b3d1d4;border-radius:10px}
 .sb-targets button{justify-content:flex-start;text-align:left}
 .sb-targets button::after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto}
@@ -78,8 +79,9 @@
  .sb-movement{margin:11px 12px 0}
  .sb-directions button{font-size:14px}
  .sb-modes button{font-size:14px;min-height:40px}
- .sb-targets{grid-template-columns:1fr;padding:12px;gap:7px}
- .sb-targets button{font-size:14px}
+ .sb-targets{padding:9px 12px 12px;gap:8px}
+ .sb-targets button{font-size:13px;line-height:1.2;padding:6px 9px;gap:6px}
+ .sb-targets svg{flex:none}
  .sb-block[data-block=service] .sb-body{padding:8px}
  .sb-content>.pp-message,.sb-wait,.sb-problem{font-size:14px;margin:12px}
 }
@@ -87,4 +89,6 @@
  .sb-block>.sb-head{padding-inline:9px;gap:7px;font-size:14px}
  .sb-head .sb-count,.sb-head .crew-count{font-size:11px;padding:3px 5px}
  .sb-modes button{gap:4px}
+ .sb-targets button{padding-inline:7px}
+ .sb-targets button::after{display:none}
 }
