@@ -1,4 +1,5 @@
 // Transactions stay in Gestão. Only receipt checks may be sent again.
+import { advanceDepartures, createDepartures, crewProblem } from './convoy.mjs?v=1.25';
 const normal=s=>s.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'').trim();
 function upper(input) {
   const a=input.selectionStart,b=input.selectionEnd;
@@ -9,7 +10,8 @@ const reference=person=>({id:person.id,stamp:person.stamp});
 const label=p=>p.name+(p.rg?' · RG '+p.rg:'');
 export function createVehiclePanel({node,div,identity,localTime,civilLabel,command,current,go},view) {
   const fleet=view==='fleet';
-  let inside=true, query='', pending=null, modal=null, notice='', dirty=false, generation=0, sending=false, timer;
+  let inside=true, query='', pending=null, modal=null, notice='', dirty=false, generation=0, sending=false;
+  const timers=new Set();
   const clock=t=>localTime.format(new Date(t));
   const button=(title,css,run)=>{
     const b=node('button','pp-btn '+css,title);
@@ -31,11 +33,18 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
   const showValue=(container,title,value)=>{
     if(value)container.append(node('p','vh-text',node('span','vh-key',title+' '),value));
   };
+  function notesField(fields){
+    const notes=node('textarea','');
+    notes.rows=2;notes.maxLength=500;notes.name='notes';notes.placeholder='Até 500 caracteres';
+    fields.append(node('label','pp-field','Observações (opcional)',notes));
+    return notes;
+  }
+  const annotation=field=>field.value.trim()?{notes:field.value.trim()}:{};
   function feedback(container) {
     if(notice){container.append(msg(notice,'ok'));notice='';}
     if(pending) {
       const alert=msg('Confirmação pendente de '+pending.title+'. Referência '+pending.check.requestId+'.');
-      alert.append(button('Consultar resultado','solid',()=>open(null,null,true)));
+      alert.append(button('Consultar resultado','solid',()=>pending?.batch?openConvoy(null,null,pending.batch):open(null,null,true)));
       container.append(alert);
     }
   }
@@ -73,10 +82,34 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
     }
     const search=div('pp-search',input);
     controls.append(search);
-    surface.append(controls,status,area);
+    const selected=new Set();
+    const departures=()=>data.rows.filter(row=>selected.has(row.id) && row.stamp && (!fleet || row.inside));
+    const selection=announce(node('span','vh-selection'));
+    const reset=button('Limpar seleção','plain',()=>{selected.clear();paint();});
+    const depart=button('Registrar saída','vh-depart',()=>{
+      if(!surface.isConnected || pending || modal || sending || !current(view))return;
+      const chosen=departures();
+      if(chosen.length===1)void open(data,chosen[0]);
+      if(chosen.length>1)void openConvoy(data,chosen);
+    });
+    depart.dataset.vehicleDepart='';
+    const actions=div('vh-bulk',selection,reset,depart);
+    function updateSelection(){
+      const chosen=departures(),count=chosen.length;
+      actions.hidden=!data.canWrite || !!pending || (fleet?!inside:direction==='entrada') ||
+        !data.rows.some(row=>row.stamp && (!fleet || row.inside));
+      depart.disabled=!count;reset.hidden=!count;
+      depart.textContent='Registrar saída'+(count?' ('+count+')':'');
+      selection.textContent=count?chosen.map(row=>row.prefix||row.plate).join(' · '):
+        (fleet?'Marque as viaturas que vão sair.':'Marque os veículos que vão sair.');
+    }
+    surface.append(controls,status);
+    if(data.canWrite)surface.append(actions);
+    surface.append(area);
     container.append(surface);
     function paint() {
       if(direction && fleet)inside=direction==='saida';
+      updateSelection();
       if(add) {
         add.hidden=direction==='saida';
         add.disabled=add.hidden || !!pending;
@@ -101,8 +134,6 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         const info=div('vh-info'),top=div('vh-name',node('strong','',name));
         if(fleet)top.append(node('span','vh-type '+row.category,row.category==='administrativa'?'Administrativa':'Operacional'));
         info.append(top);
-        if(fleet && row.description && ![normal(name),normal(row.category)].includes(normal(row.description)))
-          info.append(node('p','vh-text',row.description));
         if(fleet && row.condition && !['DISPONIVEL','OPERANTE','EM SERVICO','ATIVA','PRONTA','NORMAL','PRONTO'].includes(normal(row.condition)))
           showValue(info,'Condição',row.condition);
         if(!fleet)showValue(info,'Procedência',row.origin);
@@ -116,10 +147,25 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
           info.append(details);
         }
         const card=node('article','vh-card'+(!out?' away':''),info);
-        if(data.canWrite && row.stamp) {
-          const text=out?'Registrar saída':'Registrar regresso';
-          const start=button(text,out?'out':'solid',()=>open(data,row));
-          start.dataset.vehicleAction=out?'saida':'entrada';
+        if(data.canWrite && row.stamp && out) {
+          const box=node('input','');
+          box.type='checkbox';box.dataset.vehicleAction='saida';box.checked=selected.has(row.id);
+          box.setAttribute('aria-label','Selecionar saída · '+name);box.disabled=!!pending;
+          const mark=()=>card.classList.toggle('selected',box.checked);
+          mark();
+          box.onchange=()=>{
+            if(box.checked)selected.add(row.id);else selected.delete(row.id);
+            mark();updateSelection();
+          };
+          card.classList.add('vh-selectable');
+          card.prepend(node('label','vh-check',box));
+          card.onclick=e=>{
+            if(!e.target.closest('details,label,input,button') && !window.getSelection()?.toString())box.click();
+          };
+        } else if(data.canWrite && row.stamp) {
+          const text='Registrar regresso';
+          const start=button(text,'solid',()=>open(data,row));
+          start.dataset.vehicleAction='entrada';
           start.setAttribute('aria-label',text+' · '+name);start.disabled=!!pending;
           card.append(start);
         }
@@ -131,7 +177,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
     paint();
   }
   function close() {
-    generation++;clearTimeout(timer);modal?.close();modal?.remove();modal=null;sending=false;dirty=false;
+    suspend();modal?.close();modal?.remove();modal=null;sending=false;dirty=false;
   }
   async function open(data,row,checking=false) {
     if(modal || sending || !current(view) || (!!pending)!==checking)return;
@@ -224,7 +270,8 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
         showValue(fields,'Entrada',clock(row.at));showValue(fields,'Condutor',row.driver);
         showValue(fields,'Guarnição',row.crew.join(' · '));
         const target=dropdown(data.destinations,'destination');field('Destino da saída',target);
-        collect=()=>({destination:target.value,stamp:row.stamp});
+        const notes=notesField(fields);
+        collect=()=>({destination:target.value,stamp:row.stamp,...annotation(notes)});
       } else {
         const plate=required('plate'),origin=required('origin'),driver=required('driver');
         const passengers=node('textarea',''),notes=node('textarea',''),target=dropdown(data.arrivals,'destination');
@@ -250,7 +297,7 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
     try {
       prepared=await command('fleet-edit',reference(row));
       if(!live())return;
-      if(prepared.id!==row.id || prepared.date!==data.date || prepared.action!==(exit?'saida':'entrada'))
+      if(prepared.id!==row.id || prepared.stamp!==row.stamp || prepared.date!==data.date || prepared.action!==(exit?'saida':'entrada'))
         return stop('A situação da viatura mudou. Confira a lista atualizada.');
     } catch {
       if(live())stop('Não foi possível conferir a viatura. Atualize a lista e tente abrir novamente.');
@@ -261,13 +308,26 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
     const target=dropdown(data.destinations,'destination');
     if(exit)field('Destino da saída',target);
     else fields.append(node('p','duty-prompt','Confirme quem está voltando. Quem ficar no local mantém a situação anterior. A saída original será preservada.'));
-    let driver=prepared.driver,crew=[...prepared.crew],sequence=0;
+    const notes=notesField(fields);
+    const editor=crewEditor(fields,prepared,live,ready=>{save.disabled=!ready;});
+    collect=()=>{
+      const roster=editor.value();
+      if(!roster.driver || editor.searching())return;
+      return {stamp:prepared.stamp,destination:exit?target.value:'Quartel',...rosterFields(roster),...annotation(notes)};
+    };
+  }
+  function rosterFields({driver,crew}){
+    return {driver:reference(driver),crew:crew.map(reference)};
+  }
+  function crewEditor(fields,prepared,live,changed,suffix=''){
+    let driver=prepared.driver,crew=[...prepared.crew],sequence=0,timer;
+    function cancel(){++sequence;clearTimeout(timer);timers.delete(timer);}
     const driverBox=div('vh-members'),crewBox=div('vh-members'),picker=div('vh-picker');
     fields.append(node('h3','','Condutor'),driverBox,node('h3','','Guarnição'),crewBox,picker);
     function paintCrew(){
-      ++sequence;clearTimeout(timer);picker.replaceChildren();picker.hidden=true;
+      cancel();picker.replaceChildren();picker.hidden=true;
       driverBox.replaceChildren();crewBox.replaceChildren();
-      save.disabled=!driver;
+      changed(!!driver);
       const selectDriver=button(driver?'Trocar':'Selecionar condutor','plain',()=>pick(true));
       selectDriver.dataset.driver='';
       if(driver)driverBox.append(div('vh-member',node('strong','',label(driver)),selectDriver));
@@ -283,22 +343,23 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
       add.disabled=crew.length>=30;add.dataset.addMember='';crewBox.append(add);
     }
     function pick(isDriver) {
-      ++sequence;clearTimeout(timer);
+      cancel();
       picker.replaceChildren();picker.hidden=false;
       (isDriver?driverBox:crewBox).after(picker);
       const field=node('input','');
-      field.id='fleet-person';field.type='search';field.autocomplete='off';field.maxLength=100;
+      field.id='fleet-person'+suffix;field.type='search';field.autocomplete='off';field.maxLength=100;
       field.placeholder='Nome ou RG';field.autocapitalize='characters';
       const end=button('Fechar busca','plain',paintCrew);
       const results=div('vh-results'),hint=announce(node('p','duty-small','Digite pelo menos dois caracteres.'));
       picker.append(node('label','pp-field',isDriver?'Buscar condutor':'Buscar integrante',field),hint,results,end);
-      save.disabled=true;
+      changed(false);
       function search(){
-        upper(field);const term=field.value.trim(),run=++sequence;
-        clearTimeout(timer);results.replaceChildren();
+        cancel();upper(field);const term=field.value.trim(),run=sequence;
+        results.replaceChildren();
         if(term.length<2){hint.textContent='Digite pelo menos dois caracteres.';return;}
         hint.textContent='Consultando militares…';
         timer=setTimeout(async()=>{
+          timers.delete(timer);
           if(!live() || sequence!==run)return;
           try {
             const data=await command('fleet-search',{query:term});
@@ -317,18 +378,145 @@ export function createVehiclePanel({node,div,identity,localTime,civilLabel,comma
             if(live() && run===sequence)hint.textContent='Não foi possível consultar. Tente a busca novamente.';
           }
         },275);
+        timers.add(timer);
       }
       field.oninput=search;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
       field.focus();picker.scrollIntoView({block:'nearest'});
     }
     paintCrew();
-    collect=()=>{
-      if(!driver || !picker.hidden)return;
-      return {stamp:prepared.stamp,destination:exit?target.value:'Quartel',driver:reference(driver),crew:crew.map(reference)};
-    };
+    return {value:()=>({driver,crew}),searching:()=>!picker.hidden};
   }
-  function suspend(){generation++;clearTimeout(timer);}
+  async function openConvoy(data,rows,batch=null){
+    if(modal || sending || !current(view) || (pending?pending.batch!==batch:!!batch))return;
+    const ticket=++generation, live=()=>generation===ticket && modal===dialog && current(view);
+    const dialog=node('dialog','duty-dialog pp-dialog vh-dialog vh-convoy'),form=node('form','');
+    const total=batch?batch.items.length:rows.length;
+    const heading=node('h2','','Saída de '+total+(fleet?' viaturas':' veículos externos'));
+    heading.id='vh-modal-title';dialog.setAttribute('aria-labelledby',heading.id);
+    const fields=node('fieldset','vh-fields'),summary=div('vh-progress');
+    const answer=announce(node('p','duty-response')),back=button('Voltar','secondary',leave);
+    const save=button('Confirmar '+total+' saídas','primary');
+    save.type='submit';save.disabled=true;
+    const date=batch?batch.items[0].check.date:data.date;
+    form.append(heading,div('duty-form',node('p','duty-small','Serviço de '+civilLabel(date)+' · '+identity.label),
+      fields,summary,answer,div('duty-actions',back,save)));
+    dialog.append(form);document.body.append(dialog);modal=dialog;dialog.showModal();
+    const editors=[];
+    let destination,notes,loaded=false,failed=false;
+    function leave(){
+      if(sending || (!batch && dirty && !window.confirm('Descartar as alterações desta saída?')))return;
+      if(batch && !pending && !failed && batch.index<total &&
+         !window.confirm('Encerrar aqui e deixar as demais saídas sem enviar?'))return;
+      close();
+      if(batch || failed)go(view,true,{movement:!!batch?.index});
+    }
+    dialog.oncancel=e=>{e.preventDefault();leave();};
+    form.oninput=e=>{if(!batch && e.target.type!=='search')dirty=true;};
+    form.onsubmit=e=>{e.preventDefault();if(live() && !save.disabled && !sending && !failed)void submit();};
+    function validate(){
+      if(!loaded || batch)return false;
+      const entries=editors.map(({title,editor,caption})=>{
+        const people=editor.value();
+        caption.textContent=title+' · '+(people.driver?people.crew.length+1+' a bordo':'Sem condutor');
+        return {title,...people};
+      });
+      const issue=editors.some(e=>e.editor.searching())?'Conclua a busca de militar.':crewProblem(entries);
+      answer.textContent=issue;
+      save.disabled=!!issue;
+      return !issue;
+    }
+    function progress(){
+      const labels={ready:'Não enviada',writing:'Registrando…',checking:'Conferindo…',confirmed:'Confirmada',
+        pending:'A confirmar',conflict:'Em conflito',rejected:'Recusada',blocked:'Não enviada'};
+      summary.replaceChildren(...batch.items.map(({title,state})=>div('vh-step '+state,
+        node('strong','',title),node('span','',labels[state]||'Não enviada'))));
+      answer.textContent=batch.index+' de '+total+' saídas confirmadas.';
+    }
+    async function submit(){
+      if(!batch){
+        if(!validate() || !destination.value)return;
+        batch=createDepartures(view,date,rows.map((row,i)=>({
+          id:row.id,stamp:row.stamp,title:row.prefix||row.plate,destination:destination.value,
+          ...annotation(notes),...(fleet?rosterFields(editors[i].editor.value()):{})
+        })));
+      }
+      const checking=!!pending;
+      sending=back.disabled=save.disabled=fields.disabled=true;
+      fields.hidden=true;
+      dialog.scrollTop=0;
+      save.textContent=checking?'Conferindo…':'Registrando…';
+      await advanceDepartures(batch,command,checking,live,progress);
+      if(!live())return;
+      sending=back.disabled=false;
+      const item=batch.items[batch.index];
+      pending=null;
+      if(!item){
+        notice=total+' saídas registradas · '+batch.items.map(e=>e.title).join(' · ');
+        query='';inside=false;close();go(view,true,{movement:true});return;
+      }
+      if(item.state==='pending'){
+        pending={batch,check:item.check,title:item.title};
+        answer.textContent+=' Confira a saída de '+item.title+' antes de continuar. Referência '+item.check.requestId+'.';
+        save.disabled=false;save.textContent='Consultar resultado';return;
+      }
+      if(item.state==='ready'){
+        answer.textContent+=' Continue para enviar somente as saídas restantes.';
+        back.textContent='Encerrar aqui';save.disabled=false;save.textContent='Continuar saídas';return;
+      }
+      failed=true;
+      answer.textContent+=' Confira '+item.title+'. '+(item.state==='conflict'?'A situação mudou. ':
+        item.state==='rejected'?'O Gestão recusou o registro. ':'Confira o serviço e a guarnição. ')+
+        'A sequência parou. Confira a lista antes de registrar as saídas restantes.';
+      back.textContent='Voltar e atualizar';save.hidden=true;
+    }
+    if(batch)return submit();
+    destination=dropdown(data.destinations,'destination');
+    fields.append(node('p','duty-prompt','O destino e as observações serão registrados em cada saída.'),
+      node('label','pp-field','Destino da saída',destination));
+    notes=notesField(fields);
+    const list=div('vh-rosters');fields.append(list);
+    if(fleet){
+      answer.textContent='Conferindo condutores e guarnições…';
+      const rosters=[];
+      try{
+        // Bound parallel preparation. Every selected vehicle must be checked
+        // against the same service day and its own original revision.
+        for(let i=0;i<rows.length;i+=2){
+          if(!live())return;
+          const pair=await Promise.all(rows.slice(i,i+2).map(row=>command('fleet-edit',reference(row))));
+          if(!live())return;
+          for(const prepared of pair){
+            const row=rows[rosters.length];
+            if(!prepared || prepared.id!==row.id || prepared.stamp!==row.stamp ||
+               prepared.date!==date || prepared.action!=='saida')throw Error('STALE');
+            rosters.push(prepared);
+          }
+        }
+      }catch{
+        if(!live())return;
+        failed=fields.disabled=true;save.hidden=true;back.textContent='Voltar e atualizar';
+        answer.textContent='Não foi possível conferir todas as viaturas. Nenhuma saída foi enviada.';return;
+      }
+      for(const [i,row] of rows.entries()){
+        const caption=node('summary','',row.prefix),section=node('details','vh-roster',caption);
+        section.dataset.convoyVehicle=row.id;section.open=true;
+        for(const warning of rosters[i].warnings)section.append(msg(warning));
+        list.append(section);
+        const editor=crewEditor(section,rosters[i],live,validate,'-'+i);
+        editors.push({title:row.prefix,caption,editor});
+      }
+    }else{
+      for(const row of rows){
+        const card=div('vh-roster',node('strong','',row.plate));
+        card.dataset.convoyVehicle=row.id;
+        showValue(card,'Procedência',row.origin);showValue(card,'Entrada',clock(row.at));
+        showValue(card,'Condutor',row.driver);showValue(card,'Guarnição',row.crew.join(' · '));list.append(card);
+      }
+    }
+    loaded=true;validate();
+  }
+  function suspend(){generation++;for(const t of timers)clearTimeout(t);timers.clear();}
   return {initial:force=>{if(!force)query='';return command(view+'-list',{});},
-    render,feedback,suspend,busy:()=>!!modal,pending:()=>!!pending,unsaved:()=>dirty || !!pending,
+    render,feedback,suspend,busy:()=>!!modal,pending:()=>!!pending,unsaved:()=>sending || dirty || !!pending,
     dispose(){close();pending=null;query=notice='';}};
 }

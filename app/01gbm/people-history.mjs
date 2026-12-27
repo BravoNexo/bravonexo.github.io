@@ -149,9 +149,9 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
     offset=0;paint();
   };
   void read();
-  function refresh(){
+  function refresh(group=''){
     if(retired || !current())return false;
-    if(category.value)return true;
+    if(category.value!==group)return true;
     // Ignore an older read without clearing the guard's current filters.
     version++;busy=false;
     reload(period);

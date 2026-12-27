@@ -271,8 +271,9 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       // started before the confirmation must not restore the old count.
       people.resetSearch();
       const changed=[key,'inside','access'];
-      if((key==='comandante_guarda' || peopleView(key)) &&
-         (!blocks.get('history').el.open || !people.refreshHistory()))changed.push('history');
+      const vehicle=['fleet','external','private'].includes(key);
+      if((key==='comandante_guarda' || peopleView(key) || vehicle) &&
+         (!blocks.get('history').el.open || !people.refreshHistory(vehicle?key:'')))changed.push('history');
       for(const k of new Set(changed)){
         const slot=blocks.get(k);
         reads.delete(k);

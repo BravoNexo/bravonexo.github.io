@@ -1,4 +1,4 @@
-import { reasons } from './people.mjs?v=1.24';
+import { reasons } from './people.mjs?v=1.25';
 
 const view='private', limit=20;
 const clean=value=>value.trim().toUpperCase();

@@ -1,4 +1,4 @@
-import { createPeopleHistory } from './people-history.mjs?v=1.24';
+import { createPeopleHistory } from './people-history.mjs?v=1.25';
 
 const categories={militar:'Militar',colaborador:'Colaborador',visitante:'Visitante'};
 export function reasons(type,exit) {
@@ -527,7 +527,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     }
   }
   return {initial,render,suspend,feedback,resetSearch,setDirection,pendingView:()=>pending?.view??null,
-    refreshHistory:()=>history?.refresh()??false,
+    refreshHistory:group=>history?.refresh(group)??false,
     onReturn(view){
       if(!modal && !pending && ['access','inside'].includes(view) && current(view) &&
         !views[view].query && Date.now()-views[view].lastRead>30000)go(view,true);
