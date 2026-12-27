@@ -21,6 +21,7 @@
 .ph-line{display:flex;align-items:center;justify-content:space-between;gap:2px 8px;font-size:14px}
 .ph-tag{flex:none;font-size:12px;font-weight:650;padding:3px 8px;background:var(--ph-fill);color:var(--ph-tone);border-radius:7px}
 .ph-meta,.ph-reason{margin-top:3px;color:var(--sub);font-size:13px}
+.ph-notes{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);color:var(--slate);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ph-meta{flex-wrap:wrap}
 .ph-meta time{font-variant-numeric:tabular-nums}
 @media(max-width:670px){

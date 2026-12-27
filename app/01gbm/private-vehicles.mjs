@@ -1,4 +1,4 @@
-import { reasons } from './people.mjs?v=1.11';
+import { reasons } from './people.mjs?v=1.24';
 
 const view='private', limit=20;
 const clean=value=>value.trim().toUpperCase();
@@ -36,7 +36,10 @@ export function createPrivateVehicles({node,div,pill,identity,localTime,civilLab
   }
   function select(person,source) {
     // Use the clicked row only as a search hint, never as authority to record a trip.
-    const known=source?.view==='people-search';
+    // A filtered people page can differ from the all-category vehicle picker.
+    // Resolve broad military name searches by RG and verify the same ID below.
+    const known=source?.view==='people-search' &&
+      !(source.category==='militar' && !person.plate && /^\d{4,9}$/.test(person.document));
     handoff={id:person.id,query:known?source.query:(/^\d{4,9}$/.test(person.document)?person.document:person.name.slice(0,100)),
       cursor:known?source.cursor:null,plate:known?person.plate:null};
   }

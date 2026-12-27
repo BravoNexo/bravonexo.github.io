@@ -1,4 +1,4 @@
-import { reasons } from './people.mjs?v=1.11';
+import { reasons } from './people.mjs?v=1.24';
 
 const category={militar:'Militar',colaborador:'Colaborador',visitante:'Visitante'};
 const brMinute=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',hourCycle:'h23',

@@ -67,6 +67,7 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
       div('ph-line',node('strong','',row.name),node('span','ph-tag',title)),
       div('ph-line ph-meta',node('span','',row.category+(row.rg?' · RG '+row.rg:'')),stamp));
     if(row.reason)li.append(node('p','ph-reason',row.reason));
+    if(row.notes)li.append(node('p','ph-notes',node('strong','','Observações'), ' · ',row.notes));
     return li;
   }
   function paint() {
@@ -148,5 +149,13 @@ export function createPeopleHistory({node,div,command,current,localTime,civilLab
     offset=0;paint();
   };
   void read();
-  return {element,dispose(){retired=true;version++;ids.clear();rows=[];element.replaceChildren();}};
+  function refresh(){
+    if(retired || !current())return false;
+    if(category.value)return true;
+    // Ignore an older read without clearing the guard's current filters.
+    version++;busy=false;
+    reload(period);
+    return true;
+  }
+  return {element,refresh,dispose(){retired=true;version++;ids.clear();rows=[];element.replaceChildren();}};
 }

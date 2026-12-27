@@ -1,5 +1,5 @@
-import { createRetro } from './commander-retro.mjs?v=1.11';
-import { createPeopleHistory } from './people-history.mjs?v=1.11';
+import { createRetro } from './commander-retro.mjs?v=1.24';
+import { createPeopleHistory } from './people-history.mjs?v=1.24';
 
 const block='comandante_guarda';
 const sameDuty=(draft,book)=>draft.date===book.date && Date.parse(draft.since)===Date.parse(book.since);

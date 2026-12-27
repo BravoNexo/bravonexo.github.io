@@ -1,4 +1,4 @@
-import { createPeopleHistory } from './people-history.mjs?v=1.11';
+import { createPeopleHistory } from './people-history.mjs?v=1.24';
 
 const categories={militar:'Militar',colaborador:'Colaborador',visitante:'Visitante'};
 export function reasons(type,exit) {
@@ -27,10 +27,10 @@ function caps(input) {
 }
 export function createPeople({node,div,pill,identity,localTime,civilLabel,command,current,go,withVehicle}) {
   // The two pickers are independent. Both lists share the same write lock.
-  const stateForView=()=>({generation:0,query:'',timer:null,lastRead:0,destination:null,select:null,sync:null});
+  const stateForView=()=>({generation:0,query:'',notes:'',timer:null,lastRead:0,destination:null,select:null,sync:null});
   const views={access:stateForView(),inside:stateForView(),history:stateForView()};
   let history, modal, pending, notice, dirty=false, busy=false;
-  let direction='entrada', repaintAccess;
+  let direction='entrada', category='militar', repaintAccess;
   function setDirection(next) {
     if(next===direction)return;
     direction=next;
@@ -49,6 +49,14 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     message.setAttribute('role','status');
     return message;
   }
+  function notesField(value,id) {
+    const field=node('textarea','pp-notes');
+    field.id=id;field.name='notes';
+    field.rows=1;field.maxLength=500;field.autocomplete='off';
+    field.placeholder='Até 500 caracteres';
+    field.value=value;
+    return field;
+  }
   // Both lists and walk-in registration share the same request and receipt.
   // A missing reply can only be checked with the original request ID.
   async function send(view,item,values=null) {
@@ -56,9 +64,11 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     if(busy || !current(view) || (!!pending)!==checking || (checking && pending.item!==item))return;
     const {person,source,stamp,date}=item,exit=!!person?.inside;
     if(!checking){
-      if(view==='access' && !matchesDirection(person))return;
+      if(view==='access' && (!matchesDirection(person) || (person && person.type!==category)))return;
       const action=person?(exit?'saida':'entrada'):'cadastro';
       if(!reasons(values.type,exit).includes(values.reason))return;
+      const notes=views[view].notes.trim();
+      if(notes)values={...values,notes};
       pending={title:person?.name||values.name,reason:values.reason,item,view,
         check:{requestId:crypto.randomUUID(),date,action,id:person?.id??null}};
     }
@@ -83,6 +93,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     if(!current(view) || pending?.check!==check)return;
     if(result?.requestId===check.requestId) {
       if(result.state==='confirmed'){
+        views[view].notes='';
         notice={view,kind:'ok',text:(exit?'Saída registrada':'Entrada registrada')+' · '+title+' · '+reason+
           (result.at?' · '+localTime.format(new Date(result.at)):'')};
         pending=null;
@@ -90,6 +101,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
         go(view,true,{movement:true});
         return;
       }
+      if(result.state==='notes-unavailable')return stop('O registro com observações precisa de atualização. A movimentação não foi gravada. O texto foi preservado.');
       if(result.state==='duplicate')return stop('O documento já tem vínculo ou exige revisão. Procure o cadastro existente ou confira os Cadastros Externos na Central.',true);
       if(result.state==='conflict')return stop('A situação mudou ou já existe um registro. Confira a presença antes de prosseguir.',true);
       if(result.state==='rejected')return stop('O Gestão recusou a movimentação. Confira a função de serviço e os dados informados.',true);
@@ -154,16 +166,19 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       return el;
     };
     const reason=select('reason'),type=select('type'),name=input('name',200),doc=input('document',100);
+    const notes=notesField(views.access.notes,'people-register-notes');
     function setReasons(){
       fillDestinations(reason,reasons(type.value,false),reason.value||views.access.destination||initialDestination(false));
     }
     type.append(option('Visitante','visitante'),option('Militar externo','militar'),option('Colaborador','colaborador'));
+    type.value=category;
     type.onchange=setReasons;
     name.required=true;
     if(/^[\d.\s/-]+$/.test(query))doc.value=query;
     else if(/^[\p{L} .'-]+$/u.test(query))name.value=query;
     add('Categoria',type);add('Nome',name);add('RG ou documento (opcional)',doc);
     setReasons();add('Destino',reason);
+    add('Observações (opcional)',notes);
     fields.append(node('p','duty-small','Cadastro externo no Gestão, sem criar login ou vínculo no Efetivo. Sem documento, confira o nome para evitar um cadastro duplicado.'),
       message,div('duty-actions',back,submit));
     form.append(heading,fields);
@@ -183,7 +198,8 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
         name.setCustomValidity('Informe o nome.');name.reportValidity();return;
       }
       submit.disabled=back.disabled=true;
-      for(const field of [reason,type,name,doc])field.disabled=true;
+      for(const field of [reason,type,name,doc,notes])field.disabled=true;
+      if(!pending)views.access.notes=notes.value;
       message.textContent=pending?'Consultando o registro original…':'Conferindo a situação e registrando no Gestão…';
       const problem=await send(view,item,pending?null:{type:type.value,reason:reason.value,
         name:name.value.trim().toUpperCase(),document:doc.value.trim().toUpperCase()});
@@ -192,7 +208,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       needsRefresh=!!problem.stale;
       submit.disabled=needsRefresh;
       back.disabled=false;
-      for(const field of [reason,type,name,doc])field.disabled=needsRefresh || !!pending;
+      for(const field of [reason,type,name,doc,notes])field.disabled=needsRefresh || !!pending;
       submit.textContent=pending?'Consultar resultado':title;
       if(needsRefresh)back.textContent='Voltar e atualizar';
       message.textContent=problem.text||'O Gestão ainda não confirmou. Consulte o resultado sem repetir o registro. Referência '+pending.check.requestId+'.';
@@ -240,8 +256,10 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       else info.append(detail);
       if(person.type==='militar' && withVehicle && (!inside || source.query)) {
         const vehicle=button('Com veículo','vehicle',()=>{
-          if(!busy && !modal && !pending && current(inside?'inside':'access') && (inside || matchesDirection(person)))
-            withVehicle(person,source,inside?undefined:direction);
+          const view=inside?'inside':'access';
+          if(busy || modal || pending || !current(view) || (!inside && !matchesDirection(person)))return;
+          if(views[view].notes.trim() && !window.confirm('As observações ficam no formulário individual e não serão enviadas com o veículo. Continuar?'))return;
+          withVehicle(person,source,inside?undefined:direction);
         });
         vehicle.setAttribute('aria-label','Com veículo · '+person.name);
         vehicle.dataset.withVehicle='';
@@ -253,7 +271,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     return row;
   }
   async function initial(view,force) {
-    if(!force)views[view].query='';
+    if(!force && !views[view].notes.trim())views[view].query='';
     if(view==='history')return {now:null};
     return command('people-inside',{query:view==='inside'?views.inside.query:'',cursor:null});
   }
@@ -294,17 +312,50 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     const destinationLabel=node('label','pp-key',inside?'Destino da saída':'Destino');
     destinationLabel.htmlFor=destination.id;
     const picker=div('pp-destination',destinationLabel,destination);
-    const filters=div('pp-filters',picker,bar);
+    const notes=notesField(slot.notes,inside?'people-inside-notes':'people-notes');
+    const notesLabel=node('label','pp-key','Observações (opcional)');
+    notesLabel.htmlFor=notes.id;
+    const annotation=div('pp-annotation',notesLabel,notes);
+    notes.oninput=()=>{
+      if(!live() || pending || busy)return;
+      slot.notes=notes.value;
+      success?.remove();
+    };
+    const filters=inside?div('pp-filters',picker,bar,annotation):div('pp-filters',bar,picker,annotation);
     const exit=()=>inside || direction==='saida';
     slot.select=destination;
     const area=div('pp-results');
     const state=node('p','pp-hint');
     state.setAttribute('role','status');
     const permissions=div('pp-permission');
+    const buttons=div('pp-types');
+    if(!inside) {
+      buttons.id='people-category';
+      buttons.setAttribute('role','group');
+      buttons.setAttribute('aria-label','Categoria de Pessoa');
+      for(const [value,title] of Object.entries(categories)){
+        const choice=button(title,'',()=>{
+          if(!live() || busy || pending || modal || value===category)return;
+          category=value;
+          slot.destination=null;
+          updateCategory();
+          refreshSearch(false);
+        });
+        choice.dataset.peopleCategory=value;
+        buttons.append(choice);
+      }
+      access.append(div('pp-category',node('span','pp-key','Categoria de Pessoa'),buttons));
+      updateCategory();
+    }
+    function updateCategory(){
+      for(const choice of buttons.children)
+        choice.setAttribute('aria-pressed',String(choice.dataset.peopleCategory===category));
+      field.placeholder=category==='militar'?'Nome, RG ou placa':'Nome ou documento';
+    }
     let writable=false;
     function showMode(page) {
       writable=!!page.canWrite;
-      picker.hidden=!writable;
+      picker.hidden=annotation.hidden=!writable;
       permissions.replaceChildren();
       if(!writable)permissions.append(banner('Somente consulta. O registro depende da sua função na Guarda e das permissões do Gestão.'));
     }
@@ -312,7 +363,9 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     // incompatible destination into a different reason on the user's behalf.
     function sync(){
       const locked=!!pending || busy;
-      destination.disabled=locked || !writable;
+      if(notes.value!==slot.notes)notes.value=slot.notes;
+      destination.disabled=notes.disabled=locked || !writable;
+      for(const choice of buttons.children)choice.disabled=locked;
       field.disabled=busy;
       for(const el of area.querySelectorAll('[data-with-vehicle],[data-people-action=cadastro]'))
         el.disabled=locked || !writable;
@@ -330,7 +383,8 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     slot.sync=sync;
     function options(){
       const types=new Set(Array.from(area.querySelectorAll('[data-people-type]'),el=>el.dataset.peopleType));
-      const choices=Object.keys(categories).filter(t=>!types.size || types.has(t)).flatMap(t=>reasons(t,exit()));
+      const choices=inside?Object.keys(categories).filter(t=>!types.size || types.has(t)).flatMap(t=>reasons(t,true)):
+        reasons(category,exit());
       fillDestinations(destination,[...new Set(choices)],slot.destination??initialDestination(exit()));
       sync();
     }
@@ -350,7 +404,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       more.querySelector('.pp-visitor')?.remove();
       if(visitorPage && direction==='entrada') {
         more.append(div('pp-visitor',
-          node('p','pp-hint','Para visitantes, colaboradores ou militares de fora do efetivo, confira o nome e o documento antes de cadastrar.'),
+          node('p','pp-hint','Confira o nome e o documento antes de cadastrar. Para militares do efetivo, confira o RG.'),
           actionButton(null,null,visitorPage)));
       }
     }
@@ -378,9 +432,10 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       more.replaceChildren();
       for(const warning of page.warnings)more.append(banner(warning));
       for(const row of page.rows) {
+        if(!inside && row.type!==category)continue;
         if(seen.has(row.id))continue;
         seen.add(row.id);
-        const source={view:action,query,cursor};
+        const source={view:action,query,cursor,...(inside?{}:{category})};
         if(!inside)rows.push({row,source,page});
         list.append(rowFor(row,source,page,inside));
       }
@@ -400,7 +455,8 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
     }
     function emptySearch() {
       area.replaceChildren();
-      state.textContent='Digite pelo menos 2 caracteres do nome ou RG, ou 3 da placa.';
+      state.textContent=category==='militar'?'Digite pelo menos 2 caracteres do nome ou RG, ou 3 da placa.':
+        'Digite pelo menos 2 caracteres do nome ou documento.';
     }
     async function search(cursor=null) {
       if(!live())return;
@@ -409,7 +465,7 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
       if(cursor)more.replaceChildren();else resetList();
       state.textContent='Consultando o Gestão…';
       try {
-        const result=await command(action,{query,cursor});
+        const result=await command(action,{query,cursor,...(inside?{}:{category})});
         if(!live() || serial!==attempt)return;
         if(cursor && (start.date!==result.date || start.canWrite!==result.canWrite)) {
           state.textContent='A equipe ou a data mudou. Use Atualizar para conferir a lista.';
@@ -425,16 +481,20 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
         area.append(button('Tentar novamente','plain',()=>void search()));
       }
     }
-    field.oninput=()=>{
-      if(!live())return;
+    function refreshSearch(debounce) {
       success?.remove();
-      caps(field);
-      slot.query=query=field.value.trim();
       ++serial;clearTimeout(slot.timer);
       area.replaceChildren();options();
       if(!inside && query.length<2)return emptySearch();
       state.textContent='Buscando…';
-      slot.timer=setTimeout(()=>void search(),300);
+      if(debounce)slot.timer=setTimeout(()=>void search(),300);
+      else void search();
+    }
+    field.oninput=()=>{
+      if(!live())return;
+      caps(field);
+      slot.query=query=field.value.trim();
+      refreshSearch(true);
     };
     field.onkeydown=e=>{
       if(live() && e.key==='Enter' && !e.isComposing){e.preventDefault();clearTimeout(slot.timer);void search();}
@@ -459,17 +519,21 @@ export function createPeople({node,div,pill,identity,localTime,civilLabel,comman
   function resetSearch() {
     for(const key of ['access','inside']) {
       suspend(key);
+      // A confirmed movement in the other list must not detach a draft from its search.
+      if(views[key].notes.trim())continue;
       views[key].query='';
       views[key].lastRead=0;
       views[key].destination=null;
     }
   }
   return {initial,render,suspend,feedback,resetSearch,setDirection,pendingView:()=>pending?.view??null,
+    refreshHistory:()=>history?.refresh()??false,
     onReturn(view){
       if(!modal && !pending && ['access','inside'].includes(view) && current(view) &&
         !views[view].query && Date.now()-views[view].lastRead>30000)go(view,true);
     },
-    busy:()=>busy || !!modal,unsaved:()=>!!pending || dirty,pending:()=>!!pending,
-    dispose(){resetSearch();suspend('history');removeDialog();pending=null;notice=null;busy=false;}
+    busy:()=>busy || !!modal,unsaved:()=>!!pending || dirty || !!(views.access.notes.trim() || views.inside.notes.trim()),pending:()=>!!pending,
+    dispose(){views.access.notes=views.inside.notes='';category='militar';
+      resetSearch();suspend('history');removeDialog();pending=null;notice=null;busy=false;}
   };
 }

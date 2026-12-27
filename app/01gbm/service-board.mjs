@@ -270,7 +270,9 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       // Trips can change the presence of multiple people. A response that
       // started before the confirmation must not restore the old count.
       people.resetSearch();
-      const changed=key==='comandante_guarda'?[key,'inside','access','history']:[key,'inside','access'];
+      const changed=[key,'inside','access'];
+      if((key==='comandante_guarda' || peopleView(key)) &&
+         (!blocks.get('history').el.open || !people.refreshHistory()))changed.push('history');
       for(const k of new Set(changed)){
         const slot=blocks.get(k);
         reads.delete(k);
