@@ -323,6 +323,6 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   return {root,start,go,dispose,capture,read,warn,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
-      !!root.querySelector('details[open][data-block="history"], details.duty-past[open]') ||
+      !!root.querySelector('details[open][data-block="history"], details.duty-past[open], .vh-check input:checked') ||
       [...root.querySelectorAll('details[open] input[type=search]')].some(field=>field.value.trim())};
 }

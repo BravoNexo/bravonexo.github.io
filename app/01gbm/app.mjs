@@ -1,4 +1,4 @@
-import { createServiceBoard } from './service-board.mjs?v=1.25';
+import { createServiceBoard } from './service-board.mjs?v=1.26';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.22';
@@ -15,7 +15,7 @@ import { createAdminSwaps } from './admin-swaps.mjs?v=1.21';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.25';
-import { createVehiclePanel } from './vehicles.mjs?v=1.25';
+import { createVehiclePanel } from './vehicles.mjs?v=1.26';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.25';
 import { createDuty } from './duty.mjs?v=1.11';
 import { renderCalendar } from './calendar.mjs?v=1.4';

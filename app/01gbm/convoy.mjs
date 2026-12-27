@@ -7,7 +7,7 @@ export function crewProblem(entries){
     for(const person of [driver,...crew]){
       const rg=keyRg(person),prior=ids.get(person.id)||(rg && rgs.get(rg));
       if(prior)return person.name+(prior===title?' aparece duas vezes em '+title:
-        ' está em '+prior+' e '+title)+'. Confira a guarnição antes de sair.';
+        ' está em '+prior+' e '+title)+'. Confira a guarnição.';
       ids.set(person.id,title);
       if(rg)rgs.set(rg,title);
     }
@@ -15,17 +15,19 @@ export function crewProblem(entries){
   return '';
 }
 
-export function createDepartures(view,date,items){
-  if(!['fleet','external'].includes(view)||items.length<2||new Set(items.map(i=>i.id)).size!==items.length)
+export function createConvoy(view,date,action,items){
+  if(!['fleet','external'].includes(view)||!['entrada','saida'].includes(action)||
+    (action==='entrada' && (view!=='fleet'||items.some(i=>i.destination!=='Quartel')))||
+    items.length<2||new Set(items.map(i=>i.id)).size!==items.length)
     throw Error('Seleção inválida.');
-  return {view,index:0,running:false,items:items.map(({title,id,...fields})=>({
-    title,state:'ready',check:{requestId:crypto.randomUUID(),date,id,action:'saida'},fields
+  return {view,action,index:0,running:false,items:items.map(({title,id,...fields})=>({
+    title,state:'ready',check:{requestId:crypto.randomUUID(),date,id,action},fields
   }))};
 }
 
 // Only "ready" items can be written. A missing reply freezes the queue at
 // the original request; checking its receipt never sends the next vehicle.
-export async function advanceDepartures(batch,command,checking,live,progress){
+export async function advanceConvoy(batch,command,checking,live,progress){
   if(batch.running||!live())return;
   const first=batch.items[batch.index];
   if(first?.state!==(checking?'pending':'ready'))return;
