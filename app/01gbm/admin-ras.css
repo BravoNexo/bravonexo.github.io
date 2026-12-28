@@ -29,6 +29,9 @@
 .ra .ra-head select{flex:1 0 min(100%,160px);max-width:295px;font-weight:700;background:#ebf8f5;color:#075c53;border-color:#94ccc5}
 .ra .ra-head h2{flex:1 1 120px}
 .ra .ra-head button{min-height:42px}
+.ra-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;flex:1 1 330px;border-radius:12px;background:#eff4f8}
+.ra .ra-section{color:#33536e;font-size:14px;line-height:1.2;padding:6px 4px;border:1px solid transparent;border-radius:9px}
+.ra .ra-section[aria-pressed=true]{background:white;color:#075c53;border-color:#a7d4c9;box-shadow:0 1px 3px #102f4710}
 .ra-reason{font-size:13px;color:#91420f}
 .ra-note,.ra-msg,.ra-receipt{font-size:14px;line-height:1.45;border-radius:11px;background:#fff8e6;border:1px solid #f3d59a;color:#7e5009;padding:12px}
 .ra-msg,.ra-receipt{scroll-margin-top:150px}
@@ -67,6 +70,7 @@ body:has(.ra-dialog[open]){overflow:hidden}
   .ra-dialog{padding:0 12px 12px}
   .ra-dialog>.ra-head{margin:0 -12px;padding:10px 12px}
   .ra .ra-head select{flex:1 1 125px;padding-inline:6px;font-size:14px}
+  .ra .ra-section{font-size:13px}
   .ra-head,.ra-cycle{padding:10px;gap:6px}
   .ra-cycle strong,.ra-cycle h2{font-size:17px}
   .ra .ra-table :is(th,td){padding:9px 10px}

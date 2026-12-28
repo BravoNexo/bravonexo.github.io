@@ -32,22 +32,54 @@ function catalogue(permissions,expanded,{node,div,pill}){
   return details;
 }
 
-// One entry per task, with the same area boundaries as the Central service.
-export function rasSections(rights=[]){
+// Visibility belongs to individual screens. A shortcut never grants its sibling's access.
+export function rasGroups(rights=[]){
   const has=(key,edit=false)=>rights.some(g=>g.area==='ras.'+key && (!edit||g.edit===true));
   const admin=has('administracao');
-  return [
-    [has('fila'),'queue','Fila contínua','M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12'],
-    [admin||has('oportunidades'),'slots','Oportunidades','M3 6h18v15H3zM7 3v6m10-6v6M3 11h18m-12 5 2 2 4-4'],
-    [has('administracao',true),'direct','Concessão direta','M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2a7 6 0 0 1 13-3M19 12v8m-4-4h8'],
-    [has('historico'),'history','Histórico','M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2'],
-    [has('aptidao'),'fitness','Aptidão','M12 2 3 6v6q1 7 9 10 8-3 9-10V6ZM8 12l3 3 5-6'],
-    [has('saldos'),'balances','Saldos','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
-    [admin,'budget','Cotas','M3 5h18v15H3zM3 10h18m-10 0v10M3 15h18'],
-    [admin,'cycle','Ciclo','M20 5v5h-5M4 19v-5h5M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2'],
-    [admin,'cancellations','Cancelamentos','M4 3h16v18H4zM9 9l6 6m-6 0 6-6'],
-    [has('relatorios'),'reports','Relatórios','M3 3v18h18M8 16v-4m5 4V5m5 11V9']
-  ].filter(([visible])=>visible).map(([,id,label,path])=>({id:'admin-ras-'+id,label,path}));
+  const groups=[
+    ['Fila e Saldos','M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',[
+      [has('fila'),'queue','Fila contínua'],[has('saldos'),'balances','Saldos']]],
+    ['Oportunidades','M3 6h18v15H3zM7 3v6m10-6v6M3 11h18m-12 5 2 2 4-4',[
+      [admin||has('oportunidades'),'slots','Oportunidades'],[has('administracao',true),'direct','Concessão direta']]],
+    ['Aptidão','M12 2 3 6v6q1 7 9 10 8-3 9-10V6ZM8 12l3 3 5-6',[
+      [has('aptidao'),'fitness','Aptidão']]],
+    ['Histórico','M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',[
+      [has('historico'),'history','Histórico'],[admin,'cancellations','Cancelamentos']]],
+    ['Cotas e Ciclos','M3 5h18v15H3zM3 10h18m-10 0v10M3 15h18',[
+      [admin,'budget','Cotas'],[admin,'cycle','Ciclos']]],
+    ['Relatórios','M3 3v18h18M8 16v-4m5 4V5m5 11V9',[
+      [has('relatorios'),'reports','Relatórios']]]
+  ];
+  return groups.flatMap(([label,path,items])=>{
+    const sections=items.filter(([allowed])=>allowed).map(([,id,label])=>({id:'admin-ras-'+id,label}));
+    if(!sections.length)return [];
+    return [{id:sections[0].id,label:sections.length===1?sections[0].label:label,path,sections}];
+  });
+}
+
+async function cancellationCount(button,{current,node,query}){
+  if(!current())return;
+  const detail=node('span','bn-admin-sr','Consultando cancelamentos pendentes');
+  detail.setAttribute('aria-live','polite');
+  button.append(detail);
+  try{
+    const result=await query('admin-ras-read',{action:'getRasCancellationRequestsAdmin',args:[],summary:true});
+    if(!current())return;
+    if(!Number.isSafeInteger(result?.pending)||result.pending<0||typeof result.partial!=='boolean')throw Error();
+    if(!result.pending){detail.remove();return;}
+    const count=String(result.pending)+(result.partial?'+':'');
+    const badge=node('strong','bn-admin-count bn-ras-count',count);
+    badge.setAttribute('aria-hidden','true');
+    button.append(badge);
+    button.title=detail.textContent=count+(count==='1'?' cancelamento aguardando análise':' cancelamentos aguardando análise');
+  }catch(error){
+    if(!current())return;
+    if(error?.code==='MODULE_DENIED'){detail.remove();return;}
+    button.title=detail.textContent='Contagem de cancelamentos indisponível. Use Atualizar para conferir.';
+    const notice=node('span','bn-admin-count','—');
+    notice.setAttribute('aria-hidden','true');
+    button.append(notice);
+  }
 }
 
 export function renderAdminPanel(content,data,ui){
@@ -130,9 +162,14 @@ export function renderAdminPanel(content,data,ui){
   if(sections.includes('schedules'))add(scales,'extras','Serviços extras',
     'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M12 13v5M9.5 15.5h5');
   group('scales','Escalas',scales,planning);
+
   const ras=div('bn-admin-grid');
-  for(const {id,label,path} of rasSections(data.ras))
-    add(ras,id,label,path,ui.pendingRas===id && 'Conferir envio');
+  let cancellations;
+  for(const option of ui.rasGroups){
+    const pending=option.sections.some(s=>s.id===ui.pendingRas);
+    const tile=add(ras,pending?ui.pendingRas:option.id,option.label,option.path,pending && 'Conferir envio');
+    if(option.sections.some(s=>s.id==='admin-ras-cancellations'))cancellations=tile;
+  }
   group('ras','Controle de RAS',ras);
 
   function drawList(holder,section,result){
@@ -219,6 +256,7 @@ export function renderAdminPanel(content,data,ui){
     }
     queue.push(load);
   }
+  if(cancellations)queue.splice(swaps?1:0,0,()=>cancellationCount(cancellations,ui));
   const summary=group('summary','Acompanhamento',indicators);
   if(summary)summary.append(body);
   root.append(catalogue(data.permissions,!root.childElementCount,ui));

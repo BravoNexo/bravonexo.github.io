@@ -33,8 +33,12 @@ export function createNavigation(win,{open,backWithin}){
     // is left to Android/the browser, with no extra sentinel at the root.
     let parent=-1;
     if(view==='home')parent=0;
-    if(view==='central' && previous.area==='central' && steps[position-1]?.view==='central')
-      parent=position-1;
+    if(area==='central' && previous.area==='central' && view==='central'){
+      // Returning explicitly to the Central closes the RAS tabs opened in this visit.
+      let index=position-1;
+      while(index>0 && steps[index].area==='central' && steps[index].view.startsWith('admin-ras-'))index--;
+      if(steps[index]?.view===view)parent=index;
+    }
     if(view==='service' && previous.view==='review'){
       // A review can also be resumed directly from Início, with no team
       // screen underneath it. Exiting must not reopen the same review.

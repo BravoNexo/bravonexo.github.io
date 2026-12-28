@@ -56,16 +56,33 @@ export function createAdminRas({node,div,pill,command,changed,today}){
   }
   function render(content,screen,success=''){
     suspend();
-    const {view,sections,rights,open,directory}=screen;
+    const {view,group,groups,rights,open,directory}=screen;
+    const {sections}=group;
     const id=view.slice('admin-ras-'.length);
     const ticket=epoch;
     const current=()=>ticket===epoch&&screen.current();
     const can=(area,edit=false)=>rights.some(g=>g.area===area&&(!edit||g.edit===true));
     const box=div('ra-box'),status=div('ra-msg'),receipt=div('ra-receipt');
-    const selector=select(sections.map(s=>[s.id,s.label]),view);
-    selector.setAttribute('aria-label','Área do Controle de RAS');
-    selector.onchange=()=>{const next=selector.value;selector.value=view;open(next);};
-    const tools=div('ra-tools ra-head',btn('‹ Central',()=>open('central')),selector);
+    const tools=div('ra-tools ra-head',btn('‹ Central',()=>open('central')));
+    if(groups.length>1){
+      const selector=select(groups.map(g=>[g.id,g.label]),group.id);
+      selector.setAttribute('aria-label','Área do Controle de RAS');
+      selector.onchange=()=>{const next=selector.value;selector.value=group.id;open(next);};
+      tools.append(selector);
+    }else tools.append(node('h2','',group.label));
+    if(sections.length>1){
+      const tabs=div('ra-sections');
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label',group.label);
+      for(const section of sections){
+        const tab=btn(section.id==='admin-ras-history'?'Lançamentos':section.label,
+          ()=>{if(section.id!==view)open(section.id);},'ra-section');
+        tab.dataset.rasView=section.id;
+        tab.setAttribute('aria-pressed',String(section.id===view));
+        tabs.append(tab);
+      }
+      tools.append(tabs);
+    }
     const root=div('ra',tools,status,receipt,box);
     content.replaceChildren(root);
     function message(text,tone='error'){

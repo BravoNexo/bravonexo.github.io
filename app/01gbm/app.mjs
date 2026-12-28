@@ -1,4 +1,4 @@
-import { createNavigation, cancelDialog } from './navigation.mjs?v=1.27.1';
+import { createNavigation, cancelDialog } from './navigation.mjs?v=1.29.1';
 import { createServiceBoard } from './service-board.mjs?v=1.27';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
@@ -8,8 +8,8 @@ import {renderDaily} from './daily.mjs?v=1.27.1';
 import {createDailyWindows} from './daily-windows.mjs?v=1.22';
 import { renderSupportMonth } from './support-month.mjs?v=1.27.1';
 import { createVacations } from './vacations.mjs?v=1.15';
-import { renderAdminPanel, rasSections } from './admin-panel.mjs?v=1.29';
-import { createAdminRas } from './admin-ras.mjs?v=1.29';
+import { renderAdminPanel, rasGroups } from './admin-panel.mjs?v=1.29.1';
+import { createAdminRas } from './admin-ras.mjs?v=1.29.1';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
@@ -31,7 +31,7 @@ const session = createSession({
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
-  vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',extras:'Serviços Extras',daily:'Montar Escala',
+  'admin-ras':'Controle de RAS',vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',extras:'Serviços Extras',daily:'Montar Escala',
   'wings-planning':'Mapa das Alas',wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
@@ -232,11 +232,12 @@ function swaps(content, data) {
 function access(content,data,view,ticket,force) {
   const current=()=>screen===ticket && active?.area==='central';
   const rights=data.personnel;
+  const groups=rasGroups(data.ras);
   if(view.startsWith('admin-ras-')){
-    const sections=rasSections(data.ras);
-    if(sections.some(s=>s.id===view)){
-      get('heading').textContent='Controle de RAS';
-      adminRas.render(content,{view,sections,rights:data.ras,directory:!!rights?.directory,current,force,
+    const group=groups.find(g=>g.sections.some(s=>s.id===view));
+    if(group){
+      get('heading').textContent=headings['admin-ras'];
+      adminRas.render(content,{view,group,groups,rights:data.ras,directory:!!rights?.directory,current,force,
         open:next=>{if(current())void show('central',next);}});
       return;
     }
@@ -292,7 +293,7 @@ function access(content,data,view,ticket,force) {
   else get('heading').textContent=headings.central;
   if(view==='admin-swaps')content.append(empty('A consulta de permutas não está liberada para este perfil.'));
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
-    pendingRas:adminRas.pendingView(),
+    rasGroups:groups,pendingRas:adminRas.pendingView(),
     query:(name,body)=>session.command(name,body),
     pendingProfile:personnel.pending()&&!leaves.pending(),pendingLeave:leaves.pending(),
     pendingVacation:vacations.pending(),supportPending:dailyWindows?.list().some(d=>d.pending)?
