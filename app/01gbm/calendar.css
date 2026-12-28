@@ -19,11 +19,11 @@
 .cal-marks{min-height:9px;gap:3px;flex-wrap:wrap;justify-content:center}
 .cal-dot{display:inline-block;flex:none;width:8px;height:8px;background:var(--mark);border-radius:50%}
 .cal-day[aria-pressed=true] .cal-dot{background:var(--light)}
-.cal-duty{--mark:#067465;--light:#75e7ca}
+.cal-duty{--mark:#d2202d;--light:#ff6970}
 .cal-ras{--mark:#1562b5;--light:#7cbeff;border-radius:1.5px}
 .cal-swap{--mark:#8548b2;--light:#dfb2ff;transform:rotate(45deg) scale(.86);border-radius:1px}
 .cal-call{--mark:#ad5b04;--light:#ffc066;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.cal-leave{--mark:#be4141;--light:#ffa0a2;border-radius:2px;transform:scaleY(.65)}
+.cal-leave{--mark:#ffda1f;--light:#ffea52;box-shadow:0 0 0 1px #947000;border-radius:2px;transform:scaleY(.65)}
 .cal-vacation{--mark:#0b899a;--light:#79e7f7;border-radius:50% 50% 1px 1px}
 .cal-back{--mark:#495463;--light:#d6e6ed;clip-path:polygon(0 0,50% 0,100% 50%,50% 100%,0 100%,50% 50%)}
 .cal-legend{margin-top:14px;border-top:1px solid #e4ecf2;padding-top:12px;flex-wrap:wrap;gap:7px 9px}
