@@ -1,0 +1,33 @@
+.ra-slot-grid {
+  display:grid; gap:10px;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
+}
+.ra-slot-grid,.ra-slot,.ra-slot-editor,.ra-slot-choice,.ra-slot-person {
+  min-width:0; overflow-wrap:anywhere;
+}
+.ra-slot-grid>.empty,.ra-slot-grid>button {grid-column:1/-1}
+.ra-slot {display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.ra-slot:has(input:checked) {border-color:#578eae;background:#eef7ff}
+.ra-slot .ra-row {justify-content:space-between}
+.ra-slot .ras-op-key {margin-top:0}
+.ra-slot .ra-tools {margin-top:auto;gap:5px}
+.ra-slot .ra-tools button {min-height:40px;padding:7px 10px;font-size:13px}
+.ra-slot .ra-tools button:first-child {color:var(--accent)}
+label.ra-slot-select {display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer;color:var(--navy);font-size:15px}
+label.ra-slot-select input[type=checkbox] {
+  width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)
+}
+.ra-slot-editor,.ra-slot-choice,.ra-slot-person {
+  border:1px solid var(--line);border-radius:11px;padding:12px;display:grid;gap:7px;
+}
+.ra-slot-editor summary {cursor:pointer;font-weight:650;color:var(--accent)}
+details.ra-slot-editor>*+* {margin-top:10px}
+.ra-slot-choice small,.ra-slot-person small {color:var(--sub)}
+.ra-slot-person {grid-template-columns:max-content 1fr;align-items:center;gap:4px 10px}
+.ra-slot-person small {grid-column:2}
+.ra-slot-held {background:#f0f4f7;color:var(--sub)}
+.ra-slot-changed {background:#fffaea;border-color:#e7bf67}
+@media(max-width:480px) {
+  .ra-slot .ra-tools button {flex:1 auto;min-height:44px}
+  .ra-slot-editor {padding:10px}
+}

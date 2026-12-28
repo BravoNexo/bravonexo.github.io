@@ -32,6 +32,24 @@ function catalogue(permissions,expanded,{node,div,pill}){
   return details;
 }
 
+// One entry per task, with the same area boundaries as the Central service.
+export function rasSections(rights=[]){
+  const has=(key,edit=false)=>rights.some(g=>g.area==='ras.'+key && (!edit||g.edit===true));
+  const admin=has('administracao');
+  return [
+    [has('fila'),'queue','Fila contínua','M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12'],
+    [admin||has('oportunidades'),'slots','Oportunidades','M3 6h18v15H3zM7 3v6m10-6v6M3 11h18m-12 5 2 2 4-4'],
+    [has('administracao',true),'direct','Concessão direta','M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2a7 6 0 0 1 13-3M19 12v8m-4-4h8'],
+    [has('historico'),'history','Histórico','M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2'],
+    [has('aptidao'),'fitness','Aptidão','M12 2 3 6v6q1 7 9 10 8-3 9-10V6ZM8 12l3 3 5-6'],
+    [has('saldos'),'balances','Saldos','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
+    [admin,'budget','Cotas','M3 5h18v15H3zM3 10h18m-10 0v10M3 15h18'],
+    [admin,'cycle','Ciclo','M20 5v5h-5M4 19v-5h5M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2'],
+    [admin,'cancellations','Cancelamentos','M4 3h16v18H4zM9 9l6 6m-6 0 6-6'],
+    [has('relatorios'),'reports','Relatórios','M3 3v18h18M8 16v-4m5 4V5m5 11V9']
+  ].filter(([visible])=>visible).map(([,id,label,path])=>({id:'admin-ras-'+id,label,path}));
+}
+
 export function renderAdminPanel(content,data,ui){
   const {node,div,current,query,civilLabel}=ui;
   const sections=Object.keys(blocks).filter(k=>data.sections?.includes(k));
@@ -112,6 +130,10 @@ export function renderAdminPanel(content,data,ui){
   if(sections.includes('schedules'))add(scales,'extras','Serviços extras',
     'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M12 13v5M9.5 15.5h5');
   group('scales','Escalas',scales,planning);
+  const ras=div('bn-admin-grid');
+  for(const {id,label,path} of rasSections(data.ras))
+    add(ras,id,label,path,ui.pendingRas===id && 'Conferir envio');
+  group('ras','Controle de RAS',ras);
 
   function drawList(holder,section,result){
     const {today,items,partial}=result;

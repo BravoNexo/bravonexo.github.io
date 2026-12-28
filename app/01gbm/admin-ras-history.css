@@ -1,0 +1,41 @@
+.rah-form,.rah-person,.rah-exception,.rah-head,.rah-info{display:grid;gap:10px;min-width:0}
+.rah-form{gap:14px}
+.rah-form .ra-fields,.rah-person,.rah-form>label,.rah-filters>label{min-width:0;max-width:100%}
+.rah-form textarea,.rah-form select,.rah-filters select,.rah-filters input,.rah-form input:not([type=checkbox]){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.rah-exception{border:1px solid #e9bf6f;border-radius:12px;background:#fffaec;color:#7a4e0a;padding:12px}
+.rah-exception label.rah-check,.rah-record .rah-name{display:flex;flex-flow:row nowrap;align-items:center;justify-content:flex-start;gap:10px}
+.rah-form .rah-exception input[type=checkbox],.rah-record .rah-name input[type=checkbox]{accent-color:var(--accent);width:20px;height:20px;min-height:20px;flex:none;margin:0}
+.rah-head{padding:10px 0;background:#f2f6fa;border-bottom:1px solid var(--line)}
+.rah-filters{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);align-items:end}
+.rah-filters button{justify-self:start}
+.rah-record.ra-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.rah-record .ra-row{gap:6px;justify-content:flex-start}
+.rah-record.rah-selected{border-color:#239f90;background:#edfaf6}
+.rah-info{gap:4px}
+.rah-info .caption{margin:0}
+.rah-name strong{font-size:14px}
+.rah-observations{font-size:13px;color:var(--sub)}
+.rah-observations summary{cursor:pointer;color:#195a82;font-weight:600}
+.rah-observations p{white-space:pre-wrap}
+.rah-selection{margin:0;padding-left:20px;font-size:14px;max-height:32vh;overflow:auto}
+.rah-selection li{padding:3px 0}
+@media(min-width:320px){
+  .rah-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rah-filters>label:first-child{grid-column:1/-1}
+}
+@media(max-width:385px){
+  .ra .rah-filters input[type=date],.ra .rah-filters select{padding-inline:4px;font-size:14px}
+}
+@media(min-width:720px){
+  .rah-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rah-filters>label:first-child{grid-column:auto}
+  .rah-record.ra-card{grid-template-columns:minmax(0,1fr) auto}
+  .rah-actions{grid-column:1/-1}
+}
+@media(min-width:1060px){
+  .rah-filters{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr)) auto}
+}
+@media(min-width:720px) and (min-height:670px){
+  .rah-head{position:sticky;top:52px;z-index:1}
+  .rah-record{scroll-margin-top:300px}
+}

@@ -16,6 +16,10 @@
 .bn-admin-shortcut[data-military-view=vacations],.bn-admin-shortcut[data-military-view=oncall]{--ink:#a35404;--tone:#fff1d9}
 .bn-admin-shortcut[data-military-view=leaves],.bn-admin-shortcut[data-admin-tile=swaps]{--ink:#a5355d;--tone:#ffe9f0}
 .bn-admin-shortcut[data-military-view=wings]{--ink:#056c60;--tone:#ddf6ed}
+.bn-admin-shortcut[data-military-view^=admin-ras-]{--ink:#155e90;--tone:#e5f2ff;overflow-wrap:anywhere}
+.bn-admin-shortcut:is([data-military-view=admin-ras-slots],[data-military-view=admin-ras-fitness],[data-military-view=admin-ras-direct]){--ink:#07695f;--tone:#ddf6ed}
+.bn-admin-shortcut:is([data-military-view=admin-ras-budget],[data-military-view=admin-ras-cycle]){--ink:#654097;--tone:#f2ebfe}
+.bn-admin-shortcut[data-military-view=admin-ras-cancellations]{--ink:#a5355d;--tone:#ffe9f0}
 .bn-admin-shortcut[data-military-view=daily]{--ink:#67469a;--tone:#f0e9fc}
 .bn-admin-shortcut[data-military-view=extras]{--ink:#036c86;--tone:#ddf4fb}
 .bn-admin-shortcut svg{width:clamp(35px,11vw,58px);height:auto;aspect-ratio:1;padding:clamp(7px,2.2vw,12px);border-radius:30%;background:var(--tone);color:var(--ink)}
@@ -87,8 +91,17 @@
 }
 @media(min-width:960px){
  .bn-admin:has([data-admin-group=military]):has([data-admin-group=scales]){grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:22px}
- .bn-admin>:is(.bn-admin-check,.bn-admin-rights,[data-admin-group=summary]){grid-column:1/-1}
+ .bn-admin>:is(.bn-admin-check,.bn-admin-rights,[data-admin-group=summary],[data-admin-group=ras]){grid-column:1/-1}
+ .bn-admin [data-admin-group=ras] .bn-admin-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
  .bn-admin:has([data-admin-group=scales]) [data-admin-group=military] .bn-admin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .bn-admin-shortcut{font-size:12.5px;gap:6px;letter-spacing:-.035em}
  .bn-admin-shortcut svg{width:40px;padding:8px}
+}
+@media(min-width:1080px){
+ .bn-admin [data-admin-group=ras] .bn-admin-grid:has(:nth-child(10)){grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+.bn-admin [data-admin-group=ras] .bn-admin-name{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:359px){
+ .bn-admin [data-admin-group=ras] .bn-admin-shortcut{font-size:11px;gap:4px}
+ .bn-admin [data-admin-group=ras] .bn-admin-shortcut svg{width:32px;padding:6px}
 }

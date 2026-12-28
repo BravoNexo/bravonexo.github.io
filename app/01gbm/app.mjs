@@ -2,13 +2,14 @@ import { createNavigation, cancelDialog } from './navigation.mjs?v=1.27.1';
 import { createServiceBoard } from './service-board.mjs?v=1.27';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.22';
+import { createSession } from './session.mjs?v=1.29';
 import { renderExtraMonth } from './extra-month.mjs?v=1.27.1';
 import {renderDaily} from './daily.mjs?v=1.27.1';
 import {createDailyWindows} from './daily-windows.mjs?v=1.22';
 import { renderSupportMonth } from './support-month.mjs?v=1.27.1';
 import { createVacations } from './vacations.mjs?v=1.15';
-import { renderAdminPanel } from './admin-panel.mjs?v=1.28';
+import { renderAdminPanel, rasSections } from './admin-panel.mjs?v=1.29';
+import { createAdminRas } from './admin-ras.mjs?v=1.29';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
 import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
@@ -36,7 +37,7 @@ const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
-let adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
+let adminRas,adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
 const supportPending=new Map();
 let reviewAllowed=false,reviewSection=null;
 const navigation=createNavigation(window,{
@@ -228,9 +229,19 @@ function swaps(content, data) {
   pastEvents(content,'Histórico de 40 dias',historyStart,today,history,render);
 }
 
-function access(content,data,view,ticket) {
+function access(content,data,view,ticket,force) {
   const current=()=>screen===ticket && active?.area==='central';
   const rights=data.personnel;
+  if(view.startsWith('admin-ras-')){
+    const sections=rasSections(data.ras);
+    if(sections.some(s=>s.id===view)){
+      get('heading').textContent='Controle de RAS';
+      adminRas.render(content,{view,sections,rights:data.ras,directory:!!rights?.directory,current,force,
+        open:next=>{if(current())void show('central',next);}});
+      return;
+    }
+    content.append(empty('Esta área do RAS não está liberada para o seu perfil.'));
+  }
   const calendarView=view==='extras'||view==='daily';
   if(view==='expediente'||view==='oncall'||calendarView){
     if(calendarView?data.sections?.includes('schedules'):data.support?.includes(view)){
@@ -277,10 +288,11 @@ function access(content,data,view,ticket) {
     adminSwaps.render(content,{edit:data.editSwaps===true});
     return;
   }
-  if(!data.permissions.length || (!data.wings && !rights && !data.vacations && !data.support?.length && !data.sections?.length))get('heading').textContent='Meus acessos';
+  if(!data.permissions.length || (!data.ras?.length && !data.wings && !rights && !data.vacations && !data.support?.length && !data.sections?.length))get('heading').textContent='Meus acessos';
   else get('heading').textContent=headings.central;
   if(view==='admin-swaps')content.append(empty('A consulta de permutas não está liberada para este perfil.'));
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
+    pendingRas:adminRas.pendingView(),
     query:(name,body)=>session.command(name,body),
     pendingProfile:personnel.pending()&&!leaves.pending(),pendingLeave:leaves.pending(),
     pendingVacation:vacations.pending(),supportPending:dailyWindows?.list().some(d=>d.pending)?
@@ -334,6 +346,7 @@ function read(view, force) {
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
   if (!active || (force && !editor.beforeRefresh(view))) return;
   if(wings?.blocked()||adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked()||vacations?.blocked())return;
+  if(!adminRas?.canLeave())return;
   if(['wings','wings-planning'].includes(active.view)&&!wings.canLeave())return;
   if(['personnel','leaves','vacations'].includes(active.view) && (personnel.dirty()||leaves.dirty()) &&
       !personnel.pending() && !leaves.pending() && !window.confirm('Descartar as alterações ainda não enviadas?'))return;
@@ -348,6 +361,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if(force && view==='swaps' && swapEditor.busy())return;
   if(supportMonth && !supportMonth.canLeave())return;
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
+  if(active.view?.startsWith('admin-ras-'))adminRas.suspend();
   if(['wings','wings-planning'].includes(active.view))wings.suspend();
   if(active.view==='personnel')personnel.suspend(view==='personnel');
   if(active.view==='leaves')leaves.suspend(view==='leaves');
@@ -411,7 +425,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
         request:serviceRead,remember});
       content.append(board.root);
     }
-    else if (area === 'central') access(content,data,view,ticket);
+    else if (area === 'central') access(content,data,view,ticket,force);
     else if (view === 'schedule') schedule(content,data);
     else if (view === 'swaps') swaps(content,data);
     else editor.render(content,data,view);
@@ -477,6 +491,7 @@ function reset(message='',rewind=true) {
   swapEditor?.dispose();
   swapEditor=null;
   adminSwaps?.reset();
+  adminRas?.reset();adminRas=null;
   adminSwaps=null;
   supportMonth=null;
   supportPending.clear();
@@ -631,6 +646,14 @@ get('sign-in').addEventListener('submit',async event => {
       }
       if(!editor?.unsaved())snapshots.delete('ras');
     };
+    adminRas=createAdminRas({node,div,pill,changed,today:brasiliaToday,command:(view,body,current)=>{
+      const request=rasQueue.then(()=>{
+        if(gen!==generation || !current())throw Object.assign(Error('Área fechada.'),{code:'NOT_SENT'});
+        return session.command(view,body);
+      });
+      rasQueue=request.catch(()=>{});
+      return request;
+    }});
     const inMap=()=>gen===generation && active?.area==='central' && ['wings','wings-planning'].includes(active?.view);
     wings=createWings({node,div,pill,current:inMap,changed,back:()=>{if(inMap())void show('central');},
       command:(view,body)=>inMap()?session.command(view,body):
@@ -657,11 +680,11 @@ get('sign-in').addEventListener('submit',async event => {
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
