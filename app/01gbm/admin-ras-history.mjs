@@ -1,7 +1,9 @@
 // Histórico e lançamentos usam os dados oficiais das duas consultas da Central.
 // A tela nunca projeta saldos nem redistribui RAS ao editar uma cota.
+import {rasLabels} from './ras-labels.mjs?v=1.2';
 const owners=[['GBM_1','1º GBM'],['DBM_1_1','DBM 1/1']];
 const quotaLabel=owner=>owners.find(([id])=>id===owner)?.[1]||'A classificar';
+const quotaText=owner=>owners.some(([id])=>id===owner)?'Cota do '+quotaLabel(owner):'Cota a classificar';
 const directId=/^RAS-DIR-[A-F0-9]{20}$/i;
 const results=['Realizado','Recusou','Não respondeu','Impedido','Cancelado','Substituído','Outro'];
 const list=value=>Array.isArray(value)?value:[];
@@ -249,6 +251,69 @@ function matchesContext(row,meta,norm){
     ctx.hours===Number(row.hours);
 }
 
+function serviceLabels(ui,origin,location,role){
+  if(!origin&&!location&&!role)return ui.node('p','caption','Local do serviço não identificado');
+  const line=rasLabels({origin:origin||'Unidade não informada',location,role});
+  line.classList.add('rah-service');
+  line.prepend(ui.node('span','rah-service-title','Serviço'));
+  return line;
+}
+
+function serviceEditor(ui,{row,iso,meta}){
+  const {input,node,div,btn,field,day,who}=ui;
+  const {box}=ui.dialog('Editar vaga');
+  const expected={rg:digits(row.rg),cycleId:row.cycleId,date:iso,hours:Number(row.hours),
+    origin:trim(row.serviceUnit),location:trim(row.serviceLocation),role:trim(row.serviceRole),situation:row.situation};
+  const key=crypto.randomUUID(),form=node('form','rah-form');
+  const unit=input('text',expected.origin),vehicle=input('text',expected.location),reason=textArea(ui);
+  unit.maxLength=100;
+  vehicle.maxLength=120;
+  reason.minLength=5;
+  const lists=[];
+  for(const [control,name,options] of [[unit,'unidade',owners.map(o=>o[1])],[vehicle,'viatura',['ABT','ABS','ASE']]]){
+    const list=node('datalist','');
+    list.id='rah-'+name;
+    for(const option of options)list.append(new Option(option,option));
+    control.setAttribute('list',list.id);
+    control.autocomplete='off';
+    lists.push(list);
+  }
+  unit.required=vehicle.required=reason.required=true;
+  const preview=div('rah-preview');
+  function update(){
+    preview.replaceChildren(serviceLabels(ui,trim(unit.value),trim(vehicle.value),expected.role));
+  }
+  unit.oninput=vehicle.oninput=update;
+  update();
+  const mail=row.scheduled&&iso>=ui.today?
+    'Após salvar, o sistema enviará o aviso por e-mail se o RAS ainda não tiver começado. O motivo fica apenas no histórico administrativo.':
+    'O RAS já passou ou foi realizado. A correção ficará registrada sem envio de e-mail.';
+  const save=btn('Salvar alteração',()=>{
+    if(!ui.current()||!form.reportValidity())return;
+    const origin=trim(unit.value),location=trim(vehicle.value),correctionReason=trim(reason.value);
+    for(const el of [unit,vehicle,reason]){
+      const value=trim(el.value);
+      if(!value||/^[=+@-]/.test(value)||el.value.length>el.maxLength||
+        (el!==reason&&(/^'|[\u0000-\u001f\u007f-\u009f<>]/u.test(value)||!/[\p{L}\p{N}]/u.test(value))))
+        return validate(el,'Informe um texto válido, sem fórmulas.');
+    }
+    if(correctionReason.length<5)return validate(reason,'Informe o motivo com pelo menos 5 caracteres.');
+    if(origin===expected.origin&&location===expected.location)return validate(vehicle,'Altere a unidade ou a viatura.');
+    const serviceCorrection={recordId:row.id,opportunityId:meta.opportunityId,origin,location,correctionReason,
+      idempotencyKey:key,notifyMilitary:true,expected};
+    return ui.write('correctDirectRasGrantAdmin',[{serviceCorrection}],
+      'Confirmar alteração da vaga?\n\n'+join([who(row),day(iso)])+'\nDe '+join([expected.origin,expected.location])+
+      '\nPara '+join([origin,location])+'\n'+quotaText(meta.quotaOwner)+' (sem alteração)\n\n'+mail);
+  },'primary');
+  unit.addEventListener('input',()=>vehicle.setCustomValidity(''));
+  form.addEventListener('submit',event=>event.preventDefault());
+  form.append(node('strong','',join([who(row),day(iso),hours(row.hours)])),
+    node('p','caption',join(['Atual',service(row),quotaText(meta.quotaOwner)+' (sem alteração)'])),
+    div('ra-fields',field('Unidade / local do serviço',unit),field('Viatura',vehicle)),...lists,preview,
+    field('Motivo da alteração',reason),node('p','ra-note',mail),div('ra-row',save));
+  box.append(form);
+}
+
 function quotaEditor(ui,entries){
   const {node,field,btn,who,day}=ui;
   const {box}=ui.dialog(entries.length===1?'Cota do lançamento':'Definir cotas em lote');
@@ -256,7 +321,7 @@ function quotaEditor(ui,entries){
   owner.required=true;
   const rows=node('ul','rah-selection');
   for(const {row,meta} of entries){
-    rows.append(node('li','',join([day(isoOf(row)),who(row),service(row),quotaLabel(meta.quotaOwner)])));
+    rows.append(node('li','',join([day(isoOf(row)),who(row),service(row),quotaText(meta.quotaOwner)])));
   }
   const action=btn('Salvar cota',()=>{
     if(!ui.current()||!owner.reportValidity())return;
@@ -360,8 +425,8 @@ export function renderHistory(root,ui){
       card.classList.toggle('rah-selected',check.checked);
     }
     line.append(node('strong','',label));
-    const info=div('rah-info',line,node('p','caption',join([service(row),hours(row.hours)])),
-      node('p','caption',join([row.cycleId,row.chance,origin])));
+    const info=div('rah-info',line,serviceLabels(ui,row.serviceUnit,row.serviceLocation,row.serviceRole),
+      node('p','caption',join([hours(row.hours),row.cycleId,row.chance,origin])));
     if(row.observations){
       const details=node('details','rah-observations',node('summary','','Observações'),node('p','',row.observations));
       details.open=!!entry.expanded;
@@ -373,11 +438,14 @@ export function renderHistory(root,ui){
     if(quotas){
       const text=meta?meta.quotaSource==='unresolved'?'Vínculo a conferir':quotaLabel(meta.quotaOwner):
         duplicates.has(row.id)||failed.has(row.id)?'Cota indisponível':'Consultando cota…';
+      const caption=meta?meta.quotaSource==='unresolved'?'Cota · '+text:quotaText(meta.quotaOwner):text;
       if(canClassify(entry)){
-        const control=btn(text,()=>quotaEditor(ui,[entry]));
+        const control=btn(caption,()=>quotaEditor(ui,[entry]));
+        control.classList.add('rah-quota');
+        control.title='Alterar apenas a cota utilizada';
         control.setAttribute('aria-label','Cota · '+text+' · '+label);
         tags.append(control);
-      }else tags.append(pill(text,'grey'));
+      }else tags.append(pill(caption,'grey'));
     }
     const actions=div('ra-row rah-actions');
     if(edit&&operational(row)&&iso&&!duplicates.has(row.id)){
@@ -386,6 +454,10 @@ export function renderHistory(root,ui){
           ui.write('finalizeRasSchedule',[{id:row.id,rg:digits(row.rg),date:iso,hours:row.hours,situation:'Realizado',confirmUnchangedSchedule:true}],
             'Confirmar RAS realizado?\n\n'+join([label,hours(row.hours),service(row)])),'primary'));
         actions.append(btn('Informar resultado',()=>manual(ui,row)));
+      }
+      if(classify&&meta?.quotaSource==='opportunity'&&meta.opportunityId&&row.cycleId&&
+        ['direct','explicit'].includes(row.serviceDetailsResolution)&&['scheduled','completed'].includes(row.situationKey)){
+        actions.append(btn('Editar vaga',()=>serviceEditor(ui,entry)));
       }
       if(classify&&directId.test(row.id)&&['scheduled','completed'].includes(row.situationKey)&&
         row.cycleId&&row.cycleId===dashboard.activeCycle?.id){

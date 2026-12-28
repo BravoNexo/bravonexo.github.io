@@ -165,7 +165,13 @@ export function createAdminRas({node,div,pill,command,changed,today}){
       if(result?.requestId===requestId && result.state==='confirmed'){
         pending=null;edited=false;close();changed();
         const text=Number.isSafeInteger(result.count)?'Operação confirmada na Central · '+result.count+' registro(s).':'Operação confirmada na Central.';
-        render(root.parentNode,screen,text);
+        const notice=action==='correctDirectRasGrantAdmin'?({
+          queued:' Aviso ao militar encaminhado para envio por e-mail.',
+          skipped:' Sem e-mail para serviço já iniciado ou realizado.',
+          failed:' Não foi possível preparar o e-mail. Avise o militar diretamente.',
+          unconfirmed:' O envio do e-mail não foi confirmado. Confira com o militar.'
+        }[result.notification]||''):'';
+        render(root.parentNode,screen,text+notice);
         return true;
       }
       if(result?.requestId===requestId && ['busy','rejected','conflict','refresh'].includes(result.state)){
@@ -209,7 +215,7 @@ export function createAdminRas({node,div,pill,command,changed,today}){
         let draw;
         if(id==='slots')draw=(await import('./admin-ras-slots.mjs?v=1.29')).renderSlots;
         else if(id==='history'||id==='direct'){
-          const history=await import('./admin-ras-history.mjs?v=1.29');
+          const history=await import('./admin-ras-history.mjs?v=1.30');
           draw=id==='direct'?history.renderDirect:history.renderHistory;
         }else if(id==='reports')draw=(await import('./admin-ras-reports.mjs?v=1.29')).renderReports;
         else draw=(await import('./admin-ras-management.mjs?v=1.29')).management[id];

@@ -13,6 +13,12 @@
 .rah-record.rah-selected{border-color:#239f90;background:#edfaf6}
 .rah-info{gap:4px}
 .rah-info .caption{margin:0}
+.rah-service.ras-op-key{margin:3px 0;min-width:0}
+.rah-service-title{color:var(--sub);font-weight:600;font-size:12px}
+.rah-record .rah-quota{background:#f7f9fc;color:#344e67;border:1px solid #b9cbdc;font-size:13px}
+.rah-record .rah-quota:hover,.rah-record .rah-quota:focus-visible{border-color:#346793;background:#edf4fa}
+.rah-preview{min-width:0}
+.rah-form datalist{display:none}
 .rah-name strong{font-size:14px}
 .rah-observations{font-size:13px;color:var(--sub)}
 .rah-observations summary{cursor:pointer;color:#195a82;font-weight:600}
