@@ -1,11 +1,12 @@
+import { createNavigation, cancelDialog } from './navigation.mjs?v=1.27.1';
 import { createServiceBoard } from './service-board.mjs?v=1.27';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.22';
-import { renderExtraMonth } from './extra-month.mjs?v=1.21';
-import {renderDaily} from './daily.mjs?v=1.22.2';
+import { renderExtraMonth } from './extra-month.mjs?v=1.27.1';
+import {renderDaily} from './daily.mjs?v=1.27.1';
 import {createDailyWindows} from './daily-windows.mjs?v=1.22';
-import { renderSupportMonth } from './support-month.mjs?v=1.16';
+import { renderSupportMonth } from './support-month.mjs?v=1.27.1';
 import { createVacations } from './vacations.mjs?v=1.15';
 import { renderAdminPanel } from './admin-panel.mjs?v=1.23.1';
 import { createWings } from './wings.mjs?v=1.14.1';
@@ -38,6 +39,25 @@ let servicePanels={},board;
 let adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
 const supportPending=new Map();
 let reviewAllowed=false,reviewSection=null;
+const navigation=createNavigation(window,{
+  open:({area,view,review})=>{
+    if(!active || document.querySelector('dialog[open]'))return false;
+    // show commits the change synchronously after every leave guard, before
+    // starting the usual authorized reads. A veto keeps the old screen ticket.
+    const before=screen;
+    void show(area,view,false,review);
+    return screen!==before;
+  },
+  backWithin:()=>{
+    if(cancelDialog(document))return true;
+    if(supportMonth?.backWithin())return true;
+    // Use the screen's own return action, including its existing draft checks.
+    const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"]');
+    if(!parent)return false;
+    parent.click();
+    return true;
+  }
+});
 function pendingAccess() {
   if(people?.pending())return 'access';
   return Object.keys(servicePanels).find(key=>servicePanels[key].pending());
@@ -322,17 +342,17 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   }
   if(duty?.busy() || people?.busy() || Object.values(servicePanels).some(p=>p.busy()))return;
   if(board?.autoDirty() && !window.confirm('Descartar a seleção e os ajustes de Auto/VTR ainda não enviados?'))return;
+  if(area==='service' && nextReview)view='review';
+  if(view==='review' && (!reviewAllowed || !nextReview))return;
+  if(view==='service')force=true;
+  if(force && view==='swaps' && swapEditor.busy())return;
+  if(supportMonth && !supportMonth.canLeave())return;
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
   if(['wings','wings-planning'].includes(active.view))wings.suspend();
   if(active.view==='personnel')personnel.suspend(view==='personnel');
   if(active.view==='leaves')leaves.suspend(view==='leaves');
   if(active.view==='vacations')vacations.suspend();
-  if(area==='service' && nextReview)view='review';
-  if(view==='review' && (!reviewAllowed || !nextReview))return;
   if(area==='service')reviewSection=nextReview;
-  if(view==='service')force=true;
-  if(force && view==='swaps' && swapEditor.busy())return;
-  if(supportMonth && !supportMonth.canLeave())return;
   supportMonth?.dispose?.();
   supportMonth=null;
   const ticket = ++screen;
@@ -341,6 +361,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if(active.view==='review')servicePanels.review.suspend();
   const fromHome=active.area==='home';
   active = {area,view};
+  navigation.visit(area,view,view==='review'?reviewSection:null);
   const home=area==='home';
   get('home').hidden=!home;
   for(const id of ['area-nav','area-controls','panel'])get(id).hidden=home;
@@ -444,7 +465,8 @@ function serviceRead(view,body){
     throw Object.assign(Error('Leitura indisponível.'),{code:'NOT_SENT'});
   return session.command(view,body);
 }
-function reset(message='') {
+function reset(message='',rewind=true) {
+  navigation.reset(rewind);
   board?.dispose();board=null;
   ++generation;
   ++screen;
@@ -488,8 +510,8 @@ function reset(message='') {
   get('entry').hidden = false;
   get('notice').textContent = message;
 }
-function leave() {
-  reset();
+function leave(rewind=true) {
+  reset('',rewind);
   void session.logout();
 }
 get('sign-in').addEventListener('submit',async event => {
@@ -623,6 +645,7 @@ get('sign-in').addEventListener('submit',async event => {
     personnel=createPersonnel({node,div,pill,leaves,query:readPersonnel,command:readPersonnel,changed,
       current:()=>inDirectory()&&active.view==='personnel',back:()=>{if(inDirectory())void show('central');}});
     active = {};
+    navigation.start();
     void show('home');
   } catch (error) {
     if (gen !== generation) return;
@@ -687,7 +710,7 @@ for (const button of document.querySelectorAll('[data-tool]')) {
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click',()=>void show('personal',button.dataset.view));
 }
-window.addEventListener('pagehide',leave);
+window.addEventListener('pagehide',()=>leave(false));
 submitting(false);
 
 window.addEventListener('beforeinstallprompt',event=>{

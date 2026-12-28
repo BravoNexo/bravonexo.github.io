@@ -200,5 +200,5 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
   }
   if(oncall)sobreavisos();else expediente();
   showReview(false);
-  return {dirty:draft.dirty};
+  return {dirty:draft.dirty,back:()=>reviewing?showReview(false):close()};
 }

@@ -1,4 +1,4 @@
-import {renderScheduleEditor} from './support-editor.mjs?v=1.16';
+import {renderScheduleEditor} from './support-editor.mjs?v=1.27.1';
 // Monthly views use the Central's own roster. Never retain a roster across
 // screens or apply results from another request after leaving the panel.
 const months=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -277,7 +277,11 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
     }
   }
   void load(month);
-  return {canLeave,dirty,refresh:()=>{
+  return {canLeave,dirty,backWithin(){
+    if(!editing || pending.has(view))return false;
+    if(!busy && !sending)editing.back();
+    return true;
+  },refresh:()=>{
     const body=pending.get(view);
     if(body)void submit(body,'receipt');
     else void load(month);

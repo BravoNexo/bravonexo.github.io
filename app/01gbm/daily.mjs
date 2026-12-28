@@ -147,7 +147,8 @@ export function renderDaily(holder,ui){
     return text;
   }
   const leave=()=>!busy&&!swapDialog&&!notes.active()&&(!dirty||!!flow.task()||window.confirm('Sair de '+day+' e descartar os ajustes não salvos?'));
-  function home(){return button('Voltar ao calendário',()=>{if(leave())back(reload);},'bn-extra-home');}
+  function toCalendar(){if(current() && leave())back(reload);}
+  function home(){return button('Voltar ao calendário',toCalendar,'bn-extra-home');}
   const title=()=>div('bn-extra-top',home(),node('strong','',day));
   const scroll=()=>{if(current())root.scrollIntoView({block:'start'});};
   function blocked(){
@@ -783,7 +784,7 @@ export function renderDaily(holder,ui){
     if(active&&poolScroll)frame.querySelector('.bd-pool .bd-options').scrollTop=poolScroll;
   }
   if(flow.task())waiting();else void load();
-  return {dirty:()=>dirty||!!flow.task()||notes.dirty(),canLeave:leave,
+  return {dirty:()=>dirty||!!flow.task()||notes.dirty(),canLeave:leave,backWithin:toCalendar,
     dispose:()=>{disposed=true;invalidateNotes();notes.dispose();measure?.disconnect();},
     refresh:()=>!swapDialog&&!notes.active()&&(flow.task()?save('check'):load())};
 }

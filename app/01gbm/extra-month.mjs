@@ -1,4 +1,4 @@
-import {renderExtraEditor} from './extra-editor.mjs?v=1.17';
+import {renderExtraEditor} from './extra-editor.mjs?v=1.27.1';
 
 const monthPattern=/^(?:(?:19|20|21)\d{2}|2200)-(?:0[1-9]|1[0-2])$/;
 export function relativeExtraMonth(month,step){
@@ -327,6 +327,11 @@ export function renderExtraMonth(content,ui){
     dispose,updateWindows,confirmed:(date,status)=>updateDay?.(date,status),
     dirty:()=>!!editor?.dirty()||pending.has(key),
     canLeave:()=>!editor||editor.canLeave(),
+    backWithin(){
+      if(!editor || pending.has(key))return false;
+      editor.backWithin();
+      return true;
+    },
     refresh:()=>editor?editor.refresh():load(month,selected)
   };
 }

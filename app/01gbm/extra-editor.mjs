@@ -461,5 +461,9 @@ export function renderExtraEditor(holder,{node,div,current,command,today,pending
     display();
     title.focus();
   }
-  return {canLeave,dirty,refresh};
+  return {canLeave,dirty,refresh,backWithin(){
+    if(alive() && !busy && !pending.has(pendingKey)){
+      if(reviewing)editAgain();else leave();
+    }
+  }};
 }
