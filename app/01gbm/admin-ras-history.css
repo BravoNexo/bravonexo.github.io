@@ -14,6 +14,9 @@
 .rah-email-sent{color:#065849;background:#def6ed}
 .rah-email-pending,.rah-email-unconfirmed{color:#814700;background:#fff0cf}
 .rah-email-error{color:#982138;background:#ffe8ec}
+.rah-email-retroactive{color:#365994;background:#e7f0fd}
+.rah-email-closed{color:#475566;background:#e9edf2}
+.rah-email-canceled{color:#68417e;background:#f3ebf9}
 .rah-record.rah-selected{border-color:#239f90;background:#edfaf6}
 .rah-info{gap:4px}
 .rah-info .caption{margin:0}

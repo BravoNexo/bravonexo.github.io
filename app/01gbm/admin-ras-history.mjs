@@ -21,14 +21,32 @@ const emailStates=new Map([
   ['none',['Sem registro','Não há aviso registrado para este lançamento.']],
   ['unavailable',['Indisponível','Não foi possível consultar o estado do envio. Atualize o Histórico para consultar novamente.']]
 ]);
-function emailIndicator(pill,status){
-  const state=emailStates.has(status)?status:'unavailable';
-  const [label,description]=emailStates.get(state);
-  const badge=pill('E-mail · '+label,'rah-email rah-email-'+state);
+const skipReasons=new Map([
+  ['retroactive',['Lançamento retroativo','O sistema dispensou o e-mail porque o RAS foi lançado retroativamente.']],
+  ['closed',['Aviso encerrado','O aviso foi encerrado sem envio de e-mail.']]
+]);
+function emailIndicator(pill,state,label,description){
+  const badge=pill(label,'rah-email rah-email-'+state);
   badge.title=description;
   badge.setAttribute('role','img');
-  badge.setAttribute('aria-label','E-mail · '+label+'. '+description);
+  badge.setAttribute('aria-label',label+'. '+description);
   return badge;
+}
+function addRecordIndicators(tags,{pill,norm},row,duplicate){
+  const state=!duplicate&&emailStates.has(row.emailStatus)?row.emailStatus:'unavailable';
+  const reason=state==='skipped'&&skipReasons.has(row.emailReason)?row.emailReason:null;
+  const [label,description]=reason?skipReasons.get(reason):emailStates.get(state);
+  const canceled=row.situationKey==='canceled'||norm(row.situation||'')==='cancelado';
+  if(canceled){
+    const single=state==='none'||state==='skipped';
+    const detail='O cancelamento não gera e-mail.'+(single?' '+description:'');
+    tags.append(emailIndicator(pill,'canceled','RAS cancelado',detail));
+    if(single)return;
+  }else{
+    tags.append(pill(row.situation||'Sem resultado',
+      row.scheduled?(row.overdue?'amber':'blue'):row.situationKey==='completed'?'':'grey'));
+  }
+  tags.append(emailIndicator(pill,reason||state,(canceled?'E-mail original · ':'E-mail · ')+label,description));
 }
 const operational=row=>row && !row.isFormer && row.manageable!==false && !!digits(row.rg);
 const nextDay=iso=>new Date(Date.parse(iso+'T00:00:00Z')+86400000).toISOString().slice(0,10);
@@ -451,9 +469,8 @@ export function renderHistory(root,ui){
       details.ontoggle=()=>{if(details.isConnected)entry.expanded=details.open;};
       info.append(details);
     }
-    const tags=div('ra-row rah-tags',pill(row.situation||'Sem resultado',
-      row.scheduled?(row.overdue?'amber':'blue'):row.situationKey==='completed'?'':'grey'),
-      emailIndicator(pill,duplicates.has(row.id)?'unavailable':row.emailStatus));
+    const tags=div('ra-row rah-tags');
+    addRecordIndicators(tags,ui,row,duplicates.has(row.id));
     if(quotas){
       const text=meta?meta.quotaSource==='unresolved'?'Vínculo a conferir':quotaLabel(meta.quotaOwner):
         duplicates.has(row.id)||failed.has(row.id)?'Cota indisponível':'Consultando cota…';

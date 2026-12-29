@@ -216,7 +216,7 @@ export function createAdminRas({node,div,pill,command,changed,today}){
         let draw;
         if(id==='slots')draw=(await import('./admin-ras-slots.mjs?v=1.29')).renderSlots;
         else if(id==='history'||id==='direct'){
-          const history=await import('./admin-ras-history.mjs?v=1.31');
+          const history=await import('./admin-ras-history.mjs?v=1.31.1');
           draw=id==='direct'?history.renderDirect:history.renderHistory;
         }else if(id==='reports')draw=(await import('./admin-ras-reports.mjs?v=1.29')).renderReports;
         else draw=(await import('./admin-ras-management.mjs?v=1.29')).management[id];
