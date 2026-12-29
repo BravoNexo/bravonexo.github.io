@@ -1,5 +1,5 @@
-import {rasUnit,vehicleIcon} from './ras-labels.mjs?v=1.33.1';
-import {agendaAssignment,agendaRole,agendaVehicle} from './calendar-data.mjs?v=1.33.1';
+import {rasUnit,vehicleIcon} from './ras-labels.mjs?v=1.33.2';
+import {agendaAssignment,agendaRole,agendaVehicle} from './calendar-data.mjs?v=1.33.2';
 
 // The gateway sends civil dates in Brasília. Keep date arithmetic independent
 // of the device time zone, including the watch after midnight and year changes.
@@ -296,7 +296,9 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
     if(status)line.append(pill(status,tone));
     return line;
   }
-  for(const day of days) {
+  // Keep the grid and its keyboard navigation chronological.
+  for(let i=days.length-1;i>=0;i--) {
+    const day=days[i];
     const summary=[];
     if(day.shift)summary.push(eventLine(day.kinds.includes('duty')?'duty':'shift',shiftRoles(day)));
     for(const r of day.ras) {
@@ -318,12 +320,17 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
     if(!summary.length)continue;
     const tile=node('time','cal-mini',node('strong','',day.date.slice(8)),shortDay.format(time(day.date)).replace('.',''));
     tile.dateTime=day.date;
-    const action=button('cal-item',div('cal-agenda-date',tile,wingBadge(day)),()=>{
+    const dateBlock=div('cal-agenda-date',tile,wingBadge(day));
+    const action=button('cal-item',dateBlock,()=>{
       select(day);
       detail.tabIndex=-1;
       detail.focus({preventScroll:true});
       detail.scrollIntoView({block:'nearest'});
     });
+    if(day.date===today) {
+      action.setAttribute('aria-current','date');
+      dateBlock.append(node('span','cal-agenda-today','Hoje'));
+    }
     action.append(div('cal-lines',...summary),node('span','cal-chevron'));
     entries.append(node('li','',action));
   }
