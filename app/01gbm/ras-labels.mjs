@@ -25,7 +25,7 @@ function shape(tag, attributes) {
   return el;
 }
 
-function vehicleIcon(code) {
+export function vehicleIcon(code) {
   const icon = shape('svg',{viewBox:'0 0 40 26','aria-hidden':'true',focusable:'false'});
   const body = code==='ASE' ? ambulance : fireEngine;
   for (const [tag,attrs] of body) icon.append(shape(tag,attrs));
@@ -48,10 +48,14 @@ function tag(kind, value) {
   return el;
 }
 
-export function rasLabels({origin,location,role}) {
+export function rasUnit(origin) {
   // A unidade indica o local de serviço, mesmo quando outra unidade cedeu a cota.
   const unit = key(origin).replace(/\s/g,'');
   const unitStyle = /^0?1[º°O]?GBM$/.test(unit) ? 'gbm' : unit==='DBM1/1' ? 'dbm' : 'neutral';
+  return tag(unitStyle,text(origin)||'RAS');
+}
+
+export function rasLabels({origin,location,role}) {
   const job = key(role);
   const jobStyle = job==='GUARNICAO' ? 'crew' : job==='CONDUTOR' ? 'driver' : 'neutral';
   const jobLabel = jobStyle==='crew' ? 'Guarnição' : jobStyle==='driver' ? 'Condutor' : text(role)||'Função a definir';
@@ -65,6 +69,6 @@ export function rasLabels({origin,location,role}) {
   vehicle.append(text(location)||'Local a definir');
   const line = document.createElement('div');
   line.className = 'ras-op-key';
-  line.append(tag(unitStyle,text(origin)||'RAS'),vehicle,tag(jobStyle,jobLabel));
+  line.append(rasUnit(origin),vehicle,tag(jobStyle,jobLabel));
   return line;
 }

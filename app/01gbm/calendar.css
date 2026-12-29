@@ -79,7 +79,37 @@
 .cal-description{min-width:0;line-height:1.5}
 .cal-ras-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .cal-ras-info strong{font-variant-numeric:tabular-nums;color:var(--slate)}
-.cal-ras-info .ras-op-key{margin:0}
+.cal-assignments{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.cal-assignment{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;max-width:100%;font-size:13px}
+.cal-assignment>*{max-width:100%;flex:none}
+.cal-assignments .cal-assignment+.cal-assignment{border-top:1px solid #eef2f6;padding-top:6px}
+.cal-vehicle,.cal-role,.cal-posting{display:inline-flex;align-items:center;gap:5px;font-weight:650;border-radius:7px;line-height:1.3;padding:5px 8px}
+.cal-vehicle{font-size:13px;color:#803328;background:#fff2ed;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cal-vehicle[data-vehicle=ASE]{color:#075868;background:#e3f7fa}
+.cal-vehicle[data-vehicle=AR]{color:#234d7b;background:#eaf2fd;padding-block:3px}
+.cal-vehicle.ras-op-with-icon{padding-left:42px}
+.cal-vehicle.ras-op-with-icon svg{left:5px}
+.cal-pickup{font:19px/1.1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.cal-posting,.cal-role-other{color:#405267;background:#edf3f6}
+.cal-role svg{width:17px;height:17px;stroke-width:2}
+.cal-role-driver{color:#914900;background:#f9eddc}
+.cal-role-crew{color:#006858;background:#e5f0ee}
+.cal-role-chief{color:#183e70;background:#e2ebf8}
+.cal-role-radio{color:#69369b;background:#f2ebfc}
+.cal-role-deputy,.cal-role-driverLead{color:#115d98;background:#e4f2ff}
+.cal-role-commander,.cal-role-fire{color:#aa2432;background:#ffe9ed}
+.cal-role-guard{color:#465567;background:#e9edf1}
+.cal-role-coffee{color:#724325;background:#f5ece1}
+.cal-role-medical{color:#006275;background:#dcf6f6}
+.cal-role-standby{color:#874508;background:#fff1dd}
+.cal-origin,.cal-watch{font-size:12px;font-weight:600;color:var(--sub)}
+.cal-origin[data-source="Permuta"]{color:#70399a}
+.cal-origin[data-source="RAS"]{color:#15559a}
+.cal-origin[data-source="Expediente"]{color:#07695f}
+.cal-watch{font-variant-numeric:tabular-nums}
+.cal-watch+.cal-watch{border-left:1px solid #b9cbd9;padding-left:7px}
+.cal-assignment .ras-op-tag{font-weight:700}
+.cal-event:has(.cal-assignments)>.cal-event-label{align-self:start}
 .cal-event .pill{justify-self:end;text-align:center;line-height:1.3}
 .cal-item>.cal-chevron{color:var(--sub)}
 .cal-day,.cal-controls button,.cal-item,.cal-detail{scroll-margin-top:70px}
@@ -115,6 +145,14 @@
   .cal-event-label{font-size:12px;padding:4px 6px;gap:4px}
   .cal-description{grid-column:1/-1;grid-row:2}
   .cal-ras-info{gap:4px 8px}
+  .cal-assignment{font-size:12px;gap:4px 6px}
+  .cal-role,.cal-vehicle,.cal-posting{padding-inline:6px}
+  .cal-vehicle{font-size:12px}
+  .cal-vehicle.ras-op-with-icon{padding-left:36px}
+  .cal-vehicle.ras-op-with-icon svg{left:4px;width:28px;height:19px}
+  .cal-role svg{width:16px;height:16px}
+  .cal-role{gap:4px}
+  .cal-origin{font-size:11px}
 }
 @media(max-width:395px){
   .cal-board{padding:10px 8px}

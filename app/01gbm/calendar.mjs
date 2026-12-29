@@ -1,4 +1,5 @@
-import {rasLabels} from './ras-labels.mjs?v=1.2';
+import {rasUnit,vehicleIcon} from './ras-labels.mjs?v=1.33';
+import {agendaAssignment,agendaRole,agendaVehicle} from './calendar-data.mjs?v=1.33';
 
 // The gateway sends civil dates in Brasília. Keep date arithmetic independent
 // of the device time zone, including the watch after midnight and year changes.
@@ -31,6 +32,20 @@ const eventIcons = {
   duty:'shield',ras:'clock',swap:'exchange',call:'cal-bell',leave:'cal-leave',
   vacation:'cal-sun',back:'cal-return',shift:'calendar'
 };
+const roleIcons = {
+  driver:'cal-wheel',crew:'cal-helmet',chief:'cal-star',radio:'cal-radio',
+  deputy:'cal-clipboard',commander:'shield',guard:'cal-post',coffee:'cal-cup',
+  fire:'cal-flame',medical:'cal-medical',standby:'cal-bell',driverLead:'cal-wheel',other:'person'
+};
+
+function agendaIcon(symbol) {
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  use.setAttribute('href','#'+symbol);
+  svg.setAttribute('aria-hidden','true');
+  svg.append(use);
+  return svg;
+}
 
 // Same anchor as the daily schedule. A rotation describes the unit, not
 // whether this person is on duty. Prefer the finalized shift when provided.
@@ -131,7 +146,7 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
       for(const role of shift.roles)block.append(node('p','event-info',role));
       const periods=new Map();
       for(const {start,end} of shift.watch) {
-        const civilDay=parseInt(start,10)<8 ? addDay(date,1) : date;
+        const civilDay=watchDate(date,start);
         if(!periods.has(civilDay))periods.set(civilDay,[]);
         periods.get(civilDay).push(pill(start+' às '+end,'blue'));
       }
@@ -229,33 +244,73 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
   // A long leave appears as a range, then a separate return. Selecting an
   // intermediate day still shows the complete range in the details panel.
   const entries=node('ul','cal-list');
+  function watchDate(date,start) {
+    return parseInt(start,10)<8 ? addDay(date,1) : date;
+  }
+  function locationBadge(location) {
+    const code=agendaVehicle(location);
+    if(!code)return node('span','cal-posting',location);
+    const badge=node('span','ras-op-vehicle cal-vehicle');
+    badge.dataset.vehicle=code;
+    if(code==='AR') {
+      const pickup=node('span','cal-pickup','🛻');
+      pickup.setAttribute('aria-hidden','true');
+      badge.append(pickup);
+    } else {
+      badge.classList.add('ras-op-with-icon');
+      badge.append(vehicleIcon(code));
+    }
+    badge.append(location);
+    return badge;
+  }
+  function assignment({kind,label,location,source},original) {
+    const row=div('cal-assignment');
+    row.title=original;
+    if(location)row.append(locationBadge(location));
+    row.append(node('span','cal-role cal-role-'+kind,agendaIcon(roleIcons[kind]),node('span','',label)));
+    if(source) {
+      const mark=node('span','cal-origin',source);
+      mark.dataset.source=source;
+      row.append(mark);
+    }
+    return row;
+  }
+  function shiftRoles({shift,date}) {
+    const list=div('cal-assignments');
+    for(const role of shift.roles)list.append(assignment(agendaAssignment(role),role));
+    if(shift.watch.length) {
+      const guard=assignment(agendaRole('Guarda'),'Guarda');
+      for(const {start,end} of shift.watch) {
+        const when=watchDate(date,start);
+        const next=when!==date?' ('+civil(when).slice(0,5)+')':'';
+        guard.append(node('span','cal-watch',start+' às '+end+next));
+      }
+      list.append(guard);
+    }
+    if(shift.coffee)list.append(assignment(agendaRole('Café da manhã'),'Café da manhã'));
+    return list;
+  }
   function eventLine(kind,description,status='',tone='') {
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    const use=document.createElementNS(svg.namespaceURI,'use');
-    use.setAttribute('href','#'+eventIcons[kind]);
-    svg.setAttribute('aria-hidden','true');
-    svg.append(use);
-    const badge=node('span','cal-event-label',svg,kind==='shift'?'Escala':types[kind]);
+    const badge=node('span','cal-event-label',agendaIcon(eventIcons[kind]),kind==='shift'?'Escala':types[kind]);
     const line=div('cal-event cal-event-'+kind,badge,div('cal-description',description));
     if(status)line.append(pill(status,tone));
     return line;
   }
   for(const day of days) {
     const summary=[];
-    if(day.shift) {
-      const {roles,watch,coffee}=day.shift;
-      const text=join([...roles,watch.length?'Guarda':'',coffee?'Café da manhã':'']);
-      summary.push(eventLine(day.kinds.includes('duty')?'duty':'shift',text||'Escala finalizada'));
-    }
+    if(day.shift)summary.push(eventLine(day.kinds.includes('duty')?'duty':'shift',shiftRoles(day)));
     for(const r of day.ras) {
       const pending=r.cancellationStatus==='PENDENTE';
-      const info=div('cal-ras-info',node('strong','',join([r.startTime,r.hours+'h',pending && r.situation])),rasLabels(r));
+      const role=r.role?.trim()||'Função a definir';
+      const job=assignment({...agendaRole(role),location:r.location?.trim()||'Local a definir'},role);
+      job.prepend(rasUnit(r.origin));
+      const info=div('cal-ras-info',node('strong','',join([r.startTime,r.hours+'h',pending && r.situation])),job);
       summary.push(eventLine('ras',info,pending?'Cancelamento em análise':r.situation,
         pending?'amber':r.situation==='Agendado'?'blue':''));
     }
     for(const s of day.swaps.filter(activeSwap))summary.push(eventLine('swap',swapText(s),swapStatus[s.status],
       s.status==='AGUARDANDO ANÁLISE'?'amber':'violet'));
-    for(const o of day.oncall)summary.push(eventLine('call',o.role,'Planejado','amber'));
+    for(const o of day.oncall)summary.push(eventLine('call',assignment(agendaRole(o.role),o.role),'Planejado','amber'));
     for(const l of day.leaves)if(l.start===day.date || day.date===first)
       summary.push(eventLine(l.kind,civil(l.start)+' a '+civil(addDay(l.returnDate,-1))));
     for(const l of day.returns)summary.push(eventLine('back',l.kind==='vacation'?'Retorno de férias':'Retorno de afastamento'));
