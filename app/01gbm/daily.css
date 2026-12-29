@@ -21,6 +21,33 @@
 .bd-date h2{font-size:clamp(18px,4.3vw,24px)}
 .bn-day :where(summary,button,select,.bd-info h4){scroll-margin-block:var(--bd-offset) 80px}
 .bd-heading{display:grid;gap:5px}
+/* Ações independentes da versão finalizada. O estado do Drive não bloqueia o PDF. */
+.bd-files{display:grid;gap:8px;min-width:0;padding:10px;border:var(--bd-border);border-radius:14px;background:#fff}
+.bd-file-actions{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bd-file{position:relative;min-width:0;display:flex;color:#174666}
+.bd-file svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.bn-day .bd-file button{width:100%;min-height:48px;padding:9px 10px 9px 37px;line-height:1.23;text-wrap:balance}
+.bd-file-generate{color:#fff}
+.bn-day .bd-file-generate button{background:#12665e;color:white;border-color:#12665e}
+.bd-file-archive{color:#105044}
+.bn-day .bd-file-archive button{background:#eef9f5;color:inherit;border-color:#9bcfc2}
+.bn-day .bd-file-archive button[data-stage=ready]{background:#d8f5e7;opacity:1}
+.bn-day .bd-file-archive button[data-stage=review]{color:#804506;background:#fff3d9;border-color:#e9cf9b}
+.bn-day .bd-file-archive button:is([data-stage=pending],[data-stage=sending],[data-stage=checking]){
+  background:linear-gradient(to right,#168875 0 100%) left bottom/var(--progress,18%) 4px no-repeat,#e9f5f3;transition:background-size .4s ease
+}
+.bd-file-archive [data-stage=sending]{--progress:35%}
+.bd-file-archive [data-stage=pending]{--progress:60%}
+.bd-files .bd-message{margin:0;padding:8px 11px;overflow-wrap:anywhere}
+.bd-files a{color:#095d70;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:420px){
+  .bn-day .bd-file button{font-size:13px;padding-left:28px;padding-right:5px}
+  .bd-file svg{left:7px;width:17px;height:17px}
+  .bd-file-archive,.bd-file-edit{grid-column:1/-1}
+  .bd-files{padding:7px}
+}
+@media(min-width:800px){.bd-file-actions{grid-template-columns:1fr 1fr 1.35fr 1.3fr}}
+@media(prefers-reduced-motion:reduce){.bn-day .bd-file-archive button[data-stage]{transition:none}}
 .bd-ribbon,.bd-checks{display:contents}
 .bd-save,.bd-actions,.bd-secondary,.bd-stats{display:flex;gap:6px;min-width:0;align-items:stretch}
 .bd-save,.bd-actions{position:sticky;z-index:1;background:#f2f6fa;padding:7px 0;margin:-6px 0}

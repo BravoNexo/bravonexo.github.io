@@ -274,7 +274,7 @@ export function renderExtraMonth(content,ui){
       top.append(windowList);
       updateWindows();
       updateDay=(date,status)=>{
-        if(!current()||editor||ticket!==version||!known||!['draft','finalized'].includes(status))return;
+        if(!current()||editor||ticket!==version||!known||!['draft','finalized','archived'].includes(status))return;
         const day=days.find(d=>d.dateIso===date);
         if(!day)return;
         day.status=status;

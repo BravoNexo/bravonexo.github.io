@@ -66,7 +66,9 @@ function openWindow(date,identity){
 }
 
 export function createDailyWindows({current,identity,command,changed,confirmed,notify,render,createSwaps,node,div,pill}){
-  const days=new Map();
+  // Keep only the archive request reference within this session, even if
+  // the calendar releases the popup while the monthly copy is being made.
+  const days=new Map(),archives=new Map();
   let disposed=false;
   const awaiting=day=>day.pending.has('daily')||day.pending.has('notes')||!!day.swaps?.pending();
   const dirty=day=>awaiting(day)||day.frame?.editor?.dirty()||day.swaps?.dirty();
@@ -136,7 +138,7 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
     frame.popup.addEventListener('beforeunload',frame.warn);
     frame.popup.addEventListener('pagehide',frame.hide);
     frame.editor=render(frame.holder,{
-      node,div,pill,date,current:live,back,pending,swapReview,editSwaps,notesChanged,listenNotes,
+      node,div,pill,date,current:live,back,pending,archives,swapReview,editSwaps,notesChanged,listenNotes,
       command:(action,body)=>live()&&(action==='vacancy'?body?.candidate:body)?.dateIso===date?command(action,body):
         Promise.reject(Object.assign(Error('Janela de escala encerrada.'),{code:'NOT_SENT'})),
       changed,settled:status=>{if(live()){notify();if(status)confirmed(date,status);}},
@@ -153,7 +155,7 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
   // The same receipt must be available if a browser blocks a subsequent popup.
   function inline(date,review){
     const {day,pending,swapReview,notesChanged,listenNotes}=scope(date,review);
-    return {pending,swapReview,notesChanged,listenNotes,settled:()=>notify(),release:()=>release(date,day)};
+    return {pending,archives,swapReview,notesChanged,listenNotes,settled:()=>notify(),release:()=>release(date,day)};
   }
   function reset(){
     disposed=true;
@@ -163,6 +165,7 @@ export function createDailyWindows({current,identity,command,changed,confirmed,n
       day.pending.clear();
     }
     days.clear();
+    archives.clear();
   }
   return {open,inline,reset,dirty:()=>[...days.values()].some(dirty),
     swapPending:date=>!!days.get(date)?.swaps?.pending(),

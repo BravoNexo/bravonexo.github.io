@@ -9,6 +9,8 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'admin-ras-read','admin-ras-write','admin-ras-receipt',
   'vacation-year','vacation-batch','vacation-batch-receipt',
   'daily-read','daily-write','daily-receipt','daily-prepare','daily-build-plan','daily-build','daily-build-receipt',
+  'daily-pdf-generate','daily-pdf-status','daily-pdf-receipt','daily-pdf-file',
+  'daily-archive','daily-archive-status','daily-archive-receipt',
   'daily-guard','daily-guard-advanced','daily-vacancy',
   'daily-notes','daily-notes-save','daily-notes-receipt',
   'daily-swap-review','daily-swap-write','daily-swap-receipt','daily-swap-source',
@@ -94,7 +96,8 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
   async function exchange(scope, path, { body, access } = {}) {
     const pilot = path.startsWith(PILOT), control = new AbortController();
     const headers = { apikey: key, Accept: 'application/json' };
-    if(path===PILOT+'calendar-pdf') headers.Accept='application/pdf, application/json';
+    const pdfRequest=path===PILOT+'calendar-pdf'||path===PILOT+'daily-pdf-file';
+    if(pdfRequest) headers.Accept='application/pdf, application/json';
     if (body) headers['Content-Type'] = 'application/json';
     if (access) headers.Authorization = 'Bearer ' + access;
     scope?.pending.add(control);
@@ -110,7 +113,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
       if (path === LOGOUT) return;
       if (response.status === 401 || path === REFRESH && [400, 403].includes(response.status)) throw new SessionError('EXPIRED');
       if (response.status === 429) throw new SessionError('BUSY');
-      if(path===PILOT+'calendar-pdf' && response.status===200) {
+      if(pdfRequest && response.status===200) {
         if(!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw new SessionError();
         const pdf=await Promise.race([interrupted,response.blob()]);
         check(scope);
