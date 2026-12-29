@@ -1,3 +1,5 @@
+import {rasLabels} from './ras-labels.mjs?v=1.2';
+
 // The gateway sends civil dates in Brasília. Keep date arithmetic independent
 // of the device time zone, including the watch after midnight and year changes.
 const fmt = options => new Intl.DateTimeFormat('pt-BR',{...options,timeZone:'UTC'});
@@ -25,6 +27,19 @@ const swapStatus = {
 const activeSwap = item => ['AUTORIZADA','AGUARDANDO ANÁLISE'].includes(item.status);
 const sameDay = (items,date) => items.filter(item=>item.date===date);
 const join = items => items.filter(Boolean).join(' · ');
+const eventIcons = {
+  duty:'shield',ras:'clock',swap:'exchange',call:'cal-bell',leave:'cal-leave',
+  vacation:'cal-sun',back:'cal-return',shift:'calendar'
+};
+
+// Same anchor as the daily schedule. A rotation describes the unit, not
+// whether this person is on duty. Prefer the finalized shift when provided.
+const wingOne = time('2026-07-15');
+export function serviceWing(date,shift) {
+  if(shift?.date===date && [1,2,3,4].includes(shift.wing))return shift.wing;
+  const days=(time(date)-wingOne)/86400000;
+  return ((days%4)+4)%4+1;
+}
 
 function roleType(role) {
   if(/^sobreaviso\b/i.test(role))return 'call';
@@ -51,7 +66,7 @@ function makeDay(data,date) {
   for(const leave of leaves)kinds.add(leave.kind);
   if(returns.length)kinds.add('back');
   const final=data.finalized.includes(date);
-  return {date,shift,final,ras,swaps,oncall,leaves,returns,kinds:[...kinds],
+  return {date,shift,wing:serviceWing(date,shift),final,ras,swaps,oncall,leaves,returns,kinds:[...kinds],
     pdf:final && data.pdfs.includes(date)};
 }
 
@@ -89,6 +104,12 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
     return mark;
   };
   const dayTitle=day=>upper(weekday.format(time(day.date)))+' · '+civil(day.date);
+  const wingBadge=day=>{
+    const badge=node('span','cal-wing','Ala '+day.wing);
+    badge.dataset.wing=day.wing;
+    badge.setAttribute('aria-label','Ala de serviço '+day.wing);
+    return badge;
+  };
   const detail=node('section','cal-detail card');
   detail.setAttribute('aria-live','polite');
   detail.setAttribute('aria-atomic','true');
@@ -97,7 +118,7 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
   function showDay(day) {
     const {date,shift,final}=day;
     const heading=node('h2','',dayTitle(day));
-    const head=div('cal-detail-head',heading);
+    const head=div('cal-detail-head',heading,wingBadge(day));
     if(date===today)head.append(pill('Hoje'));
     const statement=node('p','cal-statement',serviceText(day,today));
     detail.replaceChildren(head,statement);
@@ -106,7 +127,7 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
       detail.append(open);
     }
     if(shift) {
-      const block=div('cal-record',div('cal-row',node('h3','','Escala finalizada'),pill('Ala '+shift.wing,'blue')));
+      const block=div('cal-record',node('h3','','Escala finalizada'));
       for(const role of shift.roles)block.append(node('p','event-info',role));
       const periods=new Map();
       for(const {start,end} of shift.watch) {
@@ -182,12 +203,12 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
     control.dataset.date=day.date;
     if(today===day.date)control.setAttribute('aria-current','date');
     const marks=div('cal-marks',...day.kinds.map(dot));
-    const caption=join([dayTitle(day),day.final?'Escala finalizada':'Escala sem confirmação',
+    const caption=join([dayTitle(day),'Ala '+day.wing+' de serviço',day.final?'Escala finalizada':'Escala sem confirmação',
       ...day.kinds.map(kind=>types[kind]),day.pdf?'PDF disponível':'']);
     control.setAttribute('aria-label',caption);
     control.title=caption;
     if(day.pdf)control.classList.add('cal-has-pdf');
-    control.append(marks);
+    control.append(wingBadge(day),marks);
     control.addEventListener('keydown',event=>{
       const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-index,End:days.length-1-index};
       if(!Object.hasOwn(moves,event.key) || event.altKey || event.ctrlKey || event.metaKey)return;
@@ -208,26 +229,46 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
   // A long leave appears as a range, then a separate return. Selecting an
   // intermediate day still shows the complete range in the details panel.
   const entries=node('ul','cal-list');
+  function eventLine(kind,description,status='',tone='') {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const use=document.createElementNS(svg.namespaceURI,'use');
+    use.setAttribute('href','#'+eventIcons[kind]);
+    svg.setAttribute('aria-hidden','true');
+    svg.append(use);
+    const badge=node('span','cal-event-label',svg,kind==='shift'?'Escala':types[kind]);
+    const line=div('cal-event cal-event-'+kind,badge,div('cal-description',description));
+    if(status)line.append(pill(status,tone));
+    return line;
+  }
   for(const day of days) {
     const summary=[];
-    if(day.shift)summary.push(join(['Ala '+day.shift.wing,...day.shift.roles,
-      day.shift.watch.length?'Guarda':'',day.shift.coffee?'Café da manhã':'']));
-    for(const r of day.ras)summary.push(join(['RAS',r.startTime,r.hours+'h',r.location,r.situation]));
-    for(const s of day.swaps.filter(activeSwap))summary.push(join(['Permuta',swapStatus[s.status],swapText(s)]));
-    for(const o of day.oncall)summary.push('Sobreaviso planejado · '+o.role);
+    if(day.shift) {
+      const {roles,watch,coffee}=day.shift;
+      const text=join([...roles,watch.length?'Guarda':'',coffee?'Café da manhã':'']);
+      summary.push(eventLine(day.kinds.includes('duty')?'duty':'shift',text||'Escala finalizada'));
+    }
+    for(const r of day.ras) {
+      const pending=r.cancellationStatus==='PENDENTE';
+      const info=div('cal-ras-info',node('strong','',join([r.startTime,r.hours+'h',pending && r.situation])),rasLabels(r));
+      summary.push(eventLine('ras',info,pending?'Cancelamento em análise':r.situation,
+        pending?'amber':r.situation==='Agendado'?'blue':''));
+    }
+    for(const s of day.swaps.filter(activeSwap))summary.push(eventLine('swap',swapText(s),swapStatus[s.status],
+      s.status==='AGUARDANDO ANÁLISE'?'amber':'violet'));
+    for(const o of day.oncall)summary.push(eventLine('call',o.role,'Planejado','amber'));
     for(const l of day.leaves)if(l.start===day.date || day.date===first)
-      summary.push(types[l.kind]+' até '+civil(addDay(l.returnDate,-1)));
-    for(const l of day.returns)summary.push(l.kind==='vacation'?'Retorno de férias':'Retorno de afastamento');
+      summary.push(eventLine(l.kind,civil(l.start)+' a '+civil(addDay(l.returnDate,-1))));
+    for(const l of day.returns)summary.push(eventLine('back',l.kind==='vacation'?'Retorno de férias':'Retorno de afastamento'));
     if(!summary.length)continue;
     const tile=node('time','cal-mini',node('strong','',day.date.slice(8)),shortDay.format(time(day.date)).replace('.',''));
     tile.dateTime=day.date;
-    const action=button('cal-item',tile,()=>{
+    const action=button('cal-item',div('cal-agenda-date',tile,wingBadge(day)),()=>{
       select(day);
       detail.tabIndex=-1;
       detail.focus({preventScroll:true});
       detail.scrollIntoView({block:'nearest'});
     });
-    action.append(div('cal-lines',...summary.map(line=>node('span','',line))),node('span','cal-chevron'));
+    action.append(div('cal-lines',...summary),node('span','cal-chevron'));
     entries.append(node('li','',action));
   }
   const agenda=node('details','cal-agenda',node('summary','','Agenda do mês'));
