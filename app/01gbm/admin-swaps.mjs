@@ -53,17 +53,50 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
   }
   function allowed(row){
     if(!ui.edit || pending || otherPending?.(row.serviceIso) || !Array.isArray(row.actions))return [];
-    if(ui.day)return row.statusKey==='pending'?['authorize','deny'].filter(k=>row.actions.includes(k)):[];
+    if(ui.day)return row.statusKey==='pending'?['authorize','cancel','duplicate','deny'].filter(k=>row.actions.includes(k)):[];
     return Object.keys(actionLabels).filter(k=>row.actions.includes(k));
+  }
+  function dayCard(row,tags){
+    const review=button('Detalhes','asw-review','adminReview',()=>details(row));
+    const pair=row.militaryIn+' e '+row.militaryOut;
+    review.setAttribute('aria-label','Detalhes · '+pair);
+    const people=participants(row);
+    if(row.statusKey==='pending'){
+      if(row.observation)people.append(node('p','asw-observation',row.observation));
+      const issues=[row.eligibilityReason,...(row.conflicts||[])].filter(Boolean);
+      if(issues.length)people.append(notice(issues.join(' '),'warn'));
+    }
+    const li=node('li','asw-card',people,tags,review);
+    li.dataset.adminRow='';
+    const options=allowed(row);
+    const actions=div('asw-choices');
+    actions.setAttribute('role','group');
+    actions.setAttribute('aria-label','Decisão de permuta · '+pair);
+    for(const [action,label] of [['authorize','Autorizada'],['cancel','Cancelada'],['duplicate','Duplicada']]){
+      if(!options.includes(action))continue;
+      const choose=button(label,'asw-'+action,'dayAction',()=>{
+        if(!choose.isConnected||dialog||!ui.rows.includes(row))return;
+        if(!allowed(row).includes(action)){
+          inform(otherPending?.(row.serviceIso)||'Atualize as permutas antes de decidir.','warn');
+          return;
+        }
+        if(action==='authorize')sendDecision(row,action,'',message=>inform(message,'error'));
+        else details(row,action);
+      },action);
+      actions.append(choose);
+    }
+    if(actions.childElementCount)li.append(actions);
+    return li;
   }
   function card(row){
     const time=node('time','asw-day',civil(row.serviceIso));time.dateTime=row.serviceIso;
     const tags=div('asw-tags',badge(row));
     if(row.conflicts?.length)tags.append(pill('Conflito','asw-red'));
     if(row.deadlineKey==='late')tags.append(pill('Fora do prazo','grey'));
+    if(ui.day)return dayCard(row,tags);
     const review=button(allowed(row).length?'Analisar':'Detalhes','asw-review','adminReview',()=>details(row));
     review.setAttribute('aria-label',review.textContent+' · '+time.textContent+' · '+row.militaryIn+' e '+row.militaryOut);
-    const li=node('li','asw-card',...(ui.day?[]:[time]),participants(row),tags,review);
+    const li=node('li','asw-card',time,participants(row),tags,review);
     li.dataset.adminRow='';
     return li;
   }
@@ -71,8 +104,8 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     const {list,summary,more}=ui;
     if(ui.day){
       const rows=ui.rows,n=rows.length,count=rows.filter(r=>r.statusKey==='pending').length;
-      summary.textContent=n?(n===1?'1 permuta':n+' permutas')+' · '+count+
-        (count===1?' pendente de análise':' pendentes de análise'):'Nenhuma permuta para esta data.';
+      showDayCount(count);
+      summary.textContent=n?(n===1?'1 permuta':'Total de '+n+' permutas'):'Nenhuma permuta para esta data.';
       list.replaceChildren(...rows.map(card));
       return;
     }
@@ -148,11 +181,11 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     const run=++ticket,{day,results}=ui;
     const valid=()=>run===ticket && visible();
     ui.edit=false;ui.rows=[];
-    results.replaceChildren(notice('Consultando as permutas do dia…'));
+    if(!ui.list || !results.contains(ui.list))results.replaceChildren(notice('Consultando as permutas do dia…'));
     results.setAttribute('aria-busy','true');
     // A pending receipt can be checked on reopening. Serialize that check
     // with this read to prevent an older list replacing a newer decision.
-    ui.tools.inert=ui.progress.inert=true;
+    ui.tools.inert=ui.progress.inert=results.inert=true;
     try{
       const data=await day.load();
       if(!valid())return;
@@ -170,11 +203,17 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     }catch(error){
       if(!valid())return;
       ui.mode.replaceChildren();
+      showDayCount(0);
+      expandDay();
       results.replaceChildren(notice(error?.code==='MODULE_DENIED'?
         'A análise de permutas não está liberada para esta conta.':
         'Não foi possível consultar as permutas do dia. Use Atualizar permutas. Seus ajustes foram mantidos.','error'));
     }finally{
-      if(valid()){results.removeAttribute('aria-busy');ui.tools.inert=ui.progress.inert=false;}
+      if(valid()){
+        results.removeAttribute('aria-busy');
+        ui.tools.inert=ui.progress.inert=results.inert=false;
+        day.status();
+      }
     }
   }
   async function load() {
@@ -237,7 +276,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     dialog.scrollTop=0;
     return panel;
   }
-  function details(row){
+  function details(row,initialAction){
     if(dialog || busy || !ui.rows.includes(row))return;
     dialog=node('dialog','asw-dialog');
     dialog.setAttribute('aria-labelledby','asw-heading');
@@ -263,7 +302,10 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
       else if(!ui.edit)panel.append(notice('Somente consulta.'));
       if(dialog.open)dialog.querySelector('h2').focus();
     }
-    summary();dialog.showModal();dialog.querySelector('h2').focus();
+    if(initialAction)decide(row,initialAction,dismiss);
+    else summary();
+    dialog.showModal();
+    (dialog.querySelector('[name=swapReason]')||dialog.querySelector('h2')).focus();
   }
   function decide(row,action,summary){
     if(!allowed(row).includes(action))return;
@@ -291,17 +333,23 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
         if(required && !text){
           error.textContent='Informe uma justificativa para esta decisão.';reason.setAttribute('aria-invalid','true');reason.focus();return;
         }
-        const operationId=globalThis.crypto?.randomUUID?.();
-        if(!operationId){error.textContent='Não foi possível identificar a tentativa. Nenhuma decisão foi enviada.';return;}
-        const {requestId,requestKey,sourceRow,decisionRevision}=row;
-        const ref={operationId,requestId,requestKey,sourceRow,decisionRevision,action};
-        pending={ref:{...ref,revisionMode:revision},date:row.serviceIso,checked:false};
-        dismiss();
-        void submit({...ref,expectedStatus:row.status,reason:text});
+        sendDecision(row,action,text,message=>{error.textContent=message;});
       });
     if(includeReason)panel.append(node('label','asw-label',required?'Justificativa':'Observação (opcional)',reason));
     panel.append(error,div('asw-actions',undo,confirm));
     if(includeReason)reason.focus();else dialog.querySelector('h2').focus();
+  }
+  // Inline authorization and the detailed form share one receipt and one
+  // dispatch path. A lost response is never retried as a new decision.
+  function sendDecision(row,action,reason,fail){
+    if(busy||pending||!visible()||!ui.rows.includes(row)||!allowed(row).includes(action))return;
+    const operationId=globalThis.crypto?.randomUUID?.();
+    if(!operationId){fail('Não foi possível identificar a tentativa. Nenhuma decisão foi enviada.');return;}
+    const {requestId,requestKey,sourceRow,decisionRevision}=row;
+    const ref={operationId,requestId,requestKey,sourceRow,decisionRevision,action};
+    pending={ref:{...ref,revisionMode:row.statusKey!=='pending'},date:row.serviceIso,checked:false};
+    dismiss();
+    void submit({...ref,expectedStatus:row.status,reason});
   }
 
   // Only the first invocation receives a decision body. All follow-up calls
@@ -311,7 +359,7 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     box.replaceChildren();
     if(!pending)return;
     if(ui.day && (pending.date!==ui.day.dateIso || pending.ref.revisionMode ||
-        !['authorize','deny'].includes(pending.ref.action))){
+        !['authorize','deny','cancel','duplicate'].includes(pending.ref.action))){
       box.append(notice('Há uma decisão de '+civil(pending.date)+' aguardando confirmação. Confira o resultado em Central → Permutas.','warn'));
       return;
     }
@@ -338,7 +386,11 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     const payload=body || (resolve?{...ref,resolve:true}:ref);
     ui.feedback.replaceChildren();
     showPending();
-    ui.progress.scrollIntoView({block:'nearest'});
+    if(day){
+      day.status();
+      ui.results.setAttribute('aria-busy','true');
+    }
+    else ui.progress.scrollIntoView({block:'nearest'});
     ui.tools.inert=ui.results.inert=true;
     let state;
     try{
@@ -352,7 +404,10 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
       if(error.code==='MODULE_DENIED')state='denied';
     }finally{
       busy=false;
-      if(ui)ui.tools.inert=ui.results.inert=false;
+      if(ui){
+        ui.tools.inert=ui.results.inert=false;
+        if(day)ui.results.removeAttribute('aria-busy');
+      }
     }
     if(!visible() || pending?.ref!==ref)return;
     if(state==='denied'){
@@ -360,7 +415,9 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
       ui.canEdit=false;
       showPending();
       ui.edit=false;ui.rows=[];ui.tools.replaceChildren();ui.mode.replaceChildren();ui.results.replaceChildren();
+      if(day){showDayCount(0);expandDay();ui.toggle.disabled=true;}
       inform('Seu acesso a esta operação não está liberado. Atualize para conferir suas permissões.','error');
+      day?.status();
       return;
     }
     if(state==='confirmed'){
@@ -380,9 +437,11 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
       if(!body && state==='pending')pending.checked=true;
       showPending();
       if(ui.list && ui.results.contains(ui.list))paint();
+      if(day){day.status();ui.progress.scrollIntoView({block:'nearest'});}
       return;
     }
     showPending();
+    day?.status();
     void load();
   }
   function render(content,data){
@@ -395,14 +454,38 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
     content.append(div('asw-panel',header,ui.feedback,ui.progress,ui.tools,ui.results));
     showPending();void load();
   }
+  function showDayCount(n){
+    ui.count.hidden=n===0;
+    ui.count.textContent=n?n+(n===1?' pendente':' pendentes'):'';
+  }
+  function expandDay(expanded=true){
+    if(!ui?.day)return;
+    ui.results.hidden=!expanded;
+    ui.toggle.setAttribute('aria-expanded',String(expanded));
+    ui.toggle.title=expanded?'Recolher permutas':'Expandir permutas';
+    ui.day.expanded(expanded);
+  }
   function renderDay(content,day){
     if(disposed || busy || !day.current())return;
     dismiss();
     const mode=div('asw-mode');
-    const tools=div('asw-line',mode,button('Atualizar permutas','asw-link','dayRefresh',()=>void load()));
-    ui={day,mode,canEdit:day.edit===true,tools,results:div('asw-results'),
+    const refresh=button('Atualizar permutas','asw-link','dayRefresh',()=>{ui.feedback.replaceChildren();void load();});
+    refresh.setAttribute('aria-label','Atualizar permutas');
+    refresh.title='Atualizar permutas';
+    const count=node('span','asw-count');
+    count.dataset.dayCount='';
+    count.setAttribute('aria-live','polite');
+    const toggle=button('Permutas do dia','asw-toggle','dayToggle',()=>expandDay(ui.results.hidden));
+    toggle.append(count);
+    const results=div('asw-results');
+    results.id='bd-day-permutas';
+    toggle.setAttribute('aria-controls',results.id);
+    const tools=div('asw-controls',mode,refresh);
+    ui={day,mode,canEdit:day.edit===true,tools,results,toggle,count,
       feedback:div('asw-feedback'),progress:div('asw-progress')};
-    content.append(div('asw-panel',tools,ui.feedback,ui.progress,ui.results));
+    content.append(div('asw-panel',div('asw-line',node('h3','',toggle),tools),ui.feedback,ui.progress,results));
+    showDayCount(day.pendingCount);
+    expandDay(!day.collapsed);
     showPending();void load();
   }
   function suspend(keepFilters=false){
@@ -412,6 +495,6 @@ export function createAdminSwaps({node,div,pill,query,command,current,back,chang
   function reset(){
     disposed=true;suspend();pending=null;
   }
-  return {render,renderDay,reset,suspend,blocked:()=>busy,dirty:()=>Boolean(pending || modified()),
+  return {render,renderDay,expandDay,reset,suspend,blocked:()=>busy,dirty:()=>Boolean(pending || modified()),
     pending:()=>Boolean(pending),pendingDate:()=>pending?.date};
 }
