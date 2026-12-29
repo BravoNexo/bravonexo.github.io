@@ -20,8 +20,8 @@ import { createPeople } from './people.mjs?v=1.25';
 import { createVehiclePanel } from './vehicles.mjs?v=1.27';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.25';
 import { createDuty } from './duty.mjs?v=1.11';
-import { renderCalendar } from './calendar.mjs?v=1.33';
-import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.33';
+import { renderCalendar } from './calendar.mjs?v=1.33.1';
+import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.33.1';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
 import { createRasEditor } from './ras-editor.mjs?v=1.2';
 

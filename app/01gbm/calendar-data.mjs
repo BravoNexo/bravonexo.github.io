@@ -9,8 +9,7 @@ export function brasiliaToday(now=new Date()) {
 const situations = new Map([['AGENDADO','Agendado'],['REALIZADO','Realizado']]);
 const byDate = (a,b)=>a.date.localeCompare(b.date);
 
-// Classify only known positions. Preserve the text and numbers of unfamiliar
-// assignments and keep a unit's prefix independent of the person's function.
+// Classify by exact vehicle prefix, never a partial match in a location name.
 const roleKey=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 export function agendaVehicle(location) {
   return /^(ABT|ABS|ASE|AT|AEM|AR)(?:[\s./–—-]*\d+)?$/.exec(roleKey(location))?.[1]||'';
@@ -18,7 +17,7 @@ export function agendaVehicle(location) {
 
 const roleNames=new Map([
   ['CONDUTOR',['driver','Condutor']],['GUARNICAO',['crew','Guarnição']],
-  ['CHEFE',['chief','Chefe']],['CHEFE DA GUARNICAO',['chief','Chefe de Guarnição']],
+  ['CHEFE DA GUARNICAO',['chief','Chefe de Guarnição']],
   ['CHEFE DE GUARNICAO',['chief','Chefe de Guarnição']],
   ['ADJUNTO',['deputy','Adjunto']],['ADJUNTO DA ALA CEGA',['deputy','Adjunto da ala cega']],
   ['CMT DA GUARDA',['commander','Comandante da Guarda']],
@@ -34,15 +33,25 @@ const roleNames=new Map([
   ['PERMANENCIA SSMOP',['other','Permanência SsMOp']]
 ]);
 
-export function agendaRole(role) {
+export function agendaRole(role,location='') {
   const key=roleKey(role);
   const known=roleNames.get(key);
+  // Only the agenda summary groups the lower ABS/ABT positions. The day
+  // details use the original assignment, including line and auxiliary numbers.
+  const vehicle=agendaVehicle(location);
+  if((vehicle==='ABS'||vehicle==='ABT') && key && key!=='FUNCAO A DEFINIR') {
+    if(key==='CONDUTOR'||key==='COND.')return {kind:'driver',label:'Condutor'};
+    if(key==='CHEFE'||known?.[0]==='chief'||/^CH(?:EFE)?\.? (?:(?:DE|DA) )?GUARN(?:ICAO)?\.?$/.test(key))
+      return {kind:'chief',label:'Chefe'};
+    return {kind:'crew',label:'Guarnição'};
+  }
+  if(key==='CHEFE')return {kind:'crew',label:'Chefe'};
   if(known)return {kind:known[0],label:known[1]};
   const numbered=/^(CHEFE (?:DE )?LINHA|AJUDANTE (?:DE )?LINHA|AUXILIAR|EMERGENCIA MEDICA|COMUNICANTE)( \d+)?$/.exec(key);
   if(numbered) {
     const name=numbered[1].replace(' DE LINHA',' LINHA'),number=numbered[2]||'';
     if(name==='COMUNICANTE')return {kind:'radio',label:'Comunicante'+number};
-    if(name==='CHEFE LINHA')return {kind:'chief',label:'Chefe de Linha'+number};
+    if(name==='CHEFE LINHA')return {kind:'crew',label:'Chefe de Linha'+number};
     if(name==='EMERGENCIA MEDICA')return {kind:'medical',label:'Emergência médica'+number};
     return {kind:'crew',label:(name==='AUXILIAR'?'Auxiliar':'Ajudante de Linha')+number};
   }
@@ -66,7 +75,7 @@ export function agendaAssignment(raw) {
     return {kind:'radio',label:'Comunicante '+role.slice(-1),location:'',source};
   }
   if(area==='SEGURANCA')return {kind:'guard',label:'Guarda · '+role,location:'',source};
-  const parsed=agendaRole(role);
+  const parsed=agendaRole(role,location);
   if(area==='SERVICO INTERNO')location=parsed.kind==='other'?'Serviço interno':'';
   if(area==='SOBREAVISO')location='Sobreaviso';
   if(area==='SOBREAVISO GRD')location='Sobreaviso GRD';

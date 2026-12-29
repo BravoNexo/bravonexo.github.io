@@ -1,5 +1,5 @@
-import {rasUnit,vehicleIcon} from './ras-labels.mjs?v=1.33';
-import {agendaAssignment,agendaRole,agendaVehicle} from './calendar-data.mjs?v=1.33';
+import {rasUnit,vehicleIcon} from './ras-labels.mjs?v=1.33.1';
+import {agendaAssignment,agendaRole,agendaVehicle} from './calendar-data.mjs?v=1.33.1';
 
 // The gateway sends civil dates in Brasília. Keep date arithmetic independent
 // of the device time zone, including the watch after midnight and year changes.
@@ -302,7 +302,8 @@ export function renderCalendar(content,data,{node,div,pill,selected,choose,chang
     for(const r of day.ras) {
       const pending=r.cancellationStatus==='PENDENTE';
       const role=r.role?.trim()||'Função a definir';
-      const job=assignment({...agendaRole(role),location:r.location?.trim()||'Local a definir'},role);
+      const location=r.location?.trim()||'Local a definir';
+      const job=assignment({...agendaRole(role,location),location},role);
       job.prepend(rasUnit(r.origin));
       const info=div('cal-ras-info',node('strong','',join([r.startTime,r.hours+'h',pending && r.situation])),job);
       summary.push(eventLine('ras',info,pending?'Cancelamento em análise':r.situation,
