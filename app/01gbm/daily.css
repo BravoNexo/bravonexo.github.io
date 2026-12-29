@@ -163,7 +163,7 @@
 .bd-shortage{margin-left:auto;color:#9e3535;font-size:12px;font-weight:600;text-align:right}
 .bd-crew{gap:4px;padding:6px}
 .bd-crew .bd-slot{background:#fff;padding:7px 9px}
-.bd-crew .bd-slot:not(.bd-missing,.bd-rest):nth-child(even){background:var(--bd-tint)}
+.bd-crew .bd-slot:not(.bd-missing,.bd-rest,.bd-ras):nth-child(even){background:var(--bd-tint)}
 .bd-description{min-width:0}
 .bd-description strong{font-weight:630}
 .bn-day .bd-precarious{color:#bf1d27}
@@ -360,6 +360,13 @@ body:has(.bd-dialog[open]){overflow:hidden}
   .bd-stats .bd-action{padding-inline:8px}
   .bd-sheet .bd-sheet-body{gap:7px}
 }
+/* O destaque acompanha o ocupante da vaga nos cartões e na folha. */
+.bn-day .bd-ras,.bn-day .bd-slot.bd-ras{background:#fff1a8;border-color:#dfbf46}
+.bd-sheet .bd-slot.bd-ras{--sheet-label:#ffeb90}
+.bn-day .bd-ras:is(.bd-row,p){border:1px solid #dfbf46;border-radius:9px;padding:7px 10px}
+.bn-day .bd-person.bd-ras small:not(.bd-precarious),.bd-ras .bd-description>span{color:#594714}
+.bn-day .bd-slot.bd-ras.bd-rest{border-inline-start:4px solid #bd5706}
+.bn-day .bd-ras.bd-rest small{color:#853705;background:#ffebc8;font-weight:700}
 @media(min-width:1024px) and (any-pointer:fine){
   .bd-drag-hint{display:block;font-size:13px;color:var(--sub)}
   .bd-drag-source{cursor:grab;user-select:none}

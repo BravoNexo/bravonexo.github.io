@@ -14,6 +14,7 @@ const role=s=>join(s.vehicle,s.role||s.funcao);
 const mark=r=>join(r.isRas?'RAS':'',r.isExtraService?'Reforço':'',r.isExpediente24h?'Expediente':'',r.permutaTag);
 const match=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const assigned=r=>r.situacao==='DISPONÍVEL'&&!!r.militar;
+const rasClass=person=>person?.isRas===true && person.militar && (!person.situacao||assigned(person))?' bd-ras':'';
 const denied=e=>['DENIED','MODULE_DENIED','EXPIRED'].includes(e?.code);
 
 export function renderDaily(holder,ui){
@@ -457,7 +458,7 @@ export function renderDaily(holder,ui){
       draw();
       const prompt=dialog(advanced?'Sugestão avançada':'Sugestão de guarda');
       for(const slot of dailyGroups(next).flatMap(g=>g.slots).filter(s=>s.inicio||s.destino==='I35')){
-        prompt.body.append(div('bd-line',node('small','',role(slot)),militaryLabel(slot.militar?slot:null,slot.militar||'Vago')));
+        prompt.body.append(div('bd-line'+rasClass(slot),node('small','',role(slot)),militaryLabel(slot.militar?slot:null,slot.militar||'Vago')));
         if(slot.restWarning)prompt.body.append(notice(slot.restWarning,'bd-warning'));
       }
       for(const warning of [...(result.avisos||[]),...(result.pendencias||[])])prompt.body.append(notice(warning,'bd-warning'));
@@ -527,7 +528,7 @@ export function renderDaily(holder,ui){
   }
   function peopleRow(p,sub,fn,occupant){
     const label=typeof p==='string'?node('strong','',p):militaryLabel(p);
-    const b=button(label,fn,'bd-person');
+    const b=button(label,fn,'bd-person'+rasClass(occupant??p));
     if(label.title)b.setAttribute('aria-description',label.title);
     if(sub)b.append(militaryLabel(occupant,sub,'small'));
     return b;
@@ -535,7 +536,7 @@ export function renderDaily(holder,ui){
   function choose(slot,slots){
     const prompt=dialog(role(slot));
     if(assigned(slot)){
-      prompt.body.append(div('bd-row',militaryLabel(slot),button('Deixar vago',
+      prompt.body.append(div('bd-row'+rasClass(slot),militaryLabel(slot),button('Deixar vago',
         ()=>apply(()=>moveDaily(state,slot.destino,''),prompt),'bd-red')));
     }
     for(const [destination,label,action] of [['I37','Usar condutor mais moderno','auto-fogo'],['AA36','Usar o mais antigo','auto-motoristas']]){
@@ -585,7 +586,7 @@ export function renderDaily(holder,ui){
         heading.tabIndex=-1;
       }
       box.append(heading);
-      for(const text of list)box.append(node('p','',text));
+      for(const text of list)box.append(node('p',title==='RAS'?'bd-ras':'',text));
     };
     const entry=(person,...fields)=>{
       const label=infoName(person),details=join(...fields);
@@ -688,6 +689,7 @@ export function renderDaily(holder,ui){
       missing.setAttribute('aria-label',empty.length+' '+label.toLowerCase()+(empty.length?'. Ir para a próxima vaga':''));
       if(empty.length)missing.title='Ir para a próxima vaga obrigatória';
       const ras=button('RAS',()=>reveal(root.querySelector('.bd-info h4[data-ras]')));
+      if(state.sources.ras.length)ras.classList.add('bd-ras');
       ras.prepend(node('strong','',String(state.sources.ras.length)));
       ras.setAttribute('aria-label','Ver RAS do dia · '+state.sources.ras.length);
       stats.append(missing,ras);
@@ -771,7 +773,7 @@ export function renderDaily(holder,ui){
       text.append(label);
       const tag=join(mark(slot),slot.restWarning,slot.situacao==='AFASTADO'?'Afastado':'');
       if(tag)text.append(node('small','',tag));
-      const css='bd-slot'+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
+      const css='bd-slot'+rasClass(slot)+(slot.required?' bd-missing':slot.restWarning?' bd-rest':'');
       const row=active?button(text,()=>choose(slot,slots),css):div(css,text);
       row.dataset.dest=slot.destino;
       if(label.title)row.setAttribute('aria-description',label.title);
