@@ -12,6 +12,24 @@ const digits=value=>trim(value).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
 const join=parts=>parts.filter(Boolean).join(' · ');
 const service=row=>join([row.serviceUnit,row.serviceLocation,row.serviceRole]);
 const hours=h=>String(h).replace('.',',')+'h';
+const emailStates=new Map([
+  ['sent',['Enviado','O serviço de e-mail aceitou o envio. A entrega na caixa de entrada não foi verificada.']],
+  ['pending',['Pendente','O aviso aguarda envio ou está em processamento.']],
+  ['error',['Erro','O serviço registrou uma falha no envio deste aviso.']],
+  ['unconfirmed',['Sem confirmação','O envio pode ter ocorrido, mas ainda não há confirmação.']],
+  ['skipped',['Não enviado','O sistema encerrou este aviso sem enviar o e-mail.']],
+  ['none',['Sem registro','Não há aviso registrado para este lançamento.']],
+  ['unavailable',['Indisponível','Não foi possível consultar o estado do envio. Atualize o Histórico para consultar novamente.']]
+]);
+function emailIndicator(pill,status){
+  const state=emailStates.has(status)?status:'unavailable';
+  const [label,description]=emailStates.get(state);
+  const badge=pill('E-mail · '+label,'rah-email rah-email-'+state);
+  badge.title=description;
+  badge.setAttribute('role','img');
+  badge.setAttribute('aria-label','E-mail · '+label+'. '+description);
+  return badge;
+}
 const operational=row=>row && !row.isFormer && row.manageable!==false && !!digits(row.rg);
 const nextDay=iso=>new Date(Date.parse(iso+'T00:00:00Z')+86400000).toISOString().slice(0,10);
 function isoOf(record){
@@ -433,8 +451,9 @@ export function renderHistory(root,ui){
       details.ontoggle=()=>{if(details.isConnected)entry.expanded=details.open;};
       info.append(details);
     }
-    const tags=div('ra-row',pill(row.situation||'Sem resultado',
-      row.scheduled?(row.overdue?'amber':'blue'):row.situationKey==='completed'?'':'grey'));
+    const tags=div('ra-row rah-tags',pill(row.situation||'Sem resultado',
+      row.scheduled?(row.overdue?'amber':'blue'):row.situationKey==='completed'?'':'grey'),
+      emailIndicator(pill,duplicates.has(row.id)?'unavailable':row.emailStatus));
     if(quotas){
       const text=meta?meta.quotaSource==='unresolved'?'Vínculo a conferir':quotaLabel(meta.quotaOwner):
         duplicates.has(row.id)||failed.has(row.id)?'Cota indisponível':'Consultando cota…';

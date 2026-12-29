@@ -10,6 +10,10 @@
 .rah-filters button{justify-self:start}
 .rah-record.ra-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;min-width:0;overflow-wrap:anywhere}
 .rah-record .ra-row{gap:6px;justify-content:flex-start}
+.rah-email{color:#4b6071;background:#eaf0f3}
+.rah-email-sent{color:#065849;background:#def6ed}
+.rah-email-pending,.rah-email-unconfirmed{color:#814700;background:#fff0cf}
+.rah-email-error{color:#982138;background:#ffe8ec}
 .rah-record.rah-selected{border-color:#239f90;background:#edfaf6}
 .rah-info{gap:4px}
 .rah-info .caption{margin:0}
@@ -37,6 +41,9 @@
   .rah-filters>label:first-child{grid-column:auto}
   .rah-record.ra-card{grid-template-columns:minmax(0,1fr) auto}
   .rah-actions{grid-column:1/-1}
+}
+@media(min-width:720px) and (max-width:959px){
+  .rah-tags{max-width:300px}
 }
 @media(min-width:1060px){
   .rah-filters{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr)) auto}
