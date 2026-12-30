@@ -69,7 +69,8 @@
   .bn-ac-modal .bn-ac-controls{margin:0;display:grid}
   .bn-ac-area{gap:8px}
 }
-.bn-ac-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,440px);background:#dfe9f1;padding:4px;border-radius:12px}
+.bn-ac-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(100%,644px);background:#dfe9f1;padding:4px;border-radius:12px}
+.bn-ac-monitor{min-width:0}
 .bn-ac-tabs .bn-ac-btn{border-color:transparent;background:transparent;color:#3b5871;line-height:1.25;padding:8px 6px}
 .bn-ac-tabs .bn-ac-btn[aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 3px #19364d21}
 .bn-ac-batch{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap}
@@ -89,6 +90,7 @@
 .bn-ac-review .bn-ac-names{max-height:26dvh;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;gap:7px;padding-block:3px}
 @media(max-width:750px){
   .bn-ac-tabs{width:100%}
+  .bn-ac-tabs .bn-ac-btn{min-width:0;padding:7px 4px;font-size:14px}
   .bn-ac-search,.bn-ac-batch{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:7px}
   .bn-ac-search .bn-ac-btn,.bn-ac-batch .bn-ac-btn{min-height:42px;font-size:13px;line-height:1.2;padding:5px}
   .bn-ac-batch small{grid-column:1/-1}
@@ -98,6 +100,10 @@
   .bn-ac-choice .pill{grid-column:2}
   .bn-ac-batch-footer .bn-ac-controls{display:grid;grid-template-columns:auto 1fr;width:100%}
   .bn-ac-batch-footer .bn-ac-btn{padding:6px;line-height:1.25;min-height:44px}
+}
+@media(max-width:480px){
+  .bn-ac-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bn-ac-tabs .bn-ac-btn:last-child{grid-column:1/-1}
 }
 @media(max-width:365px){
   .bn-ac-batch-footer .bn-ac-controls{grid-template-columns:1fr 1.15fr}

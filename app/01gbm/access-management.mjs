@@ -1,3 +1,5 @@
+import {renderAccessMonitor} from './access-monitor.mjs?v=1.42';
+
 // The Central owns both the plan and each activation. Nothing is persisted in the browser.
 const levels={consulta:'Consulta',editor:'Editor',administrador:'Administrador'};
 const statuses={pending_first_access:'Primeiro acesso pendente',blocked:'Conta bloqueada',
@@ -22,7 +24,7 @@ const nameOf=u=>u.name+(u.rg?' · RG '+u.rg:'');
 const rightName=a=>a.group+' · '+a.label;
 
 export function createAccessManagement({node,div,pill,command,current,back}){
-  let root,sequence=0,timer,search='',dialog,changed=false,busy=false,pending=null;
+  let root,sequence=0,timer,search='',dialog,changed=false,busy=false,pending=null,refreshMonitor=null;
   const valid=t=>t===sequence && current();
   const blocked=()=>busy || !!pending;
   const dirty=()=>changed || blocked() || !!dialog?.open;
@@ -30,7 +32,7 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     (!changed || window.confirm('Descartar as alterações de acesso ainda não salvas?'));
   function reset(){
     ++sequence; clearTimeout(timer); dialog?.close(); dialog=null; root=null;
-    search=''; changed=busy=false; pending=null;
+    search=''; changed=busy=false; pending=null; refreshMonitor=null;
   }
   function button(label,fn,style=''){
     const b=node('button','bn-ac-btn '+style,label);
@@ -56,17 +58,56 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     if(error?.code==='STALE')return 'Esta configuração mudou. Reabra o militar para conferir as permissões atuais.';
     return 'Não foi possível consultar as permissões agora.';
   }
+  function sections(selected){
+    const tabs=div('bn-ac-tabs');
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de acesso');
+    for(const [id,name,open] of [
+      ['central','Permissões da Central',()=>list()],
+      ['app','Acesso ao Unificado',()=>list(true)],
+      ['monitor','Acompanhamento',monitor]
+    ]){
+      const tab=button(name,()=>{if(selected!==id)open();});
+      tab.setAttribute('aria-pressed',String(selected===id));
+      tabs.append(tab);
+    }
+    return tabs;
+  }
+  function monitor(){
+    if(!current()||!canLeave())return;
+    clearTimeout(timer); ++sequence;
+    changed=false;
+    const view=div('bn-ac-monitor');
+    root.replaceChildren(div('bn-ac-top',sections('monitor'),button('Voltar à Central',back)),view);
+    root.scrollIntoView({block:'start'});
+    let loading=false,filters={},selection;
+    async function load(){
+      if(loading||!current()||!root?.contains(view))return;
+      loading=true;
+      const t=++sequence;
+      if(selection)filters=selection();
+      selection=null;
+      view.replaceChildren(message('Conferindo acessos e pendências…'));
+      try{
+        const data=await command('access-app-monitor',{});
+        if(!valid(t))return;
+        if(!Array.isArray(data?.items)||data.items.length!==data.total)throw Error('Catálogo incompleto');
+        selection=renderAccessMonitor(view,data,filters);
+      }catch(error){
+        if(!valid(t))return;
+        const text=error?.code==='MODULE_DENIED'?errorText(error):'Não foi possível consultar o acompanhamento dos acessos.';
+        view.replaceChildren(message(text,'error'),button('Tentar novamente',load));
+      }finally{loading=false;}
+    }
+    refreshMonitor=load;
+    void load();
+  }
   function list(app=false,notice='',tone='ok'){
     if(!current()||!canLeave())return;
     clearTimeout(timer); ++sequence;
     root.scrollIntoView({block:'start'});
     changed=false;
-    const centralTab=button('Permissões da Central',()=>{if(app)list();});
-    const appTab=button('Acesso ao Unificado',()=>{if(!app)list(true);});
-    centralTab.setAttribute('aria-pressed',String(!app));
-    appTab.setAttribute('aria-pressed',String(app));
-    const tabs=div('bn-ac-tabs',centralTab,appTab);
-    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de acesso');
+    refreshMonitor=null;
+    const tabs=sections(app?'app':'central');
     const input=node('input','');
     input.type='search';input.placeholder='Digite o nome ou RG';input.autocomplete='off';input.maxLength=120;
     input.value=search;
@@ -442,5 +483,9 @@ export function createAccessManagement({node,div,pill,command,current,back}){
   function render(content){
     reset();root=div('bn-ac');content.append(root);list();
   }
-  return {render,reset,canLeave,dirty,blocked};
+  return {render,reset,canLeave,dirty,blocked,refresh(){
+    if(!refreshMonitor||!current())return false;
+    void refreshMonitor();
+    return true;
+  }};
 }

@@ -8,7 +8,7 @@ const LOGOUT = '/auth/v1/logout?scope=local';
 const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','applicants','save','receipt','cancel-request',
   'admin-panel','admin-swaps','admin-swap-write','admin-swap-receipt',
   'access-list','access-detail','access-save','access-activate','access-receipt',
-  'access-app-list','access-app-save','access-app-receipt',
+  'access-app-list','access-app-monitor','access-app-save','access-app-receipt',
   'admin-ras-read','admin-ras-write','admin-ras-receipt',
   'vacation-year','vacation-batch','vacation-batch-receipt',
   'daily-read','daily-write','daily-receipt','daily-prepare','daily-build-plan','daily-build','daily-build-receipt',

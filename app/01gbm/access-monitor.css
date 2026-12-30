@@ -1,0 +1,71 @@
+.bn-monitor{display:grid;min-width:0;gap:14px;color:var(--navy);font-variant-numeric:tabular-nums}
+.bn-monitor .bn-ac-card{min-width:0;gap:10px}
+.bn-monitor-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bn-monitor-tile{
+  display:grid;grid-template-columns:auto minmax(0,1fr);justify-content:start;align-items:center;
+  border:1px solid var(--line);border-radius:14px;background:white;color:var(--navy);
+  font-size:14px;line-height:1.24;text-align:left;gap:10px;padding:14px 12px
+}
+.bn-monitor-tile.green{--ink:#06645b;--tone:#def6ee}
+.bn-monitor-tile.blue{--ink:#15578e;--tone:#e5f2ff}
+.bn-monitor-tile.amber{--ink:#855000;--tone:#fff3d5}
+.bn-monitor-tile.red{--ink:#9c2929;--tone:#ffebeb}
+.bn-monitor-tile strong{
+  display:inline-grid;place-items:center;min-width:42px;min-height:42px;padding-inline:6px;
+  color:var(--ink);background:var(--tone);font-size:23px;border-radius:10px;white-space:nowrap
+}
+.bn-monitor-tile:hover,.bn-monitor-tile[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+.bn-monitor-tile[aria-pressed=true]{background:var(--tone);box-shadow:inset 0 -2px var(--ink)}
+.bn-monitor-tile[aria-pressed=true] strong{background:var(--ink);color:white}
+.bn-monitor-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,.54fr) minmax(220px,.77fr);gap:10px}
+.bn-monitor-note{display:block;max-width:85ch}
+.bn-monitor-list{list-style:none;margin:0;padding:0;min-width:0}
+.bn-monitor-head,.bn-monitor-row{
+  display:grid;grid-template-columns:minmax(0,1.27fr) minmax(105px,.63fr) minmax(0,.93fr) repeat(2,minmax(127px,.84fr));
+  gap:12px;align-items:center;padding:11px 8px;min-width:0
+}
+.bn-monitor-head{margin-bottom:-10px;background:#edf4f9;font-size:13px;font-weight:650;color:#355b76;border-radius:9px 9px 0 0}
+.bn-monitor-row{border-top:1px solid #e2ebf2;font-size:14px}
+.bn-monitor-row:hover{background:#f7fafc}
+.bn-monitor-row .pill{min-width:0;max-width:100%}
+.bn-monitor-issue,.bn-monitor-date{font-size:13px;color:var(--sub)}
+.bn-monitor-issue.amber{font-weight:600;color:#805006;background:transparent}
+.bn-monitor-issue.red{font-weight:600;color:#a32929}
+.bn-monitor-primary time{font-weight:650;color:var(--navy)}
+.bn-monitor-unknown{color:var(--sub)}
+.bn-monitor-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:900px){
+  .bn-monitor-totals{gap:8px}
+  .bn-monitor-tile{gap:8px;padding:11px 8px;font-size:13px}
+  .bn-monitor-tile strong{min-width:36px;min-height:36px;font-size:21px}
+  .bn-monitor-row,.bn-monitor-head{gap:8px;padding-inline:4px}
+}
+@media(max-width:750px){
+  .bn-monitor-totals,.bn-monitor-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bn-monitor-filters label:first-child{grid-column:1/-1}
+  .bn-monitor-head{display:none}
+  .bn-monitor-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:14px 0}
+  .bn-monitor-row .pill{align-self:start;max-width:105px}
+  .bn-monitor-issue{grid-column:1/-1;margin-bottom:3px}
+  .bn-monitor-date{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 8px}
+  .bn-monitor-label{position:static;clip-path:none;overflow:visible;width:auto;height:auto;white-space:normal}
+  .bn-monitor .bn-ac-summary{gap:6px}
+}
+@media(max-width:540px){
+  .bn-monitor .bn-ac-field select{padding-inline:5px;font-size:14px}
+  .bn-monitor-filters{grid-template-columns:minmax(98px,2fr) minmax(0,3fr);gap:7px}
+  .bn-monitor-tile{grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;padding:10px}
+  .bn-monitor-tile strong{justify-self:start;min-height:30px;font-size:19px}
+  .bn-monitor-date{font-size:12px}
+  .bn-monitor .bn-ac-card{padding:12px;gap:8px}
+  .bn-monitor .bn-monitor-note{font-size:12px}
+}
+@media(max-width:359px){
+  .bn-monitor-filters{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:395px){
+  .bn-monitor-tile{font-size:12px;padding:9px}
+  .bn-monitor .bn-ac-summary strong{font-size:13px}
+  .bn-monitor .bn-ac-summary button{padding:5px 8px;font-size:12px}
+  .bn-monitor-row .pill{font-size:11px;padding:5px 7px}
+}
