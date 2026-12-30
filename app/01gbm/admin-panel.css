@@ -22,6 +22,15 @@
 .bn-admin-shortcut[data-military-view=admin-ras-cancellations]{--ink:#a5355d;--tone:#ffe9f0}
 .bn-admin-shortcut[data-military-view=daily]{--ink:#67469a;--tone:#f0e9fc}
 .bn-admin-shortcut[data-military-view=extras]{--ink:#036c86;--tone:#ddf4fb}
+.bn-admin [data-admin-group=access]{grid-column:1/-1}
+.bn-admin-access{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:var(--gap)}
+.bn-admin-access .bn-admin-shortcut{--ink:#67469a;--tone:#f0e9fc;overflow-wrap:anywhere}
+.bn-admin-access .bn-admin-rights summary{flex-wrap:wrap;gap:6px;font-size:13px}
+.bn-admin-access .bn-admin-rights[open]{grid-column:1/-1}
+@media(min-width:660px){
+ .bn-admin-access{grid-template-columns:minmax(0,1fr) minmax(0,5fr)}
+ .bn-admin-access .bn-admin-rights summary{font-size:14px}
+}
 .bn-admin-shortcut[data-military-view=admin-ras-history]{--ink:#a04a08;--tone:#ffeedb}
 .bn-admin-shortcut[data-military-view=admin-ras-reports]{--ink:#036c86;--tone:#ddf4fb}
 .bn-admin-shortcut svg{width:clamp(35px,11vw,58px);height:auto;aspect-ratio:1;padding:clamp(7px,2.2vw,12px);border-radius:30%;background:var(--tone);color:var(--ink)}

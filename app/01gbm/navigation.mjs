@@ -1,3 +1,30 @@
+// Only flags for the menus live here. Each administrative screen still reads
+// a new catalogue. A previous account or slower home check cannot restore access.
+export function createCentralGate(read,changed){
+  let revision=0,allowed=false,manager=false;
+  function update(data,retry=false){
+    allowed=Array.isArray(data?.permissions) && data.permissions.length>0;
+    manager=allowed && data.manageAccess===true;
+    changed(allowed,retry);
+  }
+  async function load(){
+    const ticket=++revision;
+    try{
+      const data=await read();
+      if(ticket!==revision)return null;
+      if(!Array.isArray(data?.permissions) || data.permissions.some(p=>
+        typeof p?.group!=='string' || !p.group.trim() || typeof p.title!=='string' || !p.title.trim() ||
+        typeof p.edit!=='boolean'))throw Error('Catálogo inválido.');
+      update(data);
+      return allowed?data:null;
+    }catch(error){
+      if(ticket===revision)update(null,!['MODULE_DENIED','DENIED','EXPIRED'].includes(error.code));
+      throw error;
+    }
+  }
+  return {load,allowed:()=>allowed,manager:()=>manager,reset(){++revision;update(null);}};
+}
+
 // History contains opaque positions only. The screens belong to a single
 // signed-in document, never to an address, a credential or a cached response.
 export function createNavigation(win,{open,backWithin}){

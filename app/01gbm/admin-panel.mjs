@@ -259,7 +259,14 @@ export function renderAdminPanel(content,data,ui){
   if(cancellations)queue.splice(swaps?1:0,0,()=>cancellationCount(cancellations,ui));
   const summary=group('summary','Acompanhamento',indicators);
   if(summary)summary.append(body);
-  root.append(catalogue(data.permissions,!root.childElementCount,ui));
+  const rights=catalogue(data.permissions,!root.childElementCount && data.manageAccess!==true,ui);
+  if(data.manageAccess===true){
+    const controls=div('bn-admin-access');
+    add(controls,'admin-access','Usuários e permissões',
+      'M13 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2m9-13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM18 9l4 1.5v3c0 3-1.8 5.5-4 6.5-2.2-1-4-3.5-4-6.5v-3ZM16.4 14l1.2 1.2 2.2-2.2');
+    controls.append(rights);
+    group('access','Acessos',controls);
+  }else root.append(rights);
   content.append(root);
   // Keep slow sources independent without starting four permission checks at once.
   async function next(){

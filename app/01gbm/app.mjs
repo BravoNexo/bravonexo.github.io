@@ -1,14 +1,15 @@
-import { createNavigation, cancelDialog } from './navigation.mjs?v=1.29.1';
+import { createNavigation, cancelDialog, createCentralGate } from './navigation.mjs?v=1.39';
 import { createServiceBoard } from './service-board.mjs?v=1.38';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.38';
+import { createSession } from './session.mjs?v=1.39';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.35';
 import {createDailyWindows} from './daily-windows.mjs?v=1.35';
 import { renderSupportMonth } from './support-month.mjs?v=1.27.1';
 import { createVacations } from './vacations.mjs?v=1.15';
-import { renderAdminPanel, rasGroups } from './admin-panel.mjs?v=1.29.1';
+import { renderAdminPanel, rasGroups } from './admin-panel.mjs?v=1.39';
+import { createAccessManagement } from './access-management.mjs?v=1.39';
 import { createAdminRas } from './admin-ras.mjs?v=1.31.1';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
@@ -31,22 +32,34 @@ const session = createSession({
   onExpired: () => reset('Sua sessão terminou. Entre novamente.')
 });
 const headings = {schedule:'Minha escala',swaps:'Minhas permutas',personal:'Meu RAS', service:'Meu serviço', review:'Consulta administrativa', book:'Encarregado de Motoristas', central:'Painel administrativo','admin-swaps':'Permutas',
-  'admin-ras':'Controle de RAS',vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',extras:'Serviços Extras',daily:'Montar Escala',
+  'admin-access':'Usuários e permissões','admin-ras':'Controle de RAS',vacations:'Planejamento de férias',expediente:'Expediente 24h',oncall:'Sobreavisos',extras:'Serviços Extras',daily:'Montar Escala',
   'wings-planning':'Mapa das Alas',wings:'Mapa das Alas',personnel:'Efetivo',leaves:'Afastamentos'};
 const localTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 const number = new Intl.NumberFormat('pt-BR');
 let editor, swapEditor, duty, people, active, generation = 0, screen = 0, installPrompt;
 let servicePanels={},board;
-let adminRas,adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
+let adminAccess,adminRas,adminSwaps,personnel,leaves,wings,vacations,supportMonth,dailyWindows;
 const supportPending=new Map();
 let reviewAllowed=false,reviewSection=null;
+const centralGate=createCentralGate(()=>session.read('central'),(allowed,retry)=>{
+  for(const button of document.querySelectorAll('[data-area="central"],[data-open-area="central"]'))button.hidden=!allowed;
+  get('access-notice').hidden=!retry;
+});
+function checkHomeAccess(){
+  if(active?.area!=='home')return;
+  get('access-notice').hidden=true;
+  // Personal and operational menus have no dependency on this read.
+  void centralGate.load().catch(()=>{});
+}
+get('retry-access').addEventListener('click',checkHomeAccess);
 const navigation=createNavigation(window,{
   open:({area,view,review})=>{
     if(!active || document.querySelector('dialog[open]'))return false;
     // show commits the change synchronously after every leave guard, before
     // starting the usual authorized reads. A veto keeps the old screen ticket.
     const before=screen;
-    void show(area,view,false,review);
+    if(area==='central'&&!centralGate.allowed())void show('home');
+    else void show(area,view,false,review);
     return screen!==before;
   },
   backWithin:()=>{
@@ -55,7 +68,7 @@ const navigation=createNavigation(window,{
     // A convoy draft keeps its existing discard confirmation on Android Back.
     if(active?.view==='service' && !board?.autoDirty() && board?.backWithin())return true;
     // Use the screen's own return action, including its existing draft checks.
-    const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"]');
+    const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"],[data-access-list]');
     if(!parent)return false;
     parent.click();
     return true;
@@ -233,6 +246,14 @@ function swaps(content, data) {
 
 function access(content,data,view,ticket,force) {
   const current=()=>screen===ticket && active?.area==='central';
+  if(view==='admin-access'){
+    if(data.manageAccess===true){
+      adminAccess.render(content);
+      return;
+    }
+    adminAccess.reset();
+    content.append(empty('A gestão de acessos não está liberada para o seu perfil.'));
+  }
   const rights=data.personnel;
   const groups=rasGroups(data.ras);
   if(view.startsWith('admin-ras-')){
@@ -291,7 +312,7 @@ function access(content,data,view,ticket,force) {
     adminSwaps.render(content,{edit:data.editSwaps===true});
     return;
   }
-  if(!data.permissions.length || (!data.ras?.length && !data.wings && !rights && !data.vacations && !data.support?.length && !data.sections?.length))get('heading').textContent='Meus acessos';
+  if(!data.permissions.length || (data.manageAccess!==true && !data.ras?.length && !data.wings && !rights && !data.vacations && !data.support?.length && !data.sections?.length))get('heading').textContent='Meus acessos';
   else get('heading').textContent=headings.central;
   if(view==='admin-swaps')content.append(empty('A consulta de permutas não está liberada para este perfil.'));
   renderAdminPanel(content,data,{node,div,pill,civilLabel,current,
@@ -347,7 +368,9 @@ function read(view, force) {
 }
 
 async function show(area, view=area, force=false, nextReview=reviewSection, focusTeam=false) {
+  if(area==='central' && !centralGate.allowed())return;
   if (!active || (force && !editor.beforeRefresh(view))) return;
+  if(adminAccess?.blocked() || (active.view==='admin-access' && !adminAccess.canLeave()))return;
   if(wings?.blocked()||adminSwaps?.blocked()||personnel?.blocked()||leaves?.blocked()||vacations?.blocked())return;
   if(!adminRas?.canLeave())return;
   if(['wings','wings-planning'].includes(active.view)&&!wings.canLeave())return;
@@ -363,6 +386,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if(view==='service')force=true;
   if(force && view==='swaps' && swapEditor.busy())return;
   if(supportMonth && !supportMonth.canLeave())return;
+  if(active.view==='admin-access')adminAccess.reset();
   if(active.view==='admin-swaps')adminSwaps.suspend(view==='admin-swaps');
   if(active.view?.startsWith('admin-ras-'))adminRas.suspend();
   if(['wings','wings-planning'].includes(active.view))wings.suspend();
@@ -391,6 +415,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
     get('refresh').disabled=true;
     window.scrollTo(0,0);
     get('home-title').focus({preventScroll:true});
+    checkHomeAccess();
     return;
   }
   const servicePanel=view==='review'?servicePanels.review:null;
@@ -414,9 +439,10 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   if (!force) window.scrollTo(0,0);
   try {
     // Every administrative screen starts with a fresh catalogue for this account.
-    const data = area==='central'?await session.read('central'):
+    const data = area==='central'?await centralGate.load():
       servicePanel?await servicePanel.initial(force):view==='schedule'?await loadCalendar(force,ticket):await read(view,force);
     if (ticket !== screen) return;
+    if(area==='central' && !data)throw Object.assign(Error('Sem acesso.'),{code:'MODULE_DENIED'});
     const content = document.createDocumentFragment();
     if(view==='service'){
       reviewAllowed=data.adminReview===true;
@@ -438,6 +464,13 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
     if(view==='service')board.start();
   } catch (error) {
     if (ticket !== screen) return;
+    if(area==='central' && !centralGate.allowed()){
+      get('heading').textContent=headings.central;
+      get('message').dataset.state='error';
+      get('message').textContent=error.code==='MODULE_DENIED'?'Seu acesso à Central não está mais disponível. Volte ao Início.':
+        'Não foi possível conferir seu acesso à Central. Volte ao Início para tentar novamente.';
+      return;
+    }
     if (view==='service') duty.feedback(get('panel'));
     if (servicePanel) servicePanel.feedback(get('panel'));
     if (view==='swaps') {
@@ -462,7 +495,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   } finally {
     if (ticket === screen) {
       get('panel').setAttribute('aria-busy','false');
-      get('refresh').disabled = editor.isCurrent(view) && editor.reserved();
+      get('refresh').disabled = (area==='central' && !centralGate.allowed()) || (editor.isCurrent(view) && editor.reserved());
     }
   }
 }
@@ -485,6 +518,7 @@ function serviceRead(view,body){
 }
 function reset(message='',rewind=true) {
   navigation.reset(rewind);
+  centralGate.reset();
   board?.dispose();board=null;
   ++generation;
   ++screen;
@@ -495,6 +529,7 @@ function reset(message='',rewind=true) {
   swapEditor?.dispose();
   swapEditor=null;
   adminSwaps?.reset();
+  adminAccess?.reset();adminAccess=null;
   adminRas?.reset();adminRas=null;
   adminSwaps=null;
   supportMonth=null;
@@ -647,6 +682,11 @@ async function enter(restoring=false) {
     adminSwaps=createAdminSwaps({node,div,pill,current:inAdmin,query:requestAdmin,command:requestAdmin,
       otherPending:date=>dailyWindows?.swapPending(date)?'Confira a decisão pendente na escala de '+civilLabel(date)+'.':'',
       back:()=>{if(inAdmin())void show('central');},changed:changedSchedule});
+    const inAccess=()=>gen===generation && active?.area==='central' && active.view==='admin-access' && centralGate.manager();
+    adminAccess=createAccessManagement({node,div,pill,current:inAccess,
+      command:(view,body)=>inAccess()?session.command(view,body):
+        Promise.reject(Object.assign(Error('Área fechada.'),{code:'NOT_SENT'})),
+      back:()=>{if(inAccess())void show('central');}});
     dailyWindows=createDailyWindows({node,div,pill,identity:identity.label,render:renderDaily,
       current:()=>gen===generation&&!!active,changed:changedSchedule,
       command:(action,body)=>session.command('daily-'+action,body),
@@ -710,14 +750,15 @@ get('resume').addEventListener('click',()=>void enter(true));
 get('forget').addEventListener('click',()=>{leave();get('rg').focus();});
 window.addEventListener('online',()=>{
   if(!get('recovery').hidden && !get('resume').hidden)void enter(true);
+  if(!get('access-notice').hidden)checkHomeAccess();
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
-  if((dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
+  if((adminAccess?.dirty() || dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()) && !window.confirm('Há alterações locais ou envio aguardando confirmação. Sair desta sessão mesmo assim?'))return;
   leave();get('rg').focus();
 });
 window.addEventListener('beforeunload',event=>{
-  if(dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
+  if(adminAccess?.dirty() || dailyWindows?.dirty() || supportPending.size || supportMonth?.dirty() || vacations?.dirty() || editor?.unsaved() || swapEditor?.unsaved() || wings?.dirty() || adminRas?.dirty() || adminSwaps?.dirty() || personnel?.dirty() || leaves?.dirty() || serviceUnsaved()){event.preventDefault();event.returnValue=true;}
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
