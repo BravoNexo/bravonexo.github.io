@@ -2,7 +2,8 @@ import { createNavigation, cancelDialog, createCentralGate } from './navigation.
 import { createServiceBoard } from './service-board.mjs?v=1.38';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.40';
+import { createSession } from './session.mjs?v=1.41';
+import { setupPasswordEntry } from './password-entry.mjs?v=1.41';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.35';
 import {createDailyWindows} from './daily-windows.mjs?v=1.35';
@@ -507,7 +508,7 @@ function reveal(shown) {
 }
 
 function submitting(busy) {
-  for (const id of ['go','rg','password','reveal','remember','resume','forget']) get(id).disabled = busy;
+  for (const id of ['go','rg','password','reveal','remember','resume','forget','first-access','forgot-password']) get(id).disabled = busy;
   get('go').querySelector('span').textContent = busy ? 'Conferindo acesso…':'Entrar';
 }
 
@@ -517,6 +518,7 @@ function serviceRead(view,body){
   return session.command(view,body);
 }
 function reset(message='',rewind=true) {
+  passwordEntry.reset();
   navigation.reset(rewind);
   centralGate.reset();
   board?.dispose();board=null;
@@ -572,7 +574,8 @@ function leave(rewind=true) {
   void session.logout();
 }
 async function enter(restoring=false) {
-  if (active || get('go').disabled) return;
+  if (active || get('go').disabled || !get('account-form').hidden) return;
+  get('account-result').textContent = '';
   const gen = ++generation;
   submitting(true);
   get('notice').textContent = '';
@@ -745,6 +748,7 @@ async function enter(restoring=false) {
     get(restoring?'rg':'password').focus();
   }
 }
+const passwordEntry=setupPasswordEntry({session,get,reveal});
 get('sign-in').addEventListener('submit',event=>{event.preventDefault();void enter();});
 get('resume').addEventListener('click',()=>void enter(true));
 get('forget').addEventListener('click',()=>{leave();get('rg').focus();});
@@ -810,6 +814,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
 }
 // Only an explicit sign-out revokes the session. A cached page keeps its edits.
 window.addEventListener('pagehide',event=>{
+  passwordEntry.reset();
   if(!event.persisted){void session.detach();reset('',false);}
 });
 window.addEventListener('pageshow',event=>{

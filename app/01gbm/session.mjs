@@ -155,7 +155,8 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch, device }
     current = null;
     if (revoke && scope.handle) device.remove(scope.handle);
     for (const request of scope.pending) request.abort();
-    const access = scope.tokens?.access;
+    const access = scope.tokens?.access ?? scope.proof?.access;
+    scope.proof = null;
     scope.tokens = null;
     if (notify && scope.ready) {
       try { onExpired?.(); } catch { /* The session stays closed even if the UI fails. */ }
@@ -207,6 +208,92 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch, device }
       void close(scope);
       throw error;
     }
+  }
+
+  // This scope never becomes a signed-in session. No refresh token, device
+  // retention or pilot data is available from a password verification.
+  function beginPassword(flow) {
+    if (current || recovery) throw new SessionError('BUSY');
+    if (!['first_access','recovery'].includes(flow)) throw new SessionError('INVALID');
+    const scope = { pending:new Set(), ready:false, proof:null };
+    current = scope;
+    let step='request', requestId, expires=0;
+    function requireStep(expected) {
+      check(scope);
+      if (step!==expected || scope.pending.size) throw new SessionError('BUSY');
+      if (expires && Date.now()>=expires) {
+        void close(scope);
+        throw new SessionError('EXPIRED');
+      }
+    }
+    async function send(action, fields) {
+      const data=await exchange(scope,LOGIN,{body:{v:1,unit:'01gbm',action,...fields}});
+      check(scope);
+      if (data?.v!==1) throw new SessionError();
+      if (exact(data,['v','status'])) {
+        if (data.status==='invalid') throw new SessionError('INVALID');
+        if (data.status==='rate_limited') throw new SessionError('BUSY');
+      }
+      return data;
+    }
+    async function request(rg, email) {
+      requireStep('request');
+      if (typeof rg!=='string' || !/^\d{4,12}$/.test(rg)) throw new SessionError('INVALID');
+      const fields={flow,rg};
+      if (flow==='first_access') {
+        if (typeof email!=='string' || email.trim().length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+          throw new SessionError('INVALID');
+        fields.email=email.trim().toLowerCase();
+      }
+      const started=Date.now();
+      const data=await send('request',fields);
+      check(scope);
+      if (!exact(data,['v','status','requestId']) || data.status!=='accepted' || typeof data.requestId!=='string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId))
+        throw new SessionError();
+      requestId=data.requestId;
+      expires=started+600000;
+      step='verify';
+    }
+    async function verify(code) {
+      requireStep('verify');
+      if (typeof code!=='string' || !/^\d{6,8}$/.test(code)) throw new SessionError('INVALID');
+      const started=Date.now();
+      const data=await send('verify',{requestId,code});
+      check(scope);
+      if (!exact(data,['v','status','ticket','session']) || data.status!=='verified' ||
+          typeof data.ticket!=='string' || !data.ticket.startsWith(requestId+'.') ||
+          !/^[0-9a-f]{64}$/.test(data.ticket.slice(37))) throw new SessionError();
+      const {access}=tokens(data.session,true);
+      if (access.length<30 || access.length>8192 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(access)) throw new SessionError();
+      scope.proof={ticket:data.ticket,access};
+      expires=Math.min(expires,started+300000);
+      step='complete';
+    }
+    async function complete(password, repeat) {
+      requireStep('complete');
+      if (typeof password!=='string' || password.length<8 || password.length>1024 || repeat!==password)
+        throw new SessionError('INVALID');
+      // Consume before dispatch. Never retry a password change or revoke its
+      // temporary token while the server might still be committing it.
+      const {ticket,access}=scope.proof;
+      scope.proof=null;
+      step='spent';
+      try {
+        const data=await send('complete',{ticket,accessToken:access,password});
+        check(scope);
+        if (exact(data,['v','status']) && data.status==='completed') {
+          void exchange(null,LOGOUT,{access}).catch(()=>{});
+          return 'completed';
+        }
+        if (flow==='recovery' && exact(data,['v','status','message']) && data.status==='same_password' &&
+            data.message==='A senha informada já é a atual. Entre com seu RG e essa senha.') return 'same_password';
+        throw new SessionError();
+      } finally {
+        void close(scope);
+      }
+    }
+    return Object.freeze({request,verify,complete,cancel:()=>close(scope),get expiresAt(){return expires;}});
   }
 
   async function credentials(scope) {
@@ -322,7 +409,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch, device }
       throw error;
     }
   }
-  return Object.freeze({ login, restore, foreground, logout, detach: () => close(current, false, false),
+  return Object.freeze({ login, beginPassword, restore, foreground, logout, detach: () => close(current, false, false),
     hasSaved: () => !!(recovery || device?.peek()),
     retention: () => !current?.handle ? 'page' : current.handle.remember ? 'device' : 'tab',
     read:view=>invoke(view), command:(view,body)=>invoke(view,body||{}) });

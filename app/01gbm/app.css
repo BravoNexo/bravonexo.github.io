@@ -31,11 +31,25 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;str
 .login h2{font-size:clamp(24px,3.1vw,29px);margin:18px 0 8px}
 .login p,.tip{color:var(--sub);font-size:14px}
 #sign-in{margin-top:26px}
-#sign-in label{font-weight:600;font-size:14px;display:block;margin:16px 0 6px}
+#sign-in label,#account-form label{font-weight:600;font-size:14px;display:block;margin:16px 0 6px}
 #sign-in .remember{display:flex;align-items:center;gap:10px;min-height:40px;margin:10px 0 0;cursor:pointer;color:var(--navy)}
 .remember input{width:19px;height:19px;flex:none;accent-color:var(--accent);margin:0;cursor:pointer}
 .remember input:focus-visible{outline:3px solid #2194cc!important;outline-offset:3px}
-#sign-in .primary{margin-top:14px}
+#sign-in .primary{margin:14px 0 2px}
+.account-links{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:12px}
+.account-links button,#account-restart,#account-back{color:var(--accent);font-size:14px;padding:6px 2px}
+.account-links button:hover,#account-restart:hover,#account-back:hover{text-decoration:underline}
+#account-form fieldset{margin:0;padding:0;border:0;min-width:0}
+#account-form .primary{margin:20px 0 2px}
+#account-form .account-help{font-size:13px;margin-top:8px}
+#account-back,#account-restart{width:100%}
+#account-back{color:var(--slate);margin-bottom:12px}
+#account-form .tip{border-top:1px solid var(--line);padding-top:14px}
+#account-result:not(:empty){margin-top:14px;background:var(--sea);color:#08594f;padding:10px 13px;border-radius:9px}
+#account-result[data-warning]:not(:empty){color:#714805;background:#fff5df}
+#account-code{letter-spacing:.12em;font-variant-numeric:tabular-nums}
+#account-code::placeholder{letter-spacing:normal}
+@media(max-width:385px){.account-links button{font-size:13px}}
 #recovery{margin:22px 0 14px}
 #recovery .primary{margin:16px 0 4px}
 #forget{width:100%;color:var(--accent)}
@@ -44,9 +58,9 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;str
 .field:focus-within{border-color:#0d8176;box-shadow:0 0 0 3px #0881771c}
 input{min-width:0;width:100%;height:100%;outline:0!important;border:0;background:transparent;color:var(--navy);font-size:16px}
 input::placeholder{color:#677e90}
-#reveal{min-width:44px}
-#reveal[aria-pressed=true],#reveal:hover{color:var(--accent);background:#eaf5f4}
-#notice:not(:empty){margin:15px 0 0;color:#923524;font-size:14px}
+#reveal,#account-reveal{min-width:44px}
+#reveal[aria-pressed=true],#reveal:hover,#account-reveal[aria-pressed=true],#account-reveal:hover{color:var(--accent);background:#eaf5f4}
+#notice:not(:empty),#account-error:not(:empty){margin:15px 0 0;color:#923524;font-size:14px}
 .primary{width:100%;min-height:50px;margin:23px 0 19px;background:var(--accent);color:white;gap:12px}
 .primary:hover:enabled{background:#00584e}
 .tip{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.55}
