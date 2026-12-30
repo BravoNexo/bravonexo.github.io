@@ -1,3 +1,5 @@
+import { createCrewEditor } from './crew-edit.mjs?v=1.38';
+
 const verbs={
   assume:'Assumir',cover:'Assumir guarda',end:'Encerrar serviço',resume:'Retomar guarda',
   close:'Encerrar serviço',previous:'Encerrar livro'
@@ -9,10 +11,12 @@ const success={
 const sourceLabels={central:'Central',manual:'Manual',escala:'Escala'};
 const find=(role,action)=>role.actions.find(item=>item.action===action);
 
-export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,current,refresh,openBook,bookPending,openDeputy,deputyPending,openCommander,commanderPending}) {
+export function createDuty({node,div,pill,identity,localTime,civilLabel,command,readCrews,crewBlocked,crewChanged,current,refresh,openBook,bookPending,openDeputy,deputyPending,openCommander,commanderPending}) {
   let dialog, receipt, notice='', sending=false, dirty=false, expanded=false;
   let pastState;
   const time=iso=>localTime.format(new Date(iso));
+  const editor=createCrewEditor({node,div,button,status,current,command,civilLabel,
+    blocked:()=>!!receipt || !!dialog || crewBlocked?.(),changed:crewChanged});
   function button(label,css,click) {
     const b=node('button','duty-btn '+css,label);
     b.type='button';
@@ -32,6 +36,7 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     dirty=false;
   }
   function feedback(content) {
+    editor.feedback(content);
     if(notice)content.append(status(notice,'ok'));
     if(!receipt)return;
     const box=status('Envio em conferência · '+receipt.title+' de '+civilLabel(receipt.request.date)+
@@ -41,6 +46,10 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
   }
   function open(card,choice,recover=false) {
     if(dialog || !current() || (receipt && !recover))return;
+    if(editor.pending()){
+      editor.remind();
+      return;
+    }
     if(!recover && card.role==='adjunto' && deputyPending?.())return;
     if(!recover && card.role==='comandante_guarda' && choice.action==='close' && commanderPending?.())return;
     const book=['close','previous'].includes(choice.action);
@@ -282,6 +291,12 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     count.hidden=true;
     const block=node('details','duty-crew',node('summary','',node('span','','Guarnições de serviço'),count),list);
     let loading=false, loaded=false;
+    const report=div('crew-report');
+    block.insertBefore(report,list);
+    editor.attach(report,()=>{
+      loaded=false;
+      void fetchList();
+    });
     async function fetchList() {
       if(loading || loaded || !block.open || !current())return;
       loading=true;
@@ -309,11 +324,18 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
       count.hidden=false;
       const grid=div('crew-grid');
       for(const v of data.vehicles) {
-        const item=node('article','crew-item',div('crew-top',node('h3','',v.prefix),pill(sourceLabels[v.source]||'Sem previsão','grey')));
-        item.append(node('p','crew-key','Condutor'),node('strong','',v.driver||'Não informado'),
+        const heading=node('h3','',v.prefix);
+        const item=node('article','crew-item',div('crew-top',heading,pill(sourceLabels[v.source]||'Sem previsão','grey')));
+        item.append(div('crew-driver',node('span','crew-key','Condutor'),node('strong','',v.driver||'Não informado')),
           node('p','crew-key','Guarnição'));
         if(v.crew.length)item.append(node('ul','',...v.crew.map(m=>node('li','',m))));
         else item.append(node('p','duty-small','Sem integrantes informados.'));
+        if(v.edit){
+          const edit=button('Editar guarnição','crew-link',()=>editor.open(day,v));
+          edit.setAttribute('aria-label','Editar guarnição de '+v.prefix);
+          edit.setAttribute('aria-haspopup','dialog');
+          item.append(edit);
+        }
         grid.append(item);
       }
       list.append(grid.childElementCount?grid:node('p','duty-small','Nenhuma viatura operacional disponível.'));
@@ -370,6 +392,6 @@ export function createDuty({node,div,pill,identity,localTime,civilLabel,command,
     open({...card,date:team.date},choice);
     return true;
   }
-  return {render,crews,feedback,openDriverClose,openDeputyClose,openCommanderClose,pending:()=>!!receipt,busy:()=>!!dialog,unsaved:()=>!!receipt || dirty,
-    dispose(){dismiss();receipt=null;notice='';sending=false;pastState=null;}};
+  return {render,crews,feedback,openDriverClose,openDeputyClose,openCommanderClose,pending:()=>!!receipt || editor.pending(),busy:()=>!!dialog || editor.busy(),unsaved:()=>!!receipt || dirty || editor.unsaved(),
+    dispose(){editor.dispose();dismiss();receipt=null;notice='';sending=false;pastState=null;}};
 }

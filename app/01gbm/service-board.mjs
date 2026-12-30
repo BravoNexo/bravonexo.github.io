@@ -461,6 +461,19 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     }
     if(guard)void fillCounts();
   }
+  // An edited plan changes the people suggested for the next departure.
+  // Keep the other panels mounted and never rebuild an in-progress convoy.
+  function crewChanged(){
+    if(!live())return;
+    recentFleet=null;
+    reads.delete('fleet');
+    const part=blocks.get('fleet');
+    if(autoVtr.dirty() || panels.fleet.unsaved() || keepFleet(part))return;
+    retire(part);
+    autoVtr.invalidate();
+    if(autoVisible())syncFleet();
+    else if(part.el.open && !part.el.hidden)load(part,true);
+  }
   function dispose() {
     disposed=true;reads.clear();recentFleet=null;autoVtr.dispose();
     for(const part of blocks.values()){
@@ -472,7 +485,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     if(focusTeam)open.push('service');
     return {date:team.date,guard,mode,direction,open,focusTeam};
   }
-  return {root,start,go,dispose,capture,backWithin,read,warn,autoDirty:autoVtr.dirty,
+  return {root,start,go,dispose,capture,backWithin,read,warn,crewChanged,autoDirty:autoVtr.dirty,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
       !!root.querySelector('details[open][data-block="history"], details.duty-past[open], .vh-check input:checked') ||

@@ -23,6 +23,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'people-inside','people-search','people-history','people-write','people-receipt',
   'private-owner','private-inside','private-write','private-receipt',
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
+  'crew-edit','crew-search','crew-write','crew-receipt',
   'external-list','external-write','external-receipt',
   'service-review','book-list','book-drivers','book-edit','book-write','book-receipt',
   'commander-book','commander-write','commander-receipt',

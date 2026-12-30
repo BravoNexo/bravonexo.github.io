@@ -1,8 +1,8 @@
 import { createNavigation, cancelDialog } from './navigation.mjs?v=1.29.1';
-import { createServiceBoard } from './service-board.mjs?v=1.37';
+import { createServiceBoard } from './service-board.mjs?v=1.38';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.36';
+import { createSession } from './session.mjs?v=1.38';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.35';
 import {createDailyWindows} from './daily-windows.mjs?v=1.35';
@@ -19,7 +19,7 @@ import { createDriverBook } from './driver-book.mjs?v=1.8.1';
 import { createPeople } from './people.mjs?v=1.25';
 import { createVehiclePanel } from './vehicles.mjs?v=1.27';
 import { createPrivateVehicles } from './private-vehicles.mjs?v=1.25';
-import { createDuty } from './duty.mjs?v=1.11';
+import { createDuty } from './duty.mjs?v=1.38';
 import { renderCalendar } from './calendar.mjs?v=1.33.2';
 import { brasiliaToday, personalCalendar } from './calendar-data.mjs?v=1.33.2';
 import { createSwapEditor } from './swap-editor.mjs?v=1.3';
@@ -617,6 +617,8 @@ async function enter(restoring=false) {
     duty=createDuty({node,div,pill,identity,localTime,civilLabel,
       command:operational,
       readCrews:()=>session.read('crews'),
+      crewBlocked:()=>!!pendingAccess() || !!board?.autoDirty() || !!servicePanels.fleet?.unsaved(),
+      crewChanged:()=>board?.crewChanged(),
       current:()=>gen===generation && active?.area==='service' && active.view==='service',
       openBook:()=>serviceContext.go('book'),
       bookPending:()=>servicePanels.book?.pending(),
