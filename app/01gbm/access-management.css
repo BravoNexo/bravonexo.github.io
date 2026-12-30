@@ -69,3 +69,39 @@
   .bn-ac-modal .bn-ac-controls{margin:0;display:grid}
   .bn-ac-area{gap:8px}
 }
+.bn-ac-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,440px);background:#dfe9f1;padding:4px;border-radius:12px}
+.bn-ac-tabs .bn-ac-btn{border-color:transparent;background:transparent;color:#3b5871;line-height:1.25;padding:8px 6px}
+.bn-ac-tabs .bn-ac-btn[aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 3px #19364d21}
+.bn-ac-batch{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap}
+.bn-ac-batch .bn-ac-field{flex:1 1 200px}
+.bn-ac-batch small{flex-basis:100%}
+.bn-ac-batch+div:empty{display:none}
+.bn-ac-choice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 12px;align-items:center;border-top:1px solid #e4edf3;padding:11px 6px;cursor:pointer}
+.bn-ac-choice:has(:checked){background:#e9f7f4}
+.bn-ac-choice:has(:disabled){cursor:default}
+.bn-ac-choice input{margin:0;width:20px;height:20px;accent-color:var(--accent);cursor:inherit}
+.bn-ac-choice input:focus-visible{outline:2px solid #168597!important}
+.bn-ac-choice .pill{max-width:100%;overflow-wrap:anywhere}
+.bn-ac .bn-ac-existing{color:#79510a;display:block;font-weight:600}
+.bn-ac-batch-footer{color:var(--navy);font-size:14px;z-index:1}
+.bn-ac-btn.main.negative{background:#ab2828;border-color:#ab2828}
+.bn-ac-btn.main.negative:hover:enabled{background:#8b1717}
+.bn-ac-review .bn-ac-names{max-height:26dvh;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;gap:7px;padding-block:3px}
+@media(max-width:750px){
+  .bn-ac-tabs{width:100%}
+  .bn-ac-search,.bn-ac-batch{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:7px}
+  .bn-ac-search .bn-ac-btn,.bn-ac-batch .bn-ac-btn{min-height:42px;font-size:13px;line-height:1.2;padding:5px}
+  .bn-ac-batch small{grid-column:1/-1}
+  .bn-ac-batch select{padding-inline:5px;font-size:15px}
+  .bn-ac-choice{grid-template-columns:auto minmax(0,1fr);padding:10px 4px}
+  .bn-ac-choice input{grid-row:span 2}
+  .bn-ac-choice .pill{grid-column:2}
+  .bn-ac-batch-footer .bn-ac-controls{display:grid;grid-template-columns:auto 1fr;width:100%}
+  .bn-ac-batch-footer .bn-ac-btn{padding:6px;line-height:1.25;min-height:44px}
+}
+@media(max-width:365px){
+  .bn-ac-batch-footer .bn-ac-controls{grid-template-columns:1fr 1.15fr}
+  .bn-ac-batch,.bn-ac-search{grid-template-columns:minmax(0,1fr) 88px}
+  .bn-ac-batch .bn-ac-btn,.bn-ac-search .bn-ac-btn{font-size:12px}
+  .bn-ac-batch select{font-size:14px}
+}

@@ -56,20 +56,29 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     if(error?.code==='STALE')return 'Esta configuração mudou. Reabra o militar para conferir as permissões atuais.';
     return 'Não foi possível consultar as permissões agora.';
   }
-  function list(){
+  function list(app=false,notice='',tone='ok'){
     if(!current()||!canLeave())return;
+    clearTimeout(timer); ++sequence;
     root.scrollIntoView({block:'start'});
     changed=false;
+    const centralTab=button('Permissões da Central',()=>{if(app)list();});
+    const appTab=button('Acesso ao Unificado',()=>{if(!app)list(true);});
+    centralTab.setAttribute('aria-pressed',String(!app));
+    appTab.setAttribute('aria-pressed',String(app));
+    const tabs=div('bn-ac-tabs',centralTab,appTab);
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de acesso');
     const input=node('input','');
     input.type='search';input.placeholder='Digite o nome ou RG';input.autocomplete='off';input.maxLength=120;
     input.value=search;
     const count=node('strong',''),rows=div('bn-ac-rows'),feedback=div('');
     const more=button('Carregar mais',()=>query(cursor));
     const summary=div('bn-ac-summary',count,node('small','','Em ordem de antiguidade'));
-    const card=div('bn-ac-card',div('bn-ac-top',field('Buscar militar',input),
+    const card=div('bn-ac-card',div('bn-ac-top bn-ac-search',field('Buscar militar',input),
       button('Voltar à Central',back)),summary,rows,feedback,more);
-    root.replaceChildren(message('Minha escala, Meu RAS, Minhas permutas e Serviço ficam disponíveis para todos do piloto. Só as áreas autorizadas aparecem na Central.'),
-      card);
+    const hint=app?'A liberação do app mantém as permissões atuais da Central.':
+      'Minha escala, Meu RAS, Minhas permutas e Serviço ficam disponíveis para todos do piloto. Só as áreas autorizadas aparecem na Central.';
+    root.replaceChildren(tabs,message(hint),...(notice?[message(notice,tone)]:[]),card);
+    const batch=app?appSelection(rows):null;
     let cursor=null;
     const result=row=>{
       const label=row.protected?'Administrador principal':statuses[row.status]||
@@ -83,36 +92,145 @@ export function createAccessManagement({node,div,pill,command,current,back}){
       }
       return line;
     };
-    async function query(after=null){
-      const t=++sequence;
+    function prepare(after){
       more.hidden=true; feedback.replaceChildren(message('Consultando o efetivo…'));
       if(!after){rows.replaceChildren();count.textContent='';}
+      batch?.loading(!after);
+    }
+    async function query(after=null){
+      const t=++sequence;
+      prepare(after);
       try{
-        const data=await command('access-list',{search:search.trim(),cursor:after});
+        const data=await command(app?'access-app-list':'access-list',{search:search.trim(),cursor:after});
         if(!valid(t))return;
-        rows.append(...data.items.map(result));
+        feedback.replaceChildren();
+        if(batch)batch.loaded(data.items);
+        else rows.append(...data.items.map(result));
         cursor=data.nextCursor;
         more.hidden=!cursor;
         count.textContent=rows.childElementCount+' de '+data.total+(data.total===1?' militar':' militares');
-        feedback.replaceChildren();
         if(!data.total)feedback.append(message('Nenhum militar encontrado.'));
       }catch(error){
-        if(valid(t))feedback.replaceChildren(message(errorText(error),'error'),button('Tentar novamente',()=>query(after)));
+        if(!valid(t))return;
+        batch?.loaded([]);
+        feedback.replaceChildren(message(errorText(error),'error'),button('Tentar novamente',()=>query(after)));
       }
     }
     input.addEventListener('input',()=>{
-      clearTimeout(timer); ++sequence;search=input.value;
-      rows.replaceChildren();count.textContent='';more.hidden=true;feedback.replaceChildren();
+      clearTimeout(timer);++sequence;search=input.value;
+      prepare(null);
       timer=setTimeout(()=>{if(current()&&root?.contains(input))void query();},260);
     });
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(timer);void query();}});
     void query();
   }
+  function appSelection(rows){
+    // Selection spans searches and pages but belongs only to this screen and session.
+    const selected=new Map(),visible=[],limit=50;
+    let enabled=true,loading=false;
+    const mode=select('Ação no aplicativo',{grant:'Liberar acesso',revoke:'Suspender acesso'},'grant');
+    const mark=button('Selecionar disponíveis',()=>{
+      for(const {row} of visible)if(eligible(row))selected.set(row.id,row);
+      refresh();
+    });
+    const alert=div(''),tip=node('small','');
+    const actions=div('bn-ac-batch',field('Ação no aplicativo',mode),mark,tip);
+    rows.before(actions,alert);
+    const counter=node('strong',''),clear=button('Limpar seleção',()=>{selected.clear();refresh();});
+    const review=button('',()=>reviewApp(),'main');
+    const footer=div('bn-ac-footer bn-ac-batch-footer',counter,div('bn-ac-controls',clear,review));
+    counter.setAttribute('aria-live','polite');
+    root.append(footer);
+    mode.addEventListener('change',()=>{
+      if(!canLeave()){mode.value=enabled?'grant':'revoke';return;}
+      enabled=mode.value==='grant';selected.clear();refresh();
+    });
+    function eligible(row){
+      return row.protected===false && row.id && row.rg && Number.isSafeInteger(row.appRevision) && row.appRevision>=0 &&
+        (enabled?row.canGrant===true && row.appEnabled===false:row.canRevoke===true && row.appEnabled===true);
+    }
+    function refresh(){
+      changed=selected.size>0;
+      const remaining=visible.filter(({row})=>eligible(row)&&!selected.has(row.id)).length;
+      mark.disabled=loading || !remaining || selected.size+remaining>limit;
+      mark.textContent=remaining?'Selecionar disponíveis ('+remaining+')':'Selecionar disponíveis';
+      tip.textContent=selected.size+remaining>limit?'O limite é de 50 militares por vez. Marque os nomes individualmente.':
+        'A busca mantém sua seleção. Até 50 militares por vez.';
+      footer.hidden=!changed;
+      review.disabled=loading||!changed;
+      review.textContent=enabled?'Revisar liberação':'Revisar suspensão';
+      review.classList.toggle('negative',!enabled);
+      counter.textContent=selected.size+(selected.size===1?' selecionado':' selecionados');
+      for(const {box,row} of visible){
+        box.checked=selected.has(row.id);
+        box.disabled=!eligible(row)||(!box.checked&&selected.size>=limit);
+      }
+    }
+    function append(row){
+      const box=node('input','');box.type='checkbox';
+      box.setAttribute('aria-label',nameOf(row));
+      const name=node('span','bn-ac-person',node('strong','',row.name),
+        node('small','',[row.rg?'RG '+row.rg:'',row.unit].filter(Boolean).join(' · ')));
+      if(row.centralActive)name.append(node('small','bn-ac-existing','Já tem permissões ativas na Central'));
+      const label=row.protected?'Administrador principal':row.appEnabled?'App liberado':row.appRevision?'App suspenso':'Sem acesso ao app';
+      if(!row.protected && statuses[row.status])name.append(node('small','',statuses[row.status]));
+      const entry=node('label','bn-ac-choice',box,name,pill(label,row.protected?'blue':row.appEnabled?'':'bn-ac-muted'));
+      box.addEventListener('change',()=>{
+        if(!box.checked)selected.delete(row.id);
+        else if(eligible(row)&&selected.size<limit)selected.set(row.id,row);
+        refresh();
+      });
+      visible.push({box,row});rows.append(entry);
+    }
+    function reviewApp(){
+      if(!current()||blocked()||dialog?.open||loading||!changed)return;
+      const people=[...selected.values()];
+      if(!people.length||people.length>limit||!people.every(eligible))return;
+      const targets=people.map(({id,rg,appRevision:revision})=>({id,rg,revision}));
+      const title=enabled?'Liberar acesso':'Suspender acesso';
+      const count=people.length+(people.length===1?' militar':' militares');
+      const names=node('ul','bn-ac-names',...people.map(row=>node('li','',nameOf(row),row.centralActive?
+        node('small','bn-ac-existing','Central já autorizada'):'')));
+      const description=div('bn-ac-review',message(enabled?
+        'O acesso ao Unificado inclui as áreas pessoais e Serviço. As permissões já ativas na Central também serão respeitadas.':
+        'Os selecionados perderão o acesso ao Unificado. As contas, as permissões da Central e os demais aplicativos serão mantidos.',
+        !enabled||people.some(p=>p.centralActive)?'warn':''),names);
+      confirmChange({title,subject:'BravoNexo Unificado · '+count,description,t:sequence,danger:!enabled,
+        submit:(requestId,reason,receipt)=>receipt?command('access-app-receipt',{requestId}):
+          command('access-app-save',{requestId,reason,enabled,targets}),
+        matches:r=>r.status!=='saved'||(r.enabled===enabled&&r.count===people.length),
+        complete:result=>{
+          changed=false;
+          if(result.status==='conflict')list(true,'A situação de um ou mais militares mudou. Nenhum acesso foi alterado neste envio. Revise a lista e selecione novamente.','warn');
+          else list(true,(enabled?'Acesso ao Unificado liberado para ':'Acesso ao Unificado suspenso para ')+count+'.');
+        }});
+    }
+    return {
+      loading(resetRows){
+        loading=true;
+        if(resetRows)visible.length=0;
+        refresh();
+      },
+      loaded(items){
+        loading=false;
+        for(const row of items){
+          const prior=selected.get(row.id)||[...selected.values()].find(p=>p.rg===row.rg);
+          if(prior&&(row.id!==prior.id||!eligible(row)||row.appRevision!==prior.appRevision||row.rg!==prior.rg||
+              row.name!==prior.name||row.centralActive!==prior.centralActive)){
+            selected.delete(prior.id);
+            alert.replaceChildren(message('Um cadastro selecionado mudou e saiu da seleção. Confira os nomes antes de confirmar.','warn'));
+          }
+          append(row);
+        }
+        refresh();
+      }
+    };
+  }
   async function detail(target,notice='',tone='ok',focusArea=null){
     clearTimeout(timer);
     const t=++sequence;
     changed=false;
-    const goList=button('Voltar à lista',list);
+    const goList=button('Voltar à lista',()=>list());
     goList.dataset.accessList='';
     root.replaceChildren(goList,message('Conferindo os acessos do militar…'));
     try{
@@ -238,77 +356,87 @@ export function createAccessManagement({node,div,pill,command,current,back}){
         if(total)description.append(message('Atenção! Salvar suspende todos os acessos atuais à Central. Será preciso reativar cada área desejada.','warn'));
         else description.append(message(allowed.checked?'A ativação de cada área será feita separadamente.':'O militar ficará sem acesso à Central.'));
       }
-      const reason=node('input','');
-      reason.autocomplete='off';reason.maxLength=300;reason.required=true;
-      reason.placeholder='Informe o motivo da alteração';
-      const report=div(''),cancel=button('Voltar',()=>modal.close()),confirm=button(title,()=>send(false),'main');
-      const controls=div('bn-ac-controls',cancel,confirm);
-      const heading=node('h2','',title);
-      heading.id='bn-ac-confirm';
-      const modal=node('dialog','bn-ac-modal',heading,node('p','bn-ac-target',nameOf(user)),description,
-        field('Motivo para o histórico',reason),report,controls);
-      dialog=modal;
-      modal.setAttribute('aria-labelledby',heading.id);
-      confirm.disabled=true;
-      reason.addEventListener('input',()=>{
-        const invalid=/[<>\p{C}]/u.test(reason.value);
-        confirm.disabled=!reason.value.trim()||invalid;
-        report.replaceChildren(...(invalid?[message('Retire os caracteres especiais do motivo.','warn')]:[]));
-      });
-      modal.addEventListener('cancel',e=>{if(blocked())e.preventDefault();});
-      modal.addEventListener('close',()=>{modal.remove();if(dialog===modal)dialog=null;});
-      root.append(modal);modal.showModal();reason.focus();
-      async function send(receipt){
-        if(!valid(t)||busy||!modal.open||receipt!==!!pending)return;
-        const kind=area?'activation':'plan';
-        if(!receipt){
-          if(confirm.disabled||!reason.value.trim())return;
-          pending={kind,id:user.id,requestId:crypto.randomUUID()};
-        }
-        const request=pending;
-        const data={...target,requestId:request.requestId,reason:reason.value.trim()};
-        if(area)Object.assign(data,{area:area.code,planRevision:user.revision,activationRevision:area.activationRevision,active});
-        else Object.assign(data,{revision:user.revision,level:level.value,enabled:allowed.checked,
-          permissions:fields.map(({area,box})=>({area:area.code,view:box.value!=='none',edit:box.value==='edit'}))});
-        busy=true;reason.disabled=cancel.disabled=confirm.disabled=true;
-        controls.hidden=true;
-        report.replaceChildren(message(receipt?'Consultando a confirmação…':'Salvando…'));
-        try{
-          const result=await command(receipt?'access-receipt':area?'access-activate':'access-save',receipt?request:data);
-          if(!valid(t))return;
-          if(result?.requestId!==request.requestId||result.id!==request.id||
-            !['saved','conflict','not_found'].includes(result.status))throw Error();
-          pending=null;busy=false;
-          if(result.status==='not_found'){
-            report.replaceChildren(message('A tentativa foi encerrada sem gravação. Revise antes de tentar novamente.','warn'));
-            controls.replaceChildren(cancel);controls.hidden=cancel.disabled=false;return;
-          }
-          modal.close();
+      confirmChange({title,subject:nameOf(user),description,t,
+        submit:(requestId,reason,receipt)=>{
+          if(receipt)return command('access-receipt',{requestId,id:user.id,kind:area?'activation':'plan'});
+          const data={...target,requestId,reason};
+          if(area)Object.assign(data,{area:area.code,planRevision:user.revision,activationRevision:area.activationRevision,active});
+          else Object.assign(data,{revision:user.revision,level:level.value,enabled:allowed.checked,
+            permissions:fields.map(({area,box})=>({area:area.code,view:box.value!=='none',edit:box.value==='edit'}))});
+          return command(area?'access-activate':'access-save',data);
+        },
+        matches:result=>result.id===user.id,
+        complete:result=>{
           if(result.status==='conflict'){
-            await detail(target,'A configuração mudou em outra sessão. Nenhuma alteração deste envio foi aplicada. Confira a versão atual.','warn');
-          }else{
-            const notice=area?rightName(area)+(active?' ativada.':' desativada.'):
-              !allowed.checked?'Acesso à Central desabilitado.':waiting?'Plano salvo. Aguarde o primeiro acesso para ativar as áreas.':
-              'Plano salvo. Ative as áreas que deseja liberar.';
-            await detail(target,notice,'ok',area?.code);
+            return detail(target,'A configuração mudou em outra sessão. Nenhuma alteração deste envio foi aplicada. Confira a versão atual.','warn');
           }
-        }catch(error){
-          if(!valid(t))return;
-          busy=false;
-          if(!receipt&&['INVALID','NOT_SENT','MODULE_DENIED','STALE'].includes(error?.code)){
-            pending=null;
-            const msg=error.code==='INVALID'?'Revise os dados e o motivo.':error.code==='NOT_SENT'?
-              'A solicitação parou antes do envio. Revise e tente novamente.':errorText(error);
-            report.replaceChildren(message(msg,'error'));
-            controls.replaceChildren(cancel);controls.hidden=cancel.disabled=false;
-          }else{
-            report.replaceChildren(message('A confirmação ainda não chegou. Consulte a tentativa original para evitar um novo envio.','warn'),
-              node('small','','Referência '+request.requestId));
-            controls.replaceChildren(button('Consultar resultado',()=>send(true),'main'));
-            controls.hidden=false;
-          }
-        }
+          const notice=area?rightName(area)+(active?' ativada.':' desativada.'):
+            !allowed.checked?'Acesso à Central desabilitado.':waiting?'Plano salvo. Aguarde o primeiro acesso para ativar as áreas.':
+            'Plano salvo. Ative as áreas que deseja liberar.';
+          return detail(target,notice,'ok',area?.code);
+        }});
+    }
+  }
+  function confirmChange({title,subject,description,t,submit,matches,complete,danger=false}){
+    const reason=node('input','');
+    reason.autocomplete='off';reason.maxLength=300;reason.required=true;
+    reason.placeholder='Informe o motivo da alteração';
+    const report=div(''),cancel=button('Voltar',()=>modal.close()),confirm=button(title,()=>send(false),danger?'main negative':'main');
+    const controls=div('bn-ac-controls',cancel,confirm);
+    const heading=node('h2','',title);
+    heading.id='bn-ac-confirm';
+    const modal=node('dialog','bn-ac-modal',heading,node('p','bn-ac-target',subject),description,
+      field('Motivo para o histórico',reason),report,controls);
+    dialog=modal;
+    modal.setAttribute('aria-labelledby',heading.id);
+    confirm.disabled=true;
+    reason.addEventListener('input',()=>{
+      const invalid=/[<>\p{C}]/u.test(reason.value);
+      confirm.disabled=!reason.value.trim()||invalid;
+      report.replaceChildren(...(invalid?[message('Retire os caracteres especiais do motivo.','warn')]:[]));
+    });
+    modal.addEventListener('cancel',e=>{if(blocked())e.preventDefault();});
+    modal.addEventListener('close',()=>{modal.remove();if(dialog===modal)dialog=null;});
+    root.append(modal);modal.showModal();reason.focus();
+    async function send(receipt){
+      if(!valid(t)||busy||!modal.open||receipt!==!!pending)return;
+      if(!receipt){
+        if(confirm.disabled||!reason.value.trim())return;
+        pending=crypto.randomUUID();
       }
+      const requestId=pending;
+      busy=true;reason.disabled=cancel.disabled=confirm.disabled=true;
+      controls.hidden=true;
+      report.replaceChildren(message(receipt?'Consultando a confirmação…':'Salvando…'));
+      let result;
+      try{
+        result=await submit(requestId,reason.value.trim(),receipt);
+        if(!valid(t))return;
+        if(result?.requestId!==requestId||!['saved','conflict','not_found'].includes(result.status)||!matches(result))throw Error();
+      }catch(error){
+        if(!valid(t))return;
+        busy=false;
+        if(!receipt&&['INVALID','NOT_SENT','MODULE_DENIED','STALE'].includes(error?.code)){
+          pending=null;
+          const msg=error.code==='INVALID'?'Revise os dados e o motivo.':error.code==='NOT_SENT'?
+            'A solicitação parou antes do envio. Revise e tente novamente.':errorText(error);
+          report.replaceChildren(message(msg,'error'));
+          controls.replaceChildren(cancel);controls.hidden=cancel.disabled=false;
+        }else{
+          report.replaceChildren(message('A confirmação ainda não chegou. Consulte a tentativa original para evitar um novo envio.','warn'),
+            node('small','','Referência '+requestId));
+          controls.replaceChildren(button('Consultar resultado',()=>send(true),'main'));
+          controls.hidden=false;
+        }
+        return;
+      }
+      pending=null;busy=false;
+      if(result.status==='not_found'){
+        report.replaceChildren(message('A tentativa foi encerrada sem gravação. Revise antes de tentar novamente.','warn'));
+        controls.replaceChildren(cancel);controls.hidden=cancel.disabled=false;return;
+      }
+      modal.close();
+      await complete(result);
     }
   }
   function render(content){
