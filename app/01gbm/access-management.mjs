@@ -1,9 +1,21 @@
-import {renderAccessMonitor} from './access-monitor.mjs?v=1.42';
+import {renderAccessMonitor} from './access-monitor.mjs?v=1.43';
 
 // The Central owns both the plan and each activation. Nothing is persisted in the browser.
 const levels={consulta:'Consulta',editor:'Editor',administrador:'Administrador'};
 const statuses={pending_first_access:'Primeiro acesso pendente',blocked:'Conta bloqueada',
   outside_unit:'Fora da unidade',missing_binding:'Sem vínculo'};
+const rasLabels={ready:'RAS compatível',missing:'RAS sem cadastro',mismatch:'RAS divergente',
+  duplicate:'RAS duplicado',blocked:'RAS bloqueado',unavailable:'RAS indisponível'};
+const appActions={
+  grant:{enabled:true,title:'Liberar acesso',review:'Revisar liberação',success:'Acesso ao Unificado liberado para ',
+    description:'O acesso ao Unificado inclui as áreas pessoais e Serviço. As permissões já ativas na Central também serão respeitadas.'},
+  preauthorize:{pre:true,enabled:true,title:'Pré-autorizar',review:'Revisar pré-autorização',success:'Pré-autorização registrada para ',
+    description:'Após concluir o primeiro acesso, o militar poderá entrar no Unificado se o vínculo, o contato e a unidade continuarem válidos. As permissões da Central serão mantidas.'},
+  withdraw:{pre:true,enabled:false,title:'Retirar pré-autorização',review:'Revisar retirada',success:'Pré-autorização retirada para ',
+    description:'Concluir o primeiro acesso deixará de liberar o Unificado automaticamente. As contas e as permissões da Central serão mantidas.'},
+  revoke:{enabled:false,title:'Suspender acesso',review:'Revisar suspensão',success:'Acesso ao Unificado suspenso para ',
+    description:'Os selecionados perderão o acesso ao Unificado. As contas, as permissões da Central e os demais aplicativos serão mantidos.'}
+};
 const readOnly=new Set(['ras.fila','ras.oportunidades','ras.saldos','ras.relatorios','guarda.movimentacoes','viaturas.livro']);
 const notes={
   'escalas.montagem':'Inclui Serviços Extras.',
@@ -101,7 +113,32 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     refreshMonitor=load;
     void load();
   }
-  function list(app=false,notice='',tone='ok'){
+  function appFilters(initial,input,apply){
+    const unit=select('Unidade',{'':'Todas','1º GBM':'1º GBM','DBM 1/1':'DBM 1/1',other:'Outros registros'},initial.unit||'');
+    const rank=select('Posto/graduação',{'':'Todos'},'');
+    if(initial.rank)rank.add(new Option(initial.rank,initial.rank,false,true));
+    unit.className='bn-ac-unit';rank.className='bn-ac-rank';
+    const pre=node('input','bn-ac-preonly');
+    pre.type='checkbox';pre.checked=initial.preauthorized===true;
+    for(const control of [unit,rank,pre])control.addEventListener('change',apply);
+    const clear=button('Limpar filtros',()=>{
+      input.value=unit.value=rank.value='';pre.checked=false;
+      apply();
+    });
+    return {
+      panel:div('bn-ac-filters',field('Unidade',unit),field('Posto/graduação',rank),
+        node('label','bn-ac-toggle',pre,'Só pré-autorizados'),clear),
+      values:()=>({unit:unit.value,rank:rank.value,...(pre.checked?{preauthorized:true}:{})}),
+      update(ranks){
+        // Retain an active filter even if the last person with this rank has left.
+        const active=rank.value,options=new Set(ranks);
+        if(active)options.add(active);
+        rank.replaceChildren(new Option('Todos',''),...Array.from(options,r=>new Option(r,r)));
+        rank.value=active;
+      }
+    };
+  }
+  function list(app=false,notice='',tone='ok',initial={}){
     if(!current()||!canLeave())return;
     clearTimeout(timer); ++sequence;
     root.scrollIntoView({block:'start'});
@@ -116,10 +153,14 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     const summary=div('bn-ac-summary',count,node('small','','Em ordem de antiguidade'));
     const card=div('bn-ac-card',div('bn-ac-top bn-ac-search',field('Buscar militar',input),
       button('Voltar à Central',back)),summary,rows,feedback,more);
-    const hint=app?'A liberação do app mantém as permissões atuais da Central.':
-      'Minha escala, Meu RAS, Minhas permutas e Serviço ficam disponíveis para todos do piloto. Só as áreas autorizadas aparecem na Central.';
+    const hint=app?'A liberação do Unificado mantém as permissões da Central. A compatibilidade com o RAS é verificada separadamente.':
+      'Minha escala, Meu RAS, Minhas permutas e Serviço ficam disponíveis para quem tem acesso ao Unificado. Só as áreas autorizadas aparecem na Central.';
     root.replaceChildren(tabs,message(hint),...(notice?[message(notice,tone)]:[]),card);
-    const batch=app?appSelection(rows):null;
+    const filters=app?appFilters(initial,input,()=>{
+      clearTimeout(timer);search=input.value;void query();
+    }):null;
+    if(filters)summary.before(filters.panel);
+    const batch=app?appSelection(rows,filters):null;
     let cursor=null;
     const result=row=>{
       const label=row.protected?'Administrador principal':statuses[row.status]||
@@ -142,10 +183,13 @@ export function createAccessManagement({node,div,pill,command,current,back}){
       const t=++sequence;
       prepare(after);
       try{
-        const data=await command(app?'access-app-list':'access-list',{search:search.trim(),cursor:after});
+        const data=await command(app?'access-app-list':'access-list',{search:search.trim(),cursor:after,...filters?.values()});
         if(!valid(t))return;
         feedback.replaceChildren();
-        if(batch)batch.loaded(data.items);
+        if(batch){
+          filters.update(data.ranks);
+          batch.loaded(data.items);
+        }
         else rows.append(...data.items.map(result));
         cursor=data.nextCursor;
         more.hidden=!cursor;
@@ -153,7 +197,6 @@ export function createAccessManagement({node,div,pill,command,current,back}){
         if(!data.total)feedback.append(message('Nenhum militar encontrado.'));
       }catch(error){
         if(!valid(t))return;
-        batch?.loaded([]);
         feedback.replaceChildren(message(errorText(error),'error'),button('Tentar novamente',()=>query(after)));
       }
     }
@@ -165,11 +208,12 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(timer);void query();}});
     void query();
   }
-  function appSelection(rows){
+  function appSelection(rows,filters){
     // Selection spans searches and pages but belongs only to this screen and session.
     const selected=new Map(),visible=[],limit=50;
-    let enabled=true,loading=false;
-    const mode=select('Ação no aplicativo',{grant:'Liberar acesso',revoke:'Suspender acesso'},'grant');
+    let action='grant',loading=false;
+    const mode=select('Ação no aplicativo',{grant:'Liberar acesso',preauthorize:'Pré-autorizar para o primeiro login',
+      withdraw:'Retirar pré-autorização',revoke:'Suspender acesso'},action);
     const mark=button('Selecionar disponíveis',()=>{
       for(const {row} of visible)if(eligible(row))selected.set(row.id,row);
       refresh();
@@ -177,48 +221,79 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     const alert=div(''),tip=node('small','');
     const actions=div('bn-ac-batch',field('Ação no aplicativo',mode),mark,tip);
     rows.before(actions,alert);
-    const counter=node('strong',''),clear=button('Limpar seleção',()=>{selected.clear();refresh();});
+    const counter=node('strong',''),outside=node('small',''),clear=button('Limpar seleção',()=>{selected.clear();refresh();});
     const review=button('',()=>reviewApp(),'main');
-    const footer=div('bn-ac-footer bn-ac-batch-footer',counter,div('bn-ac-controls',clear,review));
+    const footer=div('bn-ac-footer bn-ac-batch-footer',div('bn-ac-person',counter,outside),div('bn-ac-controls',clear,review));
     counter.setAttribute('aria-live','polite');
     root.append(footer);
     mode.addEventListener('change',()=>{
-      if(!canLeave()){mode.value=enabled?'grant':'revoke';return;}
-      enabled=mode.value==='grant';selected.clear();refresh();
+      if(!canLeave()){mode.value=action;return;}
+      action=mode.value;selected.clear();refresh();
     });
+    const revision=row=>appActions[action].pre?row.preRevision:row.appRevision;
+    // A residual authorization and an older app admission can share an RG
+    // or account. Only compare records that belong to the active operation.
+    function otherOperation(row){
+      const app=row.canGrant||row.canRevoke,pre=row.canPreauthorize||row.canWithdraw;
+      return appActions[action].pre?app&&!pre:pre&&!app;
+    }
+    const isSelected=row=>eligible(row)&&selected.get(row.id)?.rg===row.rg;
     function eligible(row){
-      return row.protected===false && row.id && row.rg && Number.isSafeInteger(row.appRevision) && row.appRevision>=0 &&
-        (enabled?row.canGrant===true && row.appEnabled===false:row.canRevoke===true && row.appEnabled===true);
+      if(row.protected!==false||!row.id||!row.rg||!Number.isSafeInteger(revision(row))||revision(row)<0)return false;
+      switch(action){
+        case 'grant':return row.canGrant===true && row.status==='ready' && row.appEnabled===false;
+        case 'revoke':return row.canRevoke===true && row.appEnabled===true && row.appRevision>0;
+        case 'preauthorize':return row.canPreauthorize===true && row.status==='pending_first_access' &&
+          row.appEnabled===false && row.preauthorized===false;
+        case 'withdraw':return row.canWithdraw===true && row.preauthorized===true && row.preRevision>0;
+        default:return false;
+      }
     }
     function refresh(){
       changed=selected.size>0;
+      const {enabled,review:label}=appActions[action];
       const remaining=visible.filter(({row})=>eligible(row)&&!selected.has(row.id)).length;
       mark.disabled=loading || !remaining || selected.size+remaining>limit;
       mark.textContent=remaining?'Selecionar disponíveis ('+remaining+')':'Selecionar disponíveis';
-      tip.textContent=selected.size+remaining>limit?'O limite é de 50 militares por vez. Marque os nomes individualmente.':
-        'A busca mantém sua seleção. Até 50 militares por vez.';
+      tip.textContent=(action==='preauthorize'?'Acesso liberado somente após confirmar a identidade e entrar. ':'')+
+        (selected.size+remaining>limit?'O limite é de 50 militares por vez. Marque os nomes individualmente.':
+          'A seleção é mantida entre buscas, filtros e páginas. Até 50 militares por vez.');
       footer.hidden=!changed;
       review.disabled=loading||!changed;
-      review.textContent=enabled?'Revisar liberação':'Revisar suspensão';
+      review.textContent=label;
       review.classList.toggle('negative',!enabled);
       counter.textContent=selected.size+(selected.size===1?' selecionado':' selecionados');
+      const hidden=selected.size-visible.filter(({row})=>isSelected(row)).length;
+      outside.hidden=loading||hidden<=0;
+      outside.textContent=hidden+' fora da lista visível';
       for(const {box,row} of visible){
-        box.checked=selected.has(row.id);
-        box.disabled=!eligible(row)||(!box.checked&&selected.size>=limit);
+        box.checked=isSelected(row);
+        box.disabled=loading||!eligible(row)||(!box.checked&&selected.size>=limit);
       }
     }
+    function rasBadge(row){
+      const status=Object.hasOwn(rasLabels,row.rasStatus)?row.rasStatus:'unavailable';
+      const badge=pill(rasLabels[status],'bn-ac-ras');
+      badge.dataset.status=status;
+      return badge;
+    }
+    const preBadge=row=>row.preStale?pill('Pré-autorização a rever','bn-ac-pre-stale'):pill('Pré-autorizado','blue');
+    const profile=row=>[row.rg?'RG '+row.rg:'',row.unit,row.rank].filter(Boolean).join(' · ');
     function append(row){
       const box=node('input','');box.type='checkbox';
       box.setAttribute('aria-label',nameOf(row));
-      const name=node('span','bn-ac-person',node('strong','',row.name),
-        node('small','',[row.rg?'RG '+row.rg:'',row.unit].filter(Boolean).join(' · ')));
+      const name=node('span','bn-ac-person',node('strong','',row.name),node('small','',profile(row)));
       if(row.centralActive)name.append(node('small','bn-ac-existing','Já tem permissões ativas na Central'));
       const label=row.protected?'Administrador principal':row.appEnabled?'App liberado':row.appRevision?'App suspenso':'Sem acesso ao app';
       if(!row.protected && statuses[row.status])name.append(node('small','',statuses[row.status]));
-      const entry=node('label','bn-ac-choice',box,name,pill(label,row.protected?'blue':row.appEnabled?'':'bn-ac-muted'));
+      const badges=node('span','bn-ac-badges');
+      if(!row.preauthorized||row.protected||row.appEnabled||row.appRevision)badges.append(pill(label,row.protected?'blue':row.appEnabled?'':'bn-ac-muted'));
+      if(row.preauthorized)badges.append(preBadge(row));
+      badges.append(rasBadge(row));
+      const entry=node('label','bn-ac-choice',box,name,badges);
       box.addEventListener('change',()=>{
-        if(!box.checked)selected.delete(row.id);
-        else if(eligible(row)&&selected.size<limit)selected.set(row.id,row);
+        if(!box.checked&&isSelected(row))selected.delete(row.id);
+        else if(box.checked&&eligible(row)&&selected.size<limit)selected.set(row.id,row);
         refresh();
       });
       visible.push({box,row});rows.append(entry);
@@ -227,23 +302,30 @@ export function createAccessManagement({node,div,pill,command,current,back}){
       if(!current()||blocked()||dialog?.open||loading||!changed)return;
       const people=[...selected.values()];
       if(!people.length||people.length>limit||!people.every(eligible))return;
-      const targets=people.map(({id,rg,appRevision:revision})=>({id,rg,revision}));
-      const title=enabled?'Liberar acesso':'Suspender acesso';
+      const targets=people.map(row=>({id:row.id,rg:row.rg,revision:revision(row)}));
+      const {pre,enabled,title,description:effect,success}=appActions[action];
       const count=people.length+(people.length===1?' militar':' militares');
-      const names=node('ul','bn-ac-names',...people.map(row=>node('li','',nameOf(row),row.centralActive?
-        node('small','bn-ac-existing','Central já autorizada'):'')));
-      const description=div('bn-ac-review',message(enabled?
-        'O acesso ao Unificado inclui as áreas pessoais e Serviço. As permissões já ativas na Central também serão respeitadas.':
-        'Os selecionados perderão o acesso ao Unificado. As contas, as permissões da Central e os demais aplicativos serão mantidos.',
-        !enabled||people.some(p=>p.centralActive)?'warn':''),names);
+      const names=node('ul','bn-ac-names',...people.map(row=>node('li','',row.name,node('small','',profile(row)),
+        row.centralActive?node('small','bn-ac-existing','Central já autorizada'):'',
+        row.preStale?preBadge(row):'',
+        row.rasStatus!=='ready'?rasBadge(row):'')));
+      const description=div('bn-ac-review',message(effect,!enabled||people.some(p=>p.centralActive)?'warn':''));
+      if(people.some(row=>row.preStale))description.append(message(
+        'Uma pré-autorização a rever não libera o acesso automático. Revise o cadastro e o vínculo antes de autorizar novamente.','warn'));
+      const pendingRas=people.filter(row=>row.rasStatus!=='ready').length;
+      if(pendingRas)description.append(message(pendingRas+(pendingRas===1?' militar':' militares')+
+        ' sem compatibilidade confirmada com o RAS. Esta ação não altera o cadastro do RAS.','warn'));
+      description.append(names);
       confirmChange({title,subject:'BravoNexo Unificado · '+count,description,t:sequence,danger:!enabled,
-        submit:(requestId,reason,receipt)=>receipt?command('access-app-receipt',{requestId}):
-          command('access-app-save',{requestId,reason,enabled,targets}),
+        submit:(requestId,reason,receipt)=>receipt?command(pre?'access-pre-receipt':'access-app-receipt',{requestId}):
+          command(pre?'access-pre-save':'access-app-save',{requestId,reason,enabled,targets}),
         matches:r=>r.status!=='saved'||(r.enabled===enabled&&r.count===people.length),
         complete:result=>{
           changed=false;
-          if(result.status==='conflict')list(true,'A situação de um ou mais militares mudou. Nenhum acesso foi alterado neste envio. Revise a lista e selecione novamente.','warn');
-          else list(true,(enabled?'Acesso ao Unificado liberado para ':'Acesso ao Unificado suspenso para ')+count+'.');
+          if(result.status==='conflict')list(true,'A situação de um ou mais militares mudou. '+
+            (pre?'Nenhuma pré-autorização foi alterada':'Nenhum acesso foi alterado')+
+            ' neste envio. Revise a lista e selecione novamente.','warn',filters.values());
+          else list(true,success+count+'.','ok',filters.values());
         }});
     }
     return {
@@ -255,9 +337,9 @@ export function createAccessManagement({node,div,pill,command,current,back}){
       loaded(items){
         loading=false;
         for(const row of items){
-          const prior=selected.get(row.id)||[...selected.values()].find(p=>p.rg===row.rg);
-          if(prior&&(row.id!==prior.id||!eligible(row)||row.appRevision!==prior.appRevision||row.rg!==prior.rg||
-              row.name!==prior.name||row.centralActive!==prior.centralActive)){
+          const prior=!otherOperation(row)&&(selected.get(row.id)||[...selected.values()].find(p=>p.rg===row.rg));
+          if(prior&&(!eligible(row)||['id','rg','name','unit','rank','status','rasStatus','appRevision','preRevision',
+              'preauthorized','preStale','centralActive'].some(key=>row[key]!==prior[key]))){
             selected.delete(prior.id);
             alert.replaceChildren(message('Um cadastro selecionado mudou e saiu da seleção. Confira os nomes antes de confirmar.','warn'));
           }
@@ -303,7 +385,7 @@ export function createAccessManagement({node,div,pill,command,current,back}){
     const discard=button('Desfazer',()=>{if(canLeave())editor(target,{user,areas},goList,'','',t);});
     const warning=message('','warn');
     const bar=div('bn-ac-footer',warning,div('bn-ac-controls',discard,save));
-    const top=div('bn-ac-card',badge,node('p','bn-ac-hint','O plano vale também na Central original. Salve e ative cada área desejada. O acesso ao piloto é separado.'));
+    const top=div('bn-ac-card',badge,node('p','bn-ac-hint','O plano vale também na Central original. Salve e ative cada área desejada. O acesso ao Unificado é separado.'));
     for(const area of areas){
       if(!byGroup.has(area.group)){
         const counter=node('span','');

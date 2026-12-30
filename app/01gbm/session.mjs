@@ -9,6 +9,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'admin-panel','admin-swaps','admin-swap-write','admin-swap-receipt',
   'access-list','access-detail','access-save','access-activate','access-receipt',
   'access-app-list','access-app-monitor','access-app-save','access-app-receipt',
+  'access-pre-save','access-pre-receipt',
   'admin-ras-read','admin-ras-write','admin-ras-receipt',
   'vacation-year','vacation-batch','vacation-batch-receipt',
   'daily-read','daily-write','daily-receipt','daily-prepare','daily-build-plan','daily-build','daily-build-receipt',

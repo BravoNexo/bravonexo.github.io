@@ -2,15 +2,15 @@ import { createNavigation, cancelDialog, createCentralGate } from './navigation.
 import { createServiceBoard } from './service-board.mjs?v=1.38';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.42';
-import { setupPasswordEntry } from './password-entry.mjs?v=1.41';
+import { createSession } from './session.mjs?v=1.43';
+import { setupPasswordEntry } from './password-entry.mjs?v=1.43';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.35';
 import {createDailyWindows} from './daily-windows.mjs?v=1.35';
 import { renderSupportMonth } from './support-month.mjs?v=1.27.1';
 import { createVacations } from './vacations.mjs?v=1.15';
 import { renderAdminPanel, rasGroups } from './admin-panel.mjs?v=1.40';
-import { createAccessManagement } from './access-management.mjs?v=1.42';
+import { createAccessManagement } from './access-management.mjs?v=1.43';
 import { createAdminRas } from './admin-ras.mjs?v=1.31.1';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
@@ -429,8 +429,8 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   const tool = area === 'personal' ? (['schedule','swaps'].includes(view) ? view : 'ras') : null;
   for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
   get('tabs').hidden = tool !== 'ras';
-  get('mode').textContent=tool==='ras'?'Piloto · Controle de RAS':
-    tool==='swaps'?'Piloto · Permutas':area==='service'?'Piloto · Gestão de Serviço':area==='central'?'Piloto · Central':'';
+  get('mode').textContent=tool==='ras'?'Controle de RAS':
+    tool==='swaps'?'Permutas':area==='service'?'Gestão de Serviço':area==='central'?'Central':'';
   get('heading').textContent = headings[view] || headings[area];
   if(fromHome)get('heading').focus({preventScroll:true});
   get('panel').setAttribute('aria-busy','true');
@@ -742,7 +742,7 @@ async function enter(restoring=false) {
     }
     get('recovery').hidden = true;
     get('sign-in').hidden = false;
-    get('notice').textContent = error.code === 'DENIED' ? 'Esta conta não participa do piloto.' :
+    get('notice').textContent = error.code === 'DENIED' ? 'Acesso ao Unificado ainda não liberado. Consulte a administração da unidade.' :
       ['INVALID','EXPIRED','BUSY'].includes(error.code) ? error.message : 'Não foi possível conferir o acesso. Tente novamente em instantes.';
     submitting(false);
     get(restoring?'rg':'password').focus();

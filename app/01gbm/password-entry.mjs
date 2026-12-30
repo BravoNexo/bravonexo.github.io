@@ -127,7 +127,7 @@ export function setupPasswordEntry({session,get,reveal}) {
         const status=await pending;
         if(current!==attempt)return;
         back(status==='same_password'?'Essa já é sua senha atual. Entre com o RG e essa senha.':
-          'Senha salva. Entre com seu RG e a nova senha. O acesso ao piloto depende de liberação.');
+          'Senha salva. Entre com seu RG e a nova senha. Se já houver pré-autorização, a liberação será conferida ao entrar.');
       }
     } catch(e){
       if(current!==attempt)return;
