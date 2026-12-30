@@ -1,4 +1,5 @@
 import {renderExtraEditor} from './extra-editor.mjs?v=1.27.1';
+import {serviceWing} from './calendar.mjs?v=1.33.2';
 
 const monthPattern=/^(?:(?:19|20|21)\d{2}|2200)-(?:0[1-9]|1[0-2])$/;
 export function relativeExtraMonth(month,step){
@@ -26,9 +27,10 @@ export function extraCalendar(result,month) {
     !Array.isArray(result.items)||!Array.isArray(result.counts))throw Error('Mês inválido');
   const first=dateTime(month+'-01'),offset=first.getUTCDay();
   first.setUTCMonth(first.getUTCMonth()+1,0);
-  const days=Array.from({length:first.getUTCDate()},(_,i)=>({
-    dateIso:month+'-'+String(i+1).padStart(2,'0'),status:'none',label:'',active:[],cancelled:[]
-  }));
+  const days=Array.from({length:first.getUTCDate()},(_,i)=>{
+    const dateIso=month+'-'+String(i+1).padStart(2,'0');
+    return {dateIso,wing:serviceWing(dateIso),status:'none',label:'',active:[],cancelled:[]};
+  });
   const byDate=new Map(days.map(day=>[day.dateIso,day]));
   const ids=new Set(),counts=new Map();
   for(const item of result.items){
@@ -158,6 +160,15 @@ export function renderExtraMonth(content,ui){
     else if(calendar.edit&&!daily)li.append(button('bn-extra-change','Editar',()=>openEditor(item,item.dateIso)));
     return li;
   }
+  function wingBadge(day){
+    const badge=node('span','cal-wing','Ala '+day.wing);
+    badge.dataset.wing=day.wing;
+    return badge;
+  }
+  function describe(day){
+    return [dayTitle(day.dateIso),daily?'Ala '+day.wing:'',day.label,
+      day.active.length?countLabel(day.active.length):'Sem reforços'].filter(Boolean).join(' · ');
+  }
   function draw(confirmation=''){
     const ticket=++version;
     const now=today();
@@ -175,7 +186,7 @@ export function renderExtraMonth(content,ui){
     });
     const controls=div('bn-extra-nav',prev,node('h2','',title),next);
     const summaryLine=div('bn-extra-summary',node('strong','',summary),jump);
-    const grid=div('bn-extra-grid');
+    const grid=div(daily?'bn-extra-grid bn-extra-with-wings':'bn-extra-grid');
     grid.setAttribute('role','group');
     grid.setAttribute('aria-label',title);
     for(const dow of ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']){
@@ -197,6 +208,7 @@ export function renderExtraMonth(content,ui){
       const date=node('time','',dayTitle(selected));
       date.dateTime=selected;
       const heading=div('bn-extra-date',node('h2','',date));
+      if(daily)heading.append(wingBadge(day));
       if(now===selected)heading.append(pill('Hoje','blue'));
       const block=div('bn-extra-sticky',heading);
       if(known){
@@ -238,8 +250,8 @@ export function renderExtraMonth(content,ui){
     }
     days.forEach((day,i)=>{
       const date=day.dateIso,n=day.active.length;
-      const description=[dayTitle(date),day.label,n?countLabel(n):'Sem reforços'].filter(Boolean).join(' · ');
-      const cell=button('bn-extra-cell',String(i+1),()=>{
+      const description=describe(day);
+      const cell=button('bn-extra-cell',daily?node('span','bn-extra-number',String(i+1)):String(i+1),()=>{
         select(day);
         if(window.matchMedia('(max-width:760px)').matches && detail.getBoundingClientRect().top>window.innerHeight-130)
           detail.scrollIntoView({block:'start'});
@@ -249,6 +261,7 @@ export function renderExtraMonth(content,ui){
       cell.title=description;
       if(i===0)cell.style.gridColumnStart=String(offset+1);
       if(date===now)cell.setAttribute('aria-current','date');
+      if(daily)cell.append(wingBadge(day));
       if(n)cell.append(node('span','bn-extra-badge','+'+n));
       cell.onkeydown=e=>{
         const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-i,End:days.length-1-i};
@@ -281,7 +294,7 @@ export function renderExtraMonth(content,ui){
         day.label=labels[status];
         const cell=buttons.get(date);
         cell.dataset.status=status;
-        cell.title=[dayTitle(date),day.label,day.active.length?countLabel(day.active.length):'Sem reforços'].join(' · ');
+        cell.title=describe(day);
         cell.setAttribute('aria-label',cell.title);
         if(selected===date)select(day);
       };

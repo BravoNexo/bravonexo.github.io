@@ -39,6 +39,13 @@
 .bn-extra-board .bn-extra-cell[aria-current=date]::after{
   content:'';position:absolute;top:5px;right:5px;width:4px;height:4px;border-radius:50%;background:var(--navy)
 }
+/* O fundo continua indicando a situação da escala. A linha cresce se houver reforços. */
+.bn-extra-board .bn-extra-with-wings .bn-extra-cell{
+  height:auto;min-height:52px;padding:5px 0;gap:3px;text-decoration:none
+}
+.bn-extra-with-wings [aria-current=date] .bn-extra-number{text-decoration:underline;text-underline-offset:2px}
+.bn-extra-with-wings .cal-wing{padding-inline:4px}
+.bn-extra-date .cal-wing{margin-right:auto;font-size:12px;padding:4px 8px}
 .bn-extra-badge{
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:22px;max-width:100%;
   padding:2px 4px;border-radius:6px;background:#6036a5;color:white;
@@ -85,6 +92,8 @@
  .bn-extra-board .card{padding:12px}
  .bn-extra-grid{gap:4px}
  .bn-extra-board .bn-extra-cell{height:50px;padding:4px 0 2px;font-size:15px;gap:3px}
+  .bn-extra-board .bn-extra-with-wings .bn-extra-cell{min-height:47px;padding:4px 0;gap:2px}
+  .bn-extra-with-wings .cal-wing{font-size:10px;padding:2px 3px}
  .bn-extra-legend{gap:6px 12px;margin-top:11px;padding-top:10px}
  .bn-extra-nav h2,.bn-extra-date h2{font-size:17px}
  .bn-extra-sticky{top:48px}
@@ -94,6 +103,7 @@
  .bn-extra-board .card{padding:9px}
  .bn-extra-grid{gap:3px}
  .bn-extra-board .bn-extra-cell{height:47px;gap:2px;border-radius:8px}
+  .bn-extra-with-wings .cal-wing{padding-inline:2px;letter-spacing:-.02em}
  .bn-extra-badge{font-size:10px;padding:2px 3px}
  .bn-extra-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .bn-extra-nav h2,.bn-extra-date h2{font-size:16px}
