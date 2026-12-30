@@ -1,5 +1,5 @@
 import { createNavigation, cancelDialog } from './navigation.mjs?v=1.29.1';
-import { createServiceBoard } from './service-board.mjs?v=1.27';
+import { createServiceBoard } from './service-board.mjs?v=1.37';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
 import { createSession } from './session.mjs?v=1.36';
@@ -52,6 +52,8 @@ const navigation=createNavigation(window,{
   backWithin:()=>{
     if(cancelDialog(document))return true;
     if(supportMonth?.backWithin())return true;
+    // A convoy draft keeps its existing discard confirmation on Android Back.
+    if(active?.view==='service' && !board?.autoDirty() && board?.backWithin())return true;
     // Use the screen's own return action, including its existing draft checks.
     const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"]');
     if(!parent)return false;
@@ -379,6 +381,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
   navigation.visit(area,view,view==='review'?reviewSection:null);
   const home=area==='home';
   get('home').hidden=!home;
+  get('open-review').hidden=true;
   for(const id of ['area-nav','area-controls','panel'])get(id).hidden=home;
   get('panel').replaceChildren();
   if (home) {
@@ -391,7 +394,6 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
     return;
   }
   const servicePanel=view==='review'?servicePanels.review:null;
-  get('open-review').hidden=area!=='service' || view==='review' || !reviewAllowed;
   get('review-nav').hidden=view!=='review';
   for(const button of get('review-nav').querySelectorAll('[data-review-tab]')){
     button.setAttribute('aria-pressed',String(button.dataset.reviewTab===reviewSection));
@@ -419,6 +421,7 @@ async function show(area, view=area, force=false, nextReview=reviewSection, focu
     if(view==='service'){
       reviewAllowed=data.adminReview===true;
       get('open-review').hidden=!reviewAllowed;
+      get('mode').textContent='Serviço de '+civilLabel(data.date);
     }
     if (servicePanel) servicePanel.render(content,data);
     else if (view==='service') {

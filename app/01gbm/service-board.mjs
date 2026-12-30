@@ -12,7 +12,7 @@ const titles={
 };
 const paths={
   service:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M22 21v-2a4 4 0 0 0-3-3.9 M16 3.2a4 4 0 0 1 0 7.6',
-  access:'M4 21h16 M5 21V4h11v17 M12 12h10 M19 9l3 3-3 3 M9 12h.2',
+  access:'M4 7h16m-5-5 5 5-5 5 M20 17H4m5 5-5-5 5-5',
   inside:'M3 21V9l9-7 9 7v12H3 M12 14a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5 M7 21v-1a5 4 0 0 1 10 0v1',
   private:'M3 16v-5l3-6h12l3 6v5H3 M3 11h18 M5 16v3 M19 16v3 M6 13.5h1 M17 13.5h1',
   fleet:'M2 17V6h12v11H8 M14 9h4l4 5v3h-2 M14 17h2 M6 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M18 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M6 3h4 M17 10v3h4',
@@ -21,7 +21,8 @@ const paths={
   comandante_guarda:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8 10h8 M9 13h6',
   deputy:'M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 3v18 M11 8h6 M11 12h6 M11 16h4',
   book:'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M3 19a2 2 0 0 1 2-2h14 M8 8h7 M8 12h5',
-  crews:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M8.5 11.5l2.5 2.5 5-5'
+  crews:'M4 14v-1a8 8 0 0 1 5-7.4 M15 5.6a8 8 0 0 1 5 7.4v1 M9 11l.6-7h4.8l.6 7 M3 14h18a1 1 0 0 1 1 1v2H2v-2a1 1 0 0 1 1-1z M6 17v3h12v-3',
+  apps:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'
 };
 function icon(key) {
   const make=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -66,17 +67,18 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   }
   function reveal(part) {
     part.el.open=true;
+    rememberOpen(part.el);
     part.head.focus({preventScroll:true});
     part.el.scrollIntoView({block:'start'});
   }
   const isOpen=key=>retain && remember.open.includes(key);
-  const teamBlock=add('service',duty.pending() || !!team.warnings.length ||
-    (retain?isOpen('service'):!guard));
+  const teamBlock=add('service',duty.pending() ||
+    (!guard && !!remember?.focusTeam) || isOpen('service'));
   const posts=team.roles.filter(r=>!r.role.startsWith('toque_'));
   const mine=posts.filter(r=>r.mine||r.coverage?.mine);
   teamBlock.count.textContent=guard?'Guarda da hora':civilLabel(team.date);
   duty.render(teamBlock.body,team,{standaloneCrews:true});
-  // The count remains visible even when a guard starts with the team folded.
+  // Reuse the personal list and its verified total, including incomplete pages.
   const myBooks=teamBlock.body.querySelector('details.duty-past');
   if(myBooks){
     const header=myBooks.querySelector('summary');
@@ -85,11 +87,99 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
     header.firstElementChild.classList.add('sb-label');
     header.lastElementChild.classList.add('sb-count');
     header.prepend(icon('book'));
-    root.append(myBooks);
   }
-  if(!teamBlock.el.open){
-    const notice=teamBlock.body.querySelector('.duty-note.ok');
-    if(notice)root.prepend(notice);
+  // Warnings (including incomplete totals) must be readable even on the grid.
+  root.prepend(...teamBlock.body.querySelectorAll(':scope > .duty-note'));
+
+  // Keep one live details element per area. Its summary becomes the shortcut
+  // when folded, so opening another area never rebuilds a form or a receipt.
+  const openedByUser=new Set();
+  function rememberOpen(el){
+    openedByUser.delete(el);
+    openedByUser.add(el);
+  }
+  function returnToShortcuts(el){
+    openedByUser.delete(el);
+    el.open=false;
+    el.querySelector('summary').focus({preventScroll:true});
+    el.scrollIntoView({block:'nearest'});
+  }
+  function backWithin(){
+    for(const el of [...openedByUser].reverse()){
+      if(!el.open||el.hidden)continue;
+      if(!busy())returnToShortcuts(el);
+      return true;
+    }
+    return false;
+  }
+  function setupSummary(el,shortLabel){
+    const head=el.querySelector('summary');
+    if(shortLabel){
+      el.classList.add('sb-tile');
+      const full=head.querySelector('.sb-label')||head.querySelector('span');
+      full.classList.add('sb-label');
+      full.after(node('span','sb-short',shortLabel));
+      head.setAttribute('aria-label',head.getAttribute('aria-label')||full.textContent);
+    }
+    const back=node('span','sb-back',icon('apps'),'Atalhos');
+    back.setAttribute('aria-hidden','true');
+    head.append(back);
+    head.addEventListener('click',event=>{
+      if(event.defaultPrevented||!live())return;
+      if(el.open){
+        openedByUser.delete(el);
+      }else rememberOpen(el);
+      // Wait until the native toggle has changed the grid position.
+      requestAnimationFrame(()=>{
+        if(live() && el.isConnected && !el.hidden)
+          el.scrollIntoView({block:el.open?'start':'nearest'});
+      });
+    });
+  }
+  function setupShortcuts(){
+    const previous=myBooks||node('details','sb-block',
+      titleBar('book','Meus livros em aberto'),node('p','sb-wait',
+        team.previousIncomplete?'A lista de livros está incompleta. Use Atualizar para conferir.':'Nenhum livro em aberto.'));
+    previous.dataset.block='previous';
+    if(!retain){crews.open=false;previous.open=false;}
+    const groups=[
+      ['Equipe e livros',[[teamBlock.el,'Equipe de serviço'],[crews,'Guarnições'],[previous,'Meus livros']]],
+      ['Controle de acesso',[[blocks.get('access').el,'Registrar acesso'],[blocks.get('inside').el,'Pessoas dentro'],[blocks.get('history').el,'Histórico']]],
+      ['Veículos',[[blocks.get('fleet').el,'Viaturas'],[blocks.get('private').el,'Particulares'],[blocks.get('external').el,'Externos']]]
+    ];
+    for(const [label,items] of groups){
+      root.append(node('h3','sb-group',label));
+      for(const [el,shortLabel] of items){
+        setupSummary(el,shortLabel);
+        root.append(el);
+      }
+    }
+    root.append(node('h3','sb-quick','Atalhos'));
+  }
+
+  // The same ownership rules that mounted the book govern its shortcut.
+  // An unresolved draft is a recovery action, never a new duty assignment.
+  function highlight(part,role){
+    const {el,head,key}=part;
+    const old=role?.started && role.started<team.date;
+    const status=!role?(panels[key].pending()?'Conferir envio':'Revisar rascunho'):
+      role.until?'Encerramento confirmado':old?'Serviço anterior':'Em serviço';
+    el.classList.add('sb-role');
+    if(role)head.dataset.sbBook=key;
+    else el.classList.add('sb-recovery');
+    const label=head.querySelector('.sb-label');
+    const info=div('sb-role-name',node('small','',status));
+    label.before(info);
+    info.append(label);
+    head.append(node('span','sb-cta',role?'Abrir livro':'Conferir'));
+    setupSummary(el);
+  }
+  function watchStatus(){
+    const b=action('Ver equipe',()=>{if(live()&&!busy())reveal(teamBlock);});
+    const label=team.roles.find(r=>r.role==='guarda')?.coverage?.mine?'Em cobertura':'Em serviço';
+    const bar=div('sb-watch',icon('comandante_guarda'),div('sb-role-name',
+      node('small','',label),node('strong','','Guarda da hora')),b);
+    root.prepend(bar);
   }
 
   // Share the first page between the individual search and the list, and
@@ -106,7 +196,12 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
         const total=summaryCount(key,page);
         // The count already uses the full, authorized fleet for this service.
         if(key==='fleet')recentFleet={page,at:Date.now()};
-        blocks.get(key).count.textContent=total && ['private','external'].includes(key)?total+' dentro':total;
+        const {head,count}=blocks.get(key);
+        const label=total && ['private','external'].includes(key)?total+' dentro':total;
+        const prefix=label.match(/^\d+\+?/)?.[0]||'';
+        count.replaceChildren(prefix);
+        if(label!==prefix)count.append(node('span','sb-count-detail',label.slice(prefix.length)));
+        head.setAttribute('aria-label',titles[key]+(label?' · '+label:''));
       }
       return page;
     }).finally(()=>{if(reads.get(key)===job)reads.delete(key);});
@@ -165,6 +260,7 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
         box.append(retry);
         mount.append(box);
         part.count.textContent='';
+        if(Object.values(counts).includes(key))part.head.setAttribute('aria-label',titles[key]);
       } finally {
         if(active()){part.loading=false;mount.setAttribute('aria-busy','false');}
       }
@@ -270,18 +366,14 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
 
   // Only show the participant's own operational tools. The administrator's
   // read-only view has a separate lifecycle and never uses these controls.
-  if(mine.some(r=>r.role==='encarregado_motoristas') || panels.book.pending())section('book');
+  const driver=mine.find(r=>r.role==='encarregado_motoristas');
   const deputy=mine.find(r=>r.role==='adjunto');
-  if(deputy || panels.deputy.unsaved()){
-    const part=section('deputy');
-    part.count.textContent=deputy?.until?'Encerramento confirmado':deputy?'Em serviço':panels.deputy.pending()?'Conferir envio':'Revisar rascunho';
-  }
   const commander=mine.find(r=>r.role==='comandante_guarda' && r.started===team.date);
-  if(commander || panels.comandante_guarda.unsaved()){
-    const part=section('comandante_guarda');
-    part.count.textContent=commander?.until?'Encerramento confirmado':commander?'Em serviço':
-      panels.comandante_guarda.pending()?'Conferir envio':'Revisar rascunho';
-  }
+  if(driver || panels.book.pending())highlight(section('book'),driver);
+  if(deputy || panels.deputy.unsaved())highlight(section('deputy'),deputy);
+  if(commander || panels.comandante_guarda.unsaved())highlight(section('comandante_guarda'),commander);
+  if(guard)watchStatus();
+  setupShortcuts();
   const reminder=div('sb-reminder');
   root.prepend(reminder);
   function warn(){
@@ -330,7 +422,10 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
       for(const k of new Set(changed)){
         const slot=blocks.get(k);
         reads.delete(k);
-        if(k!=='comandante_guarda')slot.count.textContent='';
+        if(k!=='comandante_guarda'){
+          slot.count.textContent='';
+          slot.head.setAttribute('aria-label',titles[k]);
+        }
         retire(slot);
       }
       for(const k of new Set(changed)){
@@ -375,9 +470,9 @@ export function createServiceBoard({node,div,duty,people,panels,team,civilLabel,
   function capture(focusTeam=false){
     const open=Array.from(blocks.values()).filter(b=>b.el.open).map(b=>b.key);
     if(focusTeam)open.push('service');
-    return {date:team.date,guard,mode,direction,open};
+    return {date:team.date,guard,mode,direction,open,focusTeam};
   }
-  return {root,start,go,dispose,capture,read,warn,autoDirty:autoVtr.dirty,
+  return {root,start,go,dispose,capture,backWithin,read,warn,autoDirty:autoVtr.dirty,
     has:key=>live() && blocks.has(key),
     editing:()=> (root.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) ||
       !!root.querySelector('details[open][data-block="history"], details.duty-past[open], .vh-check input:checked') ||

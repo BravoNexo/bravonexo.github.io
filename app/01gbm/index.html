@@ -42,7 +42,7 @@
 <link rel="stylesheet" href="./deputy.css?v=1.10">
 <link rel="stylesheet" href="./driver-forms.css?v=1.8">
 <link rel="stylesheet" href="./service-review.css?v=1.8.1">
-<link rel="stylesheet" href="./service-board.css?v=1.27">
+<link rel="stylesheet" href="./service-board.css?v=1.37">
 <title>BravoNexo · Portal do Militar</title>
 </head>
 <body>
@@ -82,7 +82,7 @@
       <img class="landscape" src="./rio.svg" alt="">
     </div>
     <div class="login">
-      <div class="login-info"><div class="status"><i></i>Piloto restrito</div><span class="login-version">v1.36</span></div>
+      <div class="login-info"><div class="status"><i></i>Piloto restrito</div><span class="login-version">v1.37</span></div>
       <h2>Entrar no BravoNexo</h2>
       <p>Use o RG e a mesma senha do Gestão de Serviço.</p>
       <form id="sign-in" method="post" autocomplete="off">
@@ -156,10 +156,6 @@
     <div id="tabs" role="group" aria-label="Meu RAS">
       <button data-view="ras">Oportunidades</button><button data-view="preferences">Preferências</button><button data-view="services">Meus RAS</button>
     </div>
-    <button id="open-review" type="button" hidden>
-      <svg aria-hidden="true"><use href="#review-eye"/></svg>Consulta administrativa
-      <span>Somente leitura</span>
-    </button>
     <section id="review-nav" aria-label="Consulta administrativa" hidden>
       <div class="sr-bar">
         <div><svg aria-hidden="true"><use href="#review-eye"/></svg><strong>Somente leitura</strong></div>
@@ -175,8 +171,12 @@
     <div id="message" role="status" aria-live="polite"></div>
     </div>
     <div id="panel" hidden></div>
-    <footer>BravoNexo · Piloto 1.36 <span>Horário de Brasília</span></footer>
+    <button id="open-review" type="button" hidden>
+      <svg aria-hidden="true"><use href="#review-eye"/></svg>Consulta administrativa
+      <span>Somente leitura</span>
+    </button>
+    <footer>BravoNexo · Piloto 1.37 <span>Horário de Brasília</span></footer>
   </main>
 </div>
-<script type="module" src="./app.mjs?v=1.36"></script>
+<script type="module" src="./app.mjs?v=1.37"></script>
 </body></html>
