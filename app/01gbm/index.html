@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/bravonexo-48-v1.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/bravonexo-180-v1.png">
-<link rel="stylesheet" href="./app.css?v=1.23.1">
+<link rel="stylesheet" href="./app.css?v=1.36">
 <link rel="stylesheet" href="./ras-labels.css?v=1.33.2">
 <link rel="stylesheet" href="./ras-editor.css?v=1.2">
 <link rel="stylesheet" href="./swap-editor.css?v=1.3">
@@ -82,7 +82,7 @@
       <img class="landscape" src="./rio.svg" alt="">
     </div>
     <div class="login">
-      <div class="login-info"><div class="status"><i></i>Piloto restrito</div><span class="login-version">v1.35.1</span></div>
+      <div class="login-info"><div class="status"><i></i>Piloto restrito</div><span class="login-version">v1.36</span></div>
       <h2>Entrar no BravoNexo</h2>
       <p>Use o RG e a mesma senha do Gestão de Serviço.</p>
       <form id="sign-in" method="post" autocomplete="off">
@@ -90,11 +90,17 @@
         <div class="field"><svg><use href="#person"/></svg><input id="rg" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="Somente números" required></div>
         <label for="password">Senha</label>
         <div class="field"><svg><use href="#lock"/></svg><input id="password" type="password" placeholder="Sua senha" maxlength="1024" autocomplete="current-password" required><button id="reveal" type="button" aria-pressed="false" aria-label="Mostrar senha"><svg><use href="#eye"/></svg></button></div>
+        <label class="remember"><input type="checkbox" id="remember" aria-describedby="remember-tip">Manter conectado neste aparelho</label>
         <p id="notice" role="alert"></p>
         <button class="primary" type="submit" id="go" disabled><span>Entrar</span><svg><use href="#next"/></svg></button>
       </form>
+      <div id="recovery" hidden>
+        <p id="resume-note" role="status"></p>
+        <button id="resume" type="button" class="primary">Tentar novamente</button>
+        <button id="forget" type="button">Sair e usar outra conta</button>
+      </div>
       <noscript>Ative o JavaScript para entrar.</noscript>
-      <div class="tip"><svg><use href="#shield"/></svg><span>A sessão fica apenas nesta janela. Ao terminar, use <strong>Sair</strong>.</span></div>
+      <div class="tip" id="remember-tip"><svg><use href="#shield"/></svg><span>Em aparelho compartilhado, deixe a opção desmarcada e use <strong>Sair</strong> ao terminar.</span></div>
       <button id="install" type="button" hidden>Instalar BravoNexo</button>
     </div>
   </div>
@@ -114,6 +120,7 @@
     <button type="button" data-area="central"><svg aria-hidden="true"><use href="#central"/></svg>Central</button>
   </div></nav>
   <main class="wrap content">
+    <p id="retention" role="status" hidden></p>
     <section id="home" aria-labelledby="home-title" hidden>
       <div class="home-banner">
         <img src="./rio.svg" alt="">
@@ -168,8 +175,8 @@
     <div id="message" role="status" aria-live="polite"></div>
     </div>
     <div id="panel" hidden></div>
-    <footer>BravoNexo · Piloto 1.35.1 <span>Horário de Brasília</span></footer>
+    <footer>BravoNexo · Piloto 1.36 <span>Horário de Brasília</span></footer>
   </main>
 </div>
-<script type="module" src="./app.mjs?v=1.35.1"></script>
+<script type="module" src="./app.mjs?v=1.36"></script>
 </body></html>

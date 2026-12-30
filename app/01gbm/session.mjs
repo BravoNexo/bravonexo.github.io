@@ -1,5 +1,6 @@
-// A session lives only in this page. The gateway verifies the selected RG
-// against the signed-in user before we make any module available.
+import { sessionDevice } from './session-device.mjs?v=1.36';
+
+// Revalidate the exact RG with the pilot before showing any user data.
 const LOGIN = '/functions/v1/gestao-password-entry';
 const PILOT = '/functions/v1/bravonexo-piloto?view=';
 const REFRESH = '/auth/v1/token?grant_type=refresh_token';
@@ -83,15 +84,23 @@ async function json(response, pilot, path) {
   }
 }
 
-export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
+export function createSession({ url, key, onExpired, fetchImpl = fetch, device }) {
   if (typeof url !== 'string' || !/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(url)
     || typeof key !== 'string' || !/^sb_publishable_[A-Za-z0-9_-]{16,256}$/.test(key)
     || typeof fetchImpl !== 'function') throw new SessionError();
   const origin = url.replace(/\/$/, '');
-  let current = null;
+  if (device === undefined && typeof window !== 'undefined') device = sessionDevice(origin);
+  let current = null, recovery = null;
   function check(scope) {
-    if (scope !== current || !scope) throw new SessionError('EXPIRED');
+    if (!scope || scope !== current) throw new SessionError('EXPIRED');
+    if (scope.handle && !device.matches(scope.handle)) {
+      void close(scope, true, false);
+      throw new SessionError('EXPIRED');
+    }
   }
+  device?.watch(() => {
+    if (current?.handle && !device.matches(current.handle)) void close(current, true, false);
+  });
 
   async function exchange(scope, path, { body, access } = {}) {
     const pilot = path.startsWith(PILOT), control = new AbortController();
@@ -137,16 +146,17 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     }
   }
 
-  function close(scope, notify = false) {
+  function close(scope, notify = false, revoke = true) {
     if (!scope || current !== scope) return Promise.resolve();
     current = null;
+    if (revoke && scope.handle) device.remove(scope.handle);
     for (const request of scope.pending) request.abort();
     const access = scope.tokens?.access;
     scope.tokens = null;
     if (notify && scope.ready) {
       try { onExpired?.(); } catch { /* The session stays closed even if the UI fails. */ }
     }
-    return access ? exchange(null, LOGOUT, { access }).catch(() => {}) : Promise.resolve();
+    return revoke && access ? exchange(null, LOGOUT, { access }).catch(() => {}) : Promise.resolve();
   }
 
   async function query(scope, view, body) {
@@ -164,7 +174,7 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     return result;
   }
 
-  async function login(rg, password) {
+  async function login(rg, password, remember = false) {
     if (current) throw new SessionError('BUSY');
     if (typeof rg !== 'string' || !/^\d{1,20}$/.test(rg.trim())
       || typeof password !== 'string' || !password || password.length > 1024) throw new SessionError('INVALID');
@@ -181,6 +191,12 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
       scope.tokens = tokens(data.session, true);
       const result = await query(scope, 'session');
       check(scope);
+      if (device) {
+        try {
+          scope.handle = await device.start({rg:scope.rg,...scope.tokens}, remember === true, () => current === scope);
+        } catch { /* A browser that blocks storage can still sign in for this page. */ }
+        check(scope);
+      }
       scope.ready = true;
       return result;
     } catch (error) {
@@ -189,19 +205,97 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
     }
   }
 
-  async function renew(scope) {
-    if (!scope.confirming) {
-      const data = await exchange(scope, REFRESH, { body: { refresh_token: scope.tokens.refresh } });
+  async function credentials(scope) {
+    check(scope);
+    const handle = scope.handle;
+    if (handle) {
+      const saved = await device.read(handle);
       check(scope);
-      scope.tokens = tokens(data, false);
-      // The refresh token may rotate. If proof fails transiently, retry only
-      // the proof on the next read, never the already consumed refresh token.
-      scope.confirming = true;
+      if (!exact(saved,['rg','access','refresh','renewAt']) || typeof saved.rg !== 'string' || !/^\d{1,20}$/.test(saved.rg)
+        || (scope.rg && scope.rg !== saved.rg) || !Number.isSafeInteger(saved.renewAt)
+        || saved.renewAt > Date.now()+86400000) throw new SessionError('EXPIRED');
+      let restored;
+      try {
+        restored = tokens({access_token:saved.access, refresh_token:saved.refresh, token_type:'bearer', expires_in:3600}, false);
+      } catch { throw new SessionError('EXPIRED'); }
+      scope.rg = saved.rg;
+      scope.tokens = {...restored, renewAt:saved.renewAt};
     }
+    if (Date.now() < scope.tokens.renewAt) return;
+    const data = await exchange(scope, REFRESH, { body: { refresh_token: scope.tokens.refresh } });
+    check(scope);
+    scope.tokens = tokens(data, false);
+    scope.confirming = true;
+    // Commit a rotated token before attempting the remote proof. A network
+    // failure during that proof must not consume the old token a second time.
+    if (handle) {
+      let written;
+      try {
+        written = await device.put(handle, {rg:scope.rg,...scope.tokens}, () => current === scope);
+      } catch {
+        // The old credential cannot be used again, even if storage is full.
+        check(scope);
+        device.remove(handle);
+        scope.handle = null;
+        return;
+      }
+      if (!written) throw new SessionError('EXPIRED');
+    }
+  }
+
+  async function renew(scope) {
+    // Re-read under the lock: another tab may already have rotated the token.
+    try {
+      if (scope.handle) await device.exclusive(scope.handle, () => credentials(scope));
+      else await credentials(scope);
+    } catch (error) {
+      throw error instanceof SessionError ? error : new SessionError();
+    }
+    check(scope);
+    scope.confirming = true;
     const result = await query(scope, 'session');
     check(scope);
     scope.confirming = false;
     return result;
+  }
+
+  async function restore() {
+    if (current) throw new SessionError('BUSY');
+    const handle = recovery || device?.peek();
+    if (!handle) throw new SessionError('EXPIRED');
+    const scope = { handle, pending:new Set(), ready:false };
+    current = scope;
+    recovery = null;
+    try {
+      const identity = await renew(scope);
+      check(scope);
+      scope.ready = true;
+      return identity;
+    } catch (error) {
+      const stop = error.code === 'EXPIRED' || error.code === 'DENIED';
+      if (!stop && current === scope && device.matches(handle)) recovery = handle;
+      void close(scope, false, stop);
+      throw error;
+    }
+  }
+
+  function logout() {
+    const handle = recovery;
+    recovery = null;
+    if (!handle) return close(current);
+    // A failed startup proof never opens the account. Forget it even offline.
+    const saved = device.read(handle);
+    device.remove(handle);
+    return saved.then(data => {
+      if (data?.access) return exchange(null, LOGOUT, {access:data.access});
+    }).catch(() => {});
+  }
+
+  async function foreground(force = false) {
+    const scope = current;
+    if (!scope?.ready) return;
+    check(scope);
+    if (force || scope.confirming || Date.now() >= scope.tokens.renewAt) await invoke('session');
   }
 
   async function invoke(view,body) {
@@ -224,6 +318,8 @@ export function createSession({ url, key, onExpired, fetchImpl = fetch }) {
       throw error;
     }
   }
-  return Object.freeze({ login, read:view=>invoke(view),
-    command:(view,body)=>invoke(view,body||{}), logout: () => close(current) });
+  return Object.freeze({ login, restore, foreground, logout, detach: () => close(current, false, false),
+    hasSaved: () => !!(recovery || device?.peek()),
+    retention: () => !current?.handle ? 'page' : current.handle.remember ? 'device' : 'tab',
+    read:view=>invoke(view), command:(view,body)=>invoke(view,body||{}) });
 }

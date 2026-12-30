@@ -2,7 +2,7 @@ import { createNavigation, cancelDialog } from './navigation.mjs?v=1.29.1';
 import { createServiceBoard } from './service-board.mjs?v=1.27';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.35';
+import { createSession } from './session.mjs?v=1.36';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.35';
 import {createDailyWindows} from './daily-windows.mjs?v=1.35';
@@ -471,7 +471,7 @@ function reveal(shown) {
 }
 
 function submitting(busy) {
-  for (const id of ['go','rg','password','reveal']) get(id).disabled = busy;
+  for (const id of ['go','rg','password','reveal','remember','resume','forget']) get(id).disabled = busy;
   get('go').querySelector('span').textContent = busy ? 'Conferindo acesso…':'Entrar';
 }
 
@@ -518,6 +518,9 @@ function reset(message='',rewind=true) {
   rasQueue = Promise.resolve();
   get('inside').hidden = true;
   for (const id of ['identity','panel','message']) get(id).replaceChildren();
+  get('recovery').hidden = true;
+  get('sign-in').hidden = false;
+  get('retention').hidden = true;
   get('sign-in').reset();
   get('password').value = '';
   get('rg').value = '';
@@ -530,19 +533,28 @@ function leave(rewind=true) {
   reset('',rewind);
   void session.logout();
 }
-get('sign-in').addEventListener('submit',async event => {
-  event.preventDefault();
+async function enter(restoring=false) {
   if (active || get('go').disabled) return;
   const gen = ++generation;
   submitting(true);
   get('notice').textContent = '';
   reveal(false);
-  const attempt = session.login(get('rg').value,get('password').value);
+  get('sign-in').hidden = restoring;
+  get('recovery').hidden = !restoring;
+  get('resume-note').textContent = 'Conferindo sua sessão…';
+  get('resume').hidden = get('forget').hidden = true;
+  const attempt = restoring ? session.restore() : session.login(get('rg').value,get('password').value,get('remember').checked);
   get('password').value = '';
   try {
     const identity = await attempt;
     if (gen !== generation) return;
     get('identity').textContent = identity.label;
+    get('recovery').hidden = true;
+    const retention = session.retention();
+    const warning = retention === 'page' ? 'O navegador bloqueou o armazenamento. Ao recarregar, será preciso entrar novamente.' :
+      !restoring && get('remember').checked && retention === 'tab' ? 'Neste navegador, a sessão vale só para esta aba.' : '';
+    get('retention').textContent = warning;
+    get('retention').hidden = !warning;
     get('rg').value = '';
     get('entry').hidden = true;
     get('inside').hidden = false;
@@ -673,11 +685,26 @@ get('sign-in').addEventListener('submit',async event => {
     void show('home');
   } catch (error) {
     if (gen !== generation) return;
+    if (restoring && session.hasSaved()) {
+      get('resume-note').textContent = 'Não foi possível conferir sua sessão. Verifique a conexão e tente novamente.';
+      get('resume').hidden = get('forget').hidden = false;
+      submitting(false);
+      get('resume').focus();
+      return;
+    }
+    get('recovery').hidden = true;
+    get('sign-in').hidden = false;
     get('notice').textContent = error.code === 'DENIED' ? 'Esta conta não participa do piloto.' :
       ['INVALID','EXPIRED','BUSY'].includes(error.code) ? error.message : 'Não foi possível conferir o acesso. Tente novamente em instantes.';
     submitting(false);
-    get('password').focus();
+    get(restoring?'rg':'password').focus();
   }
+}
+get('sign-in').addEventListener('submit',event=>{event.preventDefault();void enter();});
+get('resume').addEventListener('click',()=>void enter(true));
+get('forget').addEventListener('click',()=>{leave();get('rg').focus();});
+window.addEventListener('online',()=>{
+  if(!get('recovery').hidden && !get('resume').hidden)void enter(true);
 });
 get('reveal').addEventListener('click',()=>reveal(get('password').type==='password'));
 get('logout').addEventListener('click',()=>{
@@ -689,6 +716,7 @@ window.addEventListener('beforeunload',event=>{
 });
 // On return from Controle de RAS, read the shared source again without discarding edits.
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && active)void session.foreground().catch(()=>{});
   if(document.visibilityState==='visible' && active?.view==='service' && !get('refresh').disabled &&
     !board?.editing() && !serviceUnsaved() && Date.now()-(snapshots.get('service')?.at||0)>30000)
     void show('service','service',true);
@@ -734,8 +762,16 @@ for (const button of document.querySelectorAll('[data-tool]')) {
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click',()=>void show('personal',button.dataset.view));
 }
-window.addEventListener('pagehide',()=>leave(false));
+// Only an explicit sign-out revokes the session. A cached page keeps its edits.
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted){void session.detach();reset('',false);}
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted && active)void session.foreground(true).catch(()=>{});
+});
+get('remember').defaultChecked = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 submitting(false);
+if(session.hasSaved())void enter(true);
 
 window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
