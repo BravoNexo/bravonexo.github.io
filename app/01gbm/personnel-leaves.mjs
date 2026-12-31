@@ -42,7 +42,11 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
   }
   const enabled=permissions=>permissions?.some(p=>p.group==='Militares'&&['Licenças','Férias'].includes(p.title));
   function search(content,{permissions,back,profilePending}){
-    if(!enabled(permissions))return;
+    const goBack=button('← Painel administrativo',back,'back','pl-back');
+    if(!enabled(permissions)){
+      content.append(goBack,message('A consulta de afastamentos não está liberada para este perfil.','pl-warn'));
+      return;
+    }
     const parent=div('pl-search'), host=div('pl-host');
     const rg=node('input','');
     Object.assign(rg,{type:'text',name:'leaveRg',inputMode:'numeric',pattern:'[0-9]{3,12}',required:true,
@@ -51,25 +55,116 @@ export function createPersonnelLeaves({node,div,pill,query,command,current,chang
     submit.type='submit';
     const form=node('form','pl-lookup',node('label','','RG do militar',rg),submit);
     form.autocomplete='off';
-    parent.append(button('← Painel administrativo',back,'back','pl-back'),form,host);
+    const listLink=button('← Afastados hoje',()=>{
+      if(waiting){
+        host.querySelector('[data-leave="receipt"]')?.focus();
+        return;
+      }
+      if(ready()){
+        void showList(true);
+        form.scrollIntoView({block:'nearest'});
+      }
+    },'list','pl-back');
+    listLink.hidden=true;
+    parent.append(goBack,form,listLink,host);
     content.append(parent);
-    function consult(){
-      selected=rg.value;
+    let filterList=null;
+    const ready=()=>current() && host.isConnected && !busy && !dialog && !waiting;
+    function consult(value){
+      filterList=null;
+      listLink.hidden=false;
+      rg.value=selected=value;
       render(host,{rg:selected,permissions,profilePending});
     }
     form.onsubmit=event=>{
       event.preventDefault();
-      if(!busy && !dialog && current())consult();
+      if(ready())consult(rg.value);
     };
     rg.oninput=()=>{
-      if(!waiting && !busy && !dialog && selected!==rg.value){
-        ticket++;
-        selected='';
-        host.replaceChildren();
-      }
+      if(!ready()){rg.value=selected;return;}
+      if(selected && selected!==rg.value)void showList(false);
+      else filterList?.();
     };
-    if(rg.value)consult();
-    else rg.focus();
+    async function showList(clear){
+      if(!ready())return;
+      const n=++ticket;
+      const here=()=>n===ticket && current() && host.isConnected;
+      selected='';
+      if(clear)rg.value='';
+      filterList=null;
+      listLink.hidden=true;
+      host.replaceChildren(message('Consultando os afastados de hoje…'));
+      try{
+        const data=await query('personnel-active-leaves',{});
+        if(!here())return;
+        if(!data?.today || !Array.isArray(data.items))throw Error();
+        const people=new Map();
+        for(const period of data.items){
+          if(!people.has(period.rg))people.set(period.rg,{name:period.name,periods:[]});
+          people.get(period.rg).periods.push(period);
+        }
+        const count=node('span','pl-count');
+        count.setAttribute('role','status');
+        const heading=div('pl-header',node('h3','','Afastados hoje · '+label(data.today)),count);
+        const rights=permissions.filter(p=>p.group==='Militares' && ['Licenças','Férias'].includes(p.title));
+        const scope=rights.length===1?(rights[0].title==='Férias'?'Somente férias. ':'Somente licenças e outros afastamentos. '):'';
+        const info=node('p','pl-help',scope+'Selecione um militar ou consulte o RG completo para abrir o histórico.');
+        const list=div('pl-roster');
+        host.replaceChildren(div('pl-zone',heading,info,list));
+        filterList=()=>{
+          if(!here())return;
+          const matches=[...people].filter(([id])=>id.includes(rg.value));
+          count.textContent=(rg.value?matches.length+' de ':'')+people.size+(people.size===1?' militar':' militares');
+          if(!matches.length){
+            list.replaceChildren(message(people.size?'Nenhum afastado com esse RG. Use Consultar para buscar o histórico individual.':
+              'Nenhum militar afastado hoje nas áreas que você pode consultar.'));
+            return;
+          }
+          const header=div('pl-columns',...['Militar','Tipo','Período','Retorno'].map(x=>node('span','',x)));
+          header.setAttribute('aria-hidden','true');
+          const rows=matches.map(([id,{name,periods}])=>{
+            const row=button('',()=>{
+              if(!here() || !ready())return;
+              consult(id);
+              listLink.focus({preventScroll:true});
+              form.scrollIntoView({block:'nearest'});
+            },'person','pl-person');
+            const lines=node('span','pl-periods');
+            for(const item of periods){
+              const date=node('time','',label(item.returnDate));
+              date.dateTime=item.returnDate;
+              lines.append(node('span','pl-line',
+                node('span','pl-kind'+(item.type==='Férias'?' pl-vacation':''),item.type),
+                node('span','pl-range',label(item.startDate)+' a '+label(item.lastDate)),
+                node('span','pl-due',node('span','pl-mobile-label','Retorno '),date)));
+            }
+            const arrow=node('span','pl-arrow','›');
+            arrow.setAttribute('aria-hidden','true');
+            row.replaceChildren(node('span','pl-name',node('strong','',name),node('span','','RG '+id)),lines,arrow);
+            return row;
+          });
+          list.replaceChildren(header,...rows);
+        };
+        filterList();
+      }catch(error){
+        if(!here())return;
+        const denied=error?.code==='MODULE_DENIED';
+        host.replaceChildren(message(denied?'Seu acesso à lista de afastados mudou. Atualize a tela para conferir.':
+          'Não foi possível carregar a lista. A consulta individual por RG continua disponível.','pl-warn'));
+        if(!denied)host.append(button('Tentar novamente',()=>showList(false),'retry-list'));
+      }
+    }
+    // O painel ainda está em um fragmento durante a montagem. Aguarde a inserção
+    // antes de retomar o RG ou conferir o recibo de uma operação pendente.
+    const mount=++ticket;
+    queueMicrotask(()=>{
+      if(mount!==ticket || !current() || !host.isConnected)return;
+      if(rg.value)consult(rg.value);
+      else {
+        void showList(false);
+        if(window.matchMedia('(pointer:fine)').matches)rg.focus({preventScroll:true});
+      }
+    });
   }
   function render(host,{rg,name,permissions,refresh,profilePending=false,initial,profileBusy=()=>false,vacationYear}){
     if(!enabled(permissions))return;

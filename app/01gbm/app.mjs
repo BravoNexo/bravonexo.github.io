@@ -2,7 +2,7 @@ import { createNavigation, cancelDialog, createCentralGate } from './navigation.
 import { createServiceBoard } from './service-board.mjs?v=1.38';
 import { createCommander } from './commander.mjs?v=1.25';
 import { createDeputy } from './deputy.mjs?v=1.10';
-import { createSession } from './session.mjs?v=1.43';
+import { createSession } from './session.mjs?v=1.45';
 import { setupPasswordEntry } from './password-entry.mjs?v=1.43';
 import { renderExtraMonth } from './extra-month.mjs?v=1.35.1';
 import {renderDaily} from './daily.mjs?v=1.44';
@@ -14,7 +14,7 @@ import { createAccessManagement } from './access-management.mjs?v=1.43';
 import { createAdminRas } from './admin-ras.mjs?v=1.31.1';
 import { createWings } from './wings.mjs?v=1.14.1';
 import { createPersonnel } from './personnel.mjs?v=1.13.1';
-import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.15';
+import { createPersonnelLeaves } from './personnel-leaves.mjs?v=1.45';
 import { createAdminSwaps } from './admin-swaps.mjs?v=1.34';
 import { createServiceReview } from './service-review.mjs?v=1.8.1';
 import { createDriverBook } from './driver-book.mjs?v=1.8.1';
@@ -69,7 +69,7 @@ const navigation=createNavigation(window,{
     // A convoy draft keeps its existing discard confirmation on Android Back.
     if(active?.view==='service' && !board?.autoDirty() && board?.backWithin())return true;
     // Use the screen's own return action, including its existing draft checks.
-    const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"],[data-access-list]');
+    const parent=get('panel').querySelector('[data-personnel-list],[data-vac="close-person"],[data-access-list],[data-leave="list"]:not([hidden])');
     if(!parent)return false;
     parent.click();
     return true;

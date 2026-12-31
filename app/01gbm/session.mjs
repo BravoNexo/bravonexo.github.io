@@ -22,7 +22,7 @@ const POSTS = new Set(['duty-write','duty-receipt','calendar','calendar-pdf','ap
   'expediente-month','expediente-write','expediente-receipt','oncall-month','oncall-write','oncall-receipt',
   'wings-preview','wings-current','wings-plan','wings-write','wings-receipt','wings-history',
   'personnel-list','personnel-detail','personnel-prepare','personnel-release','personnel-recover','personnel-write','personnel-receipt',
-  'personnel-leaves','personnel-leave-edit','personnel-leave-write','personnel-leave-receipt',
+  'personnel-active-leaves','personnel-leaves','personnel-leave-edit','personnel-leave-write','personnel-leave-receipt',
   'people-inside','people-search','people-history','people-write','people-receipt',
   'private-owner','private-inside','private-write','private-receipt',
   'fleet-list','fleet-edit','fleet-search','fleet-write','fleet-receipt',
@@ -68,7 +68,7 @@ async function json(response, pilot, path) {
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
   // Larger frames are limited to reads and receipts that include a full map or book.
   let left = path.startsWith(PILOT+'daily-') || ['admin-ras-read','admin-swaps','extras-month','wings-preview','wings-current','wings-plan','wings-write','wings-receipt'].some(v=>path===PILOT+v) ? 8*1024*1024 :
-    path===PILOT+'oncall-month'||path===PILOT+'expediente-month' ? 4*1024*1024 :
+    path===PILOT+'oncall-month'||path===PILOT+'expediente-month'||path===PILOT+'personnel-active-leaves' ? 4*1024*1024 :
     path===PILOT+'access-list'||path===PILOT+'access-app-list' ? 524288 :
     path===PILOT+'deputy-book' ? 6500000 : pilot ? 1000000 : 64000, text = '';
   try {
