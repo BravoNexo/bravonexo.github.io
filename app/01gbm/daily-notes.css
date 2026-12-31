@@ -19,6 +19,15 @@
 .bd-note-tags{flex-wrap:wrap;gap:5px;margin-bottom:6px;font-size:12px}
 .bd-note-tags span,.bd-note-tags strong{border-radius:6px;background:#e7f2fc;font-weight:600;padding:3px 7px;color:#21547e}
 .bd-note-tags strong{background:#ffeed7;color:#804306}
+.bd-note-recurring{grid-template-columns:minmax(0,1fr)}
+.bd-note-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.bd-note-options .bd-note-day{flex:0 1 auto;white-space:normal;gap:9px;min-height:44px;padding:5px 10px}
+.bd-note-day small{display:block;margin-top:2px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.bd-note-options .bd-note-day input[type=checkbox]{flex:none;width:18px;height:18px}
+.bd-note-options .bd-action{margin-inline-start:auto}
+.bd-note-day:has(:disabled){cursor:default}
+.bd-note-excluded,.bd-note-pending{background:#fffbf2;border:1px solid #ead097}
+.bd-note-pending{display:grid;gap:6px;border-radius:12px;padding:12px;color:#804306}
 .bd-note-shell fieldset{margin:0;padding:0;border:0;min-width:0}
 .bd-note-form{gap:14px}
 .bd-note-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -52,6 +61,8 @@
   .bd-note-tabs .bd-action{font-size:13px;padding-inline:6px;flex:auto}
   .bd-note-pair{grid-template-columns:1fr}
   .bd-note-row{gap:8px;padding:10px}
+  .bd-note-options .bd-note-day{flex:1 1 auto}
+  .bd-note-options .bd-action{min-height:44px}
   .bd-note-choice{font-size:13px;min-height:44px}
   .bd-note-buttons .bd-action{flex:auto;padding-inline:9px}
 }

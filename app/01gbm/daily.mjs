@@ -4,7 +4,7 @@ import {dailyFlow} from './daily-flow.mjs?v=1.18';
 import {dailyFiles} from './daily-files.mjs?v=1.35';
 import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.22';
 import {dailyDrag} from './daily-drag.mjs?v=1.20';
-import {dailyNotes,dailyNotesReader} from './daily-notes.mjs?v=1.22.1';
+import {dailyNotes,dailyNotesReader} from './daily-notes.mjs?v=1.44';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
 const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
