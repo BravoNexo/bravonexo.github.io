@@ -68,8 +68,6 @@
 .bd-secondary .bd-action{font-weight:550}
 .bd-secondary .bd-tool-notes{grid-column:1/-1}
 .bn-day .bd-tool-notes.bd-pending{background:#fff6dc;border-color:#e7c275;color:#81530e}
-.bd-info .bd-observation{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
-.bd-observations{display:grid;gap:5px;min-width:0}
 .bd-stats .bd-action,.bd-jump{background:#fff;color:#254762;font-size:13px;border-radius:10px;border:var(--bd-border);padding:6px 9px;line-height:1.25}
 .bd-stats .bd-action{flex:0 1 auto;gap:6px}
 .bd-stats strong{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}

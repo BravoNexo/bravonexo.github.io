@@ -4,7 +4,7 @@ import {dailyFlow} from './daily-flow.mjs?v=1.18';
 import {dailyFiles} from './daily-files.mjs?v=1.35';
 import {dailyBoard,dailyIcon} from './daily-board.mjs?v=1.22';
 import {dailyDrag} from './daily-drag.mjs?v=1.20';
-import {dailyNotes,dailyNotesReader} from './daily-notes.mjs?v=1.44';
+import {dailyNotes,dailyNotesReader,dayNoteRows} from './daily-notes.mjs?v=1.46';
 
 const records=value=>Array.isArray(value)?value:Array.isArray(value?.records)?value.records:[];
 const plain=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
@@ -53,13 +53,31 @@ export function renderDaily(holder,ui){
   const notePending=()=>ui.pending.has('notes');
   const checkNotes=()=>notePending()||notesStale||notesQueued||readingNotes;
   const reader=dailyNotesReader(date,()=>command('notes',{dateIso:date}));
+  // The full program belongs to this editor, never to a saved roster.
+  let noteSource=null,noteFeedback=null,noteFocus='';
+  function previewNotes(sources){
+    noteSource=reader.preview(sources);
+    if(!noteSource)notesQueued=true;
+  }
   function invalidateNotes(){
     notesGeneration++;
     reader.clear();
   }
   const notes=dailyNotes(root,{
     node,div,date,current,command,read:reader.read,pending:ui.pending,edit:()=>editing&&!stale,
-    changed:()=>{invalidateNotes();ui.settled?.();showNotesStatus();},
+    changed:()=>{noteFeedback=null;invalidateNotes();ui.settled?.();showNotesStatus();},
+    toggled:(message,tone)=>{
+      if(!current()||disposed)return;
+      noteFeedback=message?[message,tone]:null;
+      showNotesStatus();
+      if(document.activeElement===document.body){
+        const box=root.querySelector('.bd-observations');
+        const target=[...box?.querySelectorAll('input')||[]].find(c=>c.value===noteFocus&&!c.disabled);
+        (target||box?.querySelector('button'))?.focus({preventScroll:true});
+      }
+      noteFocus='';
+      void readQueuedNotes();
+    },
     conflict:()=>{invalidateNotes();notesStale=true;showNotesStatus();},
     denied:blocked,
     accept:(snapshot,saved)=>{
@@ -84,6 +102,8 @@ export function renderDaily(holder,ui){
   // previous distribution restore an old set of observations on undo/redo.
   function syncNotes(snapshot){
     const next=syncDailyNotes(state,snapshot);
+    noteSource=snapshot;
+    noteFeedback=null;
     // All positions in this history belong to the same day. Keep one
     // immutable projection instead of copying the program for every move.
     const update=s=>({...s,preview:{...s.preview,observations:next.preview.observations}});
@@ -97,13 +117,17 @@ export function renderDaily(holder,ui){
     const warning=root.querySelector('.bd-notes-warning');
     if(!warning)return;
     warning.hidden=!checkNotes();
-    warning.textContent=notePending()?'Abra Observações e consulte o resultado do envio antes de finalizar a escala.':
+    warning.textContent=notes.sending()?'Salvando observação de '+day+'…':
+      notePending()?'Abra Observações e consulte o resultado do envio antes de finalizar a escala.':
       readingNotes||notesQueued?'Conferindo as observações desta escala…':notesStale?
       'Abra Observações para conferir a programação atual antes de finalizar. Sua distribuição foi mantida.':'';
-    root.querySelector('.bd-tool-notes').classList.toggle('bd-pending',notePending()||notesStale);
+    const tool=root.querySelector('.bd-tool-notes');
+    tool.classList.toggle('bd-pending',notePending()||notesStale);
+    tool.disabled=notes.sending();
     root.querySelector('.bd-tool-finish').disabled=checkSwaps()||checkNotes();
-    const lines=root.querySelector('.bd-observations');
-    if(lines)lines.replaceWith(noteLines());
+    lockRosterTools();
+    const box=root.querySelector('.bd-observations');
+    if(box)renderNoteLines(box);
   }
   function queueNotes(){
     invalidateNotes();
@@ -176,7 +200,7 @@ export function renderDaily(holder,ui){
     scroll();
   }
   async function run(message,fn){
-    if(!current()||busy||swaps?.blocked())return;
+    if(!current()||busy||swaps?.blocked()||notes.sending())return;
     clearFiles();
     clearSwapPanel();
     measure?.disconnect();
@@ -204,6 +228,7 @@ export function renderDaily(holder,ui){
     if(!leave())return;
     return run('Conferindo a escala de '+day+' na Central…',async()=>{
       invalidateNotes();
+      noteSource=noteFeedback=null;
       notesQueued=false;
       const data=await command('read',{dateIso:date});
       if(!current())return;
@@ -217,7 +242,7 @@ export function renderDaily(holder,ui){
         if(!current())return;
         next=makeDailyState(date,sources);
         directory=sources;
-        if(!notesQueued&&!notePending())reader.preview(sources);
+        if(!notesQueued&&!notePending())previewNotes(sources);
       }
       if(saved?.legacy){
         // Historic compositions have no reversible draft. Never replace one
@@ -315,6 +340,10 @@ export function renderDaily(holder,ui){
     return state.sources.permutas.some(r=>r.statusKey==='authorized' && r.participantsEligible===true &&
       !r.hasFormerParticipant && !state.draft.appliedPermutaKeys?.[r.requestKey]);
   }
+  function lockRosterTools(){
+    const writing=notes.sending()||!!swaps?.blocked();
+    for(const key of ['save','refresh','guard','advanced'])root.querySelector('.bd-tool-'+key).disabled=writing;
+  }
   function swapStatus(){
     if(!swapPanel?.isConnected||!current()||!editing||stale)return;
     const waiting=checkSwaps(),rows=state.sources.permutas;
@@ -329,7 +358,7 @@ export function renderDaily(holder,ui){
     jump.setAttribute('aria-label',jump.title);
     root.querySelector('.bd-tool-apply').disabled=waiting||!canApplySwaps();
     root.querySelector('.bd-tool-finish').disabled=waiting||checkNotes();
-    for(const key of ['save','refresh','guard','advanced'])root.querySelector('.bd-tool-'+key).disabled=writing;
+    lockRosterTools();
   }
   function showSwapPanel(){
     if(swapPanel){root.append(swapPanel);swapStatus();return;}
@@ -439,7 +468,7 @@ export function renderDaily(holder,ui){
         const next=refreshDaily(state,fresh);
         if(swaps)syncSwaps(fresh.permutas);
         if(next.preview.observations?.rules){notesGeneration++;syncNotes(next.preview.observations);}
-        if(!notesQueued&&!notePending())reader.preview(fresh);
+        if(!notesQueued&&!notePending())previewNotes(fresh);
         drivers=driverList(fresh);
         return next;
       });
@@ -573,11 +602,70 @@ export function renderDaily(holder,ui){
     };
     return block;
   }
-  function noteLines(){
+  function renderNoteLines(box){
     const data=state.preview.observations;
-    const lines=records(data?.applicable||data).map(r=>plain(r?.text||r?.texto||r)).filter(Boolean);
-    return div('bd-observations',node('h4','','Observações do dia ('+lines.length+')'),
-      ...lines.map((text,i)=>node('p','bd-observation','OBS '+(i+1)+'. '+text)));
+    const printed=records(data?.applicable||data);
+    const editingDay=editing&&!stale;
+    const source=editingDay&&noteSource&&noteSource.wing===Number(state.preview.ala)&&
+      noteSource.revision===data?.revision&&noteSource.fingerprint===data?.fingerprint?noteSource:null;
+    const rows=source?dayNoteRows(source):printed.map((r,i)=>({
+      rule:{text:plain(r?.text||r?.texto||r),automatic:r?.automatic},position:i+1
+    }));
+    const waiting=editingDay&&checkNotes();
+    box.setAttribute('aria-busy',String(notes.sending()||readingNotes));
+    box.replaceChildren();
+    if(rows.some(r=>r.selectable)){
+      box.append(node('p','bd-notes-guide','Desmarque para retirar só de '+day+'. A alteração é salva na hora.'));
+    }
+    if(!rows.length&&!waiting)box.append(node('p','bd-notes-guide','Nenhuma observação para esta escala.'));
+    for(const {rule,position,selectable} of rows){
+      const line=node('span',position?'bd-observation':'bd-omitted-text',
+        (position?'OBS '+position+'. ':'')+rule.text);
+      if(!selectable){
+        const row=div('bd-note-fixed',line);
+        if(editingDay)row.append(node('small','',rule.automatic?'Automática':'Data única'));
+        box.append(row);
+        continue;
+      }
+      const check=node('input','');
+      check.type='checkbox';
+      check.value=rule.id;
+      check.checked=!!position;
+      check.disabled=waiting;
+      check.setAttribute('aria-label','Incluir nesta escala de '+day+' · '+rule.text);
+      check.onchange=()=>{
+        const exclude=!check.checked;
+        check.checked=!!position;
+        if(!current()||disposed||!editing||stale||busy||notes.active()||flow.task()||checkNotes()||
+          !check.isConnected||source!==noteSource||exclude!==!!position)return;
+        noteFocus=rule.id;
+        void notes.toggle(source,rule,exclude);
+      };
+      const row=node('label','bd-note-toggle',check,line);
+      if(!position){
+        row.classList.add('bd-note-omitted');
+        row.append(node('small','','Fora desta escala'));
+      }
+      box.append(row);
+    }
+    if(printed.reduce((sum,r)=>sum+(r?.text||'').split('\n').length,0)>20)
+      box.append(notice('O modelo oficial comporta até 20 linhas de observações. Resuma os textos antes de finalizar.','bd-warning'));
+    if(waiting){
+      const resolve=notes.sending()?null:notePending()?'Conferir envio da observação':notesStale?'Atualizar observações':null;
+      const text=notes.sending()?'Salvando somente para '+day+'…':notePending()?
+        'Envio sem confirmação. Confira o resultado antes de continuar.':notesStale?
+        'A programação precisa ser conferida.':'Conferindo as observações…';
+      const status=notice(text,resolve?'bd-warning':'');
+      if(resolve)status.append(button(resolve,notes.open));
+      box.append(status);
+    }else if(editingDay&&noteFeedback)box.append(notice(...noteFeedback));
+  }
+  function noteSection(){
+    const lines=div('bd-observations');
+    renderNoteLines(lines);
+    const block=section('observations','Observações',lines);
+    block.dataset.group='observations';
+    return block;
   }
   function info(){
     const {preview:p,sources:s,draft}=state;
@@ -608,8 +696,7 @@ export function renderDaily(holder,ui){
     field('Afastados',records(p.afastados).map(infoName));
     for(const entry of [...box.children].slice(start))entry.classList.add('bd-away-mobile');
     field('Cedidos e apoios',records(p.cedidosApoio).map(infoName));
-    box.append(noteLines());
-    const sources=section('sources','Dados do dia e observações',box,true);
+    const sources=section('sources','Dados do dia',box,true);
     sources.classList.add('bd-info-panel');
     return sources;
   }
@@ -701,7 +788,12 @@ export function renderDaily(holder,ui){
     const jump=node('select','bd-jump',node('option','','Ir para…'));
     jump.firstChild.value='';
     jump.setAttribute('aria-label','Ir para seção da escala');
-    for(const group of groups){
+    const links=[...groups];
+    if(edit&&!stale){
+      const i=links.findIndex(g=>g.key==='internal');
+      links.splice(i<0?links.length:i+1,0,{key:'observations',title:'Observações'});
+    }
+    for(const group of links){
       const option=node('option','',group.title);
       option.value=group.key;
       jump.append(option);
@@ -812,6 +904,11 @@ export function renderDaily(holder,ui){
       if(board&&desktop===wide.matches)return;
       desktop=wide.matches;
       const next=dailyBoard(groups,periods,{node,div,section,slotRow,desktop,away});
+      if(edit&&!stale){
+        const internal=next.querySelector('[data-group="internal"]');
+        if(internal)internal.after(noteSection());
+        else next.append(noteSection());
+      }
       const focus=board?.contains(document.activeElement)?document.activeElement.dataset.dest:null;
       if(board)board.replaceWith(next);
       else frame.append(next);

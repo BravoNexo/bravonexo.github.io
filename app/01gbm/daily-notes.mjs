@@ -123,6 +123,24 @@ const valid=(data,date)=>data?.ok===true&&data.dateIso===date&&hash(data.revisio
 const denied=e=>['DENIED','MODULE_DENIED','EXPIRED'].includes(e?.code);
 const signature=r=>JSON.stringify([r.text,r.mode,r.wings,r.weekdays,r.date,r.startDate,r.endDate,r.active]);
 
+// Exceptions stay in schedule order. Only the official list assigns numbers.
+export function dayNoteRows(source){
+  const positions=new Map(source.applicable.map((r,i)=>[r.id,i+1]));
+  const excluded=new Set(source.excludedIds);
+  return source.rules.filter(r=>positions.has(r.id)||excluded.has(r.id)&&scheduled(r,source.dateIso,source.wing))
+    .concat(source.applicable.filter(r=>r.automatic))
+    .map(rule=>({rule,position:positions.get(rule.id),selectable:scheduled(rule,source.dateIso,source.wing)}));
+}
+function dayResult(data,body){
+  const excluded=data.excludedIds?.includes(data.savedId)===true;
+  const applies=data.applicable.some(r=>r.id===data.savedId);
+  const latest=data.rules.find(r=>r.id===data.savedId);
+  const matches=excluded===body.dayExcluded&&applies!==excluded&&signature(latest)===signature(body.rule);
+  const day=civil(body.dateIso);
+  return matches?['Observação salva. '+(excluded?'Retirada somente da escala de ':'Incluída novamente na escala de ')+day+'.','bd-success']:
+    ['O envio foi confirmado, mas a programação atual é diferente. Confira a lista de '+day+'.','bd-warning'];
+}
+
 // One instance per editor. A roster draft and its undo stack never contain
 // the full set of rules. Only use a verified live preview or a Central reply.
 export function dailyNotesReader(date,request,now=Date.now){
@@ -143,6 +161,7 @@ export function dailyNotesReader(date,request,now=Date.now){
     const data=sources?.preview?.observations;
     if(sources?.notesReady===true&&sources.dateIso===date&&valid(data,date)&&
        data.wing===Number(sources.preview.ala))remember(data);
+    return snapshot;
   }
   function saved(data){
     clear();
@@ -166,15 +185,15 @@ export function dailyNotesReader(date,request,now=Date.now){
   return {read,preview,saved,clear};
 }
 
-// Keep the editorial revision out of the roster's undo stack. Only a response
-// for this dialog, date and original request can settle its pending save.
+// The inline controls and dialog share one pending operation per date. Only
+// the matching receipt can settle it, even if the editor is later reopened.
 export function dailyNotes(root,ui){
   const {date,current,command,pending,changed,accept,closed,node,div}=ui;
   const win=root.ownerDocument.defaultView;
   const task=()=>pending.get('notes');
   const canEdit=()=>ui.edit()===true;
-  let dialog=null,editor=null;
-  const active=()=>!!dialog?.open;
+  let dialog=null,editor=null,sending=false;
+  const active=()=>sending||!!dialog?.open;
   const dirty=()=>!!task()||!!editor?.restored||!!editor?.dirty();
   function dispose(){
     const dlg=dialog;
@@ -182,8 +201,66 @@ export function dailyNotes(root,ui){
     if(dlg?.open)dlg.close();
     dlg?.remove();
   }
+  function begin(source,rule,dayExcluded){
+    const body={dateIso:date,operationId:crypto.randomUUID(),expectedRevision:source.revision,rule};
+    if(typeof dayExcluded==='boolean')body.dayExcluded=dayExcluded;
+    const step={body};
+    pending.set('notes',step);
+    changed();
+    return step;
+  }
+  async function deliver(step,read,live){
+    const {body}=step;
+    step.resume=false;
+    let reply;
+    try{
+      reply=await command(read?'notes-receipt':'notes-save',body);
+      if(!live()||step!==task())return;
+      if(reply?.dateIso!==date||reply.operationId!==body.operationId||!hash(reply.requestHash)||
+        step.hash&&step.hash!==reply.requestHash)throw Error();
+      step.hash=reply.requestHash;
+    }catch(e){
+      if(!live()||step!==task())return;
+      if(denied(e)){dispose();ui.denied();return;}
+      if(!read&&!step.uncertain&&['NOT_SENT','INVALID','STALE'].includes(e?.code))return {rejected:e.code};
+      step.uncertain=true;
+      return {uncertain:true};
+    }
+    const {data,outcome,error}=reply;
+    if(outcome==='not_sent'&&!read&&['VALIDATION','CONFLICT'].includes(error?.code)){
+      return {rejected:error.code};
+    }
+    if(!['committed','unchanged'].includes(outcome)||!valid(data,date)||data.requestId!==body.operationId||
+      !data.savedId||body.rule.id&&body.rule.id!==data.savedId||!data.rules.some(r=>r.id===data.savedId)){
+      step.uncertain=true;
+      step.resume=read&&outcome==='not_sent'&&error?.code==='SCALE_NOTES_NOT_RECORDED';
+      return {uncertain:true};
+    }
+    return {data};
+  }
+  async function toggle(source,rule,exclude){
+    if(!current()||active()||task()||!canEdit()||source.dateIso!==date||
+      !scheduled(rule,date,source.wing)||!source.rules.includes(rule)||
+      source.applicable.some(r=>r.id===rule.id)!==exclude||
+      !exclude&&!source.excludedIds?.includes(rule.id))return;
+    sending=true;
+    const step=begin(source,rule,exclude);
+    const result=await deliver(step,false,current);
+    sending=false;
+    if(!result||!current()||step!==task())return;
+    if(result.uncertain){ui.toggled();return;}
+    pending.delete('notes');
+    changed();
+    if(result.rejected){
+      if(['CONFLICT','STALE'].includes(result.rejected))ui.conflict();
+      ui.toggled('A alteração não foi aplicada. Confira as observações antes de tentar novamente.','bd-warning');
+      return;
+    }
+    accept(result.data,true);
+    ui.toggled(...dayResult(result.data,step.body));
+  }
   function open(){
-    if(!current()||dialog||!canEdit())return;
+    if(!current()||dialog||sending||!canEdit())return;
     const dlg=node('dialog','bd-dialog bd-notes');
     dialog=dlg;
     const live=()=>current()&&dialog===dlg&&dlg.open&&dlg.isConnected;
@@ -286,12 +363,7 @@ export function dailyNotes(root,ui){
     function list(focusId){
       dayTab.setAttribute('aria-pressed',String(!all));
       allTab.setAttribute('aria-pressed',String(all));
-      // Only printed rows have an OBS number. Interleave day exceptions in
-      // the original order without changing the projection used by the PDF.
-      const positions=new Map(source.applicable.map((r,i)=>[r.id,i+1]));
-      const excluded=new Set(source.excludedIds);
-      const rows=all?source.rules:source.rules.filter(r=>positions.has(r.id)||
-        excluded.has(r.id)&&scheduled(r,date,source.wing)).concat(source.applicable.filter(r=>r.automatic));
+      const rows=all?source.rules.map(rule=>({rule})):dayNoteRows(source);
       const items=div('bd-note-list');
       area.replaceChildren(items);
       if(!all&&source.applicable.reduce((total,r)=>total+r.text.split('\n').length,0)>20){
@@ -302,9 +374,9 @@ export function dailyNotes(root,ui){
       let index=0,focus;
       function next(){
         const page=rows.slice(index,index+40);
-        for(const item of page){
-          const article=row(item,positions.get(item.id));
-          if(focusId&&item.id===focusId)focus=article.querySelector('input');
+        for(const {rule,position} of page){
+          const article=row(rule,position);
+          if(focusId&&rule.id===focusId)focus=article.querySelector('input');
           items.append(article);
         }
         index+=page.length;
@@ -383,12 +455,7 @@ export function dailyNotes(root,ui){
       dispatch(editor.read());
     }
     function dispatch(rule,dayExcluded){
-      const body={dateIso:date,operationId:crypto.randomUUID(),expectedRevision:source.revision,rule};
-      if(typeof dayExcluded==='boolean')body.dayExcluded=dayExcluded;
-      const step={body};
-      pending.set('notes',step);
-      changed();
-      void submit(step,false);
+      void submit(begin(source,rule,dayExcluded),false);
     }
     function uncertain(){
       busy='';
@@ -419,48 +486,24 @@ export function dailyNotes(root,ui){
       if(!live()||busy||!step||step!==task()||!editor&&!dayChange(step)||!canEdit())return;
       const {body}=step;
       busy='save';
-      step.resume=false;
       status(read?'Consultando o resultado do envio…':dayChange(step)?
         'Salvando somente para '+civil(date)+'…':'Salvando a observação na Central…');
-      let reply;
-      try{
-        reply=await command(read?'notes-receipt':'notes-save',body);
-        if(!live()||step!==task())return;
-        if(reply?.dateIso!==date||reply.operationId!==body.operationId||!hash(reply.requestHash)||
-          step.hash&&step.hash!==reply.requestHash)throw Error();
-        step.hash=reply.requestHash;
-      }catch(e){
-        if(!live()||step!==task())return;
-        if(denied(e)){block();return;}
-        if(!read&&!step.uncertain&&['NOT_SENT','INVALID','STALE'].includes(e?.code)){rejected(e.code);return;}
-        step.uncertain=true;
-        uncertain();return;
-      }
-      const {data,outcome,error}=reply;
-      if(outcome==='not_sent'&&!read&&['VALIDATION','CONFLICT'].includes(error?.code)){
-        rejected(error.code);return;
-      }
-      if(!['committed','unchanged'].includes(outcome)||!valid(data,date)||data.requestId!==body.operationId||
-        !data.savedId||body.rule.id&&body.rule.id!==data.savedId||!data.rules.some(r=>r.id===data.savedId)){
-        step.uncertain=true;
-        step.resume=read&&outcome==='not_sent'&&error?.code==='SCALE_NOTES_NOT_RECORDED';
-        uncertain();return;
-      }
+      const result=await deliver(step,read,live);
+      if(!result||!live()||step!==task())return;
+      if(result.rejected){rejected(result.rejected);return;}
+      if(result.uncertain){uncertain();return;}
+      const {data}=result;
       busy='';
       pending.delete('notes');
       changed();
       refresh(data,true);
-      const latest=data.rules.find(r=>r.id===data.savedId);
-      const applies=data.applicable.some(r=>r.id===data.savedId);
       if(dayChange(step)){
-        const excluded=data.excludedIds?.includes(data.savedId)===true;
-        const matches=excluded===body.dayExcluded&&applies!==excluded&&signature(latest)===signature(body.rule);
         list(data.savedId);
-        status(matches?'Observação salva. '+(excluded?'Retirada somente da escala de ':'Incluída novamente na escala de ')+civil(date)+'.':
-          'O envio foi confirmado, mas a programação atual é diferente. Confira a lista de '+civil(date)+'.',
-          matches?'bd-success':'bd-warning');
+        status(...dayResult(data,body));
         return;
       }
+      const latest=data.rules.find(r=>r.id===data.savedId);
+      const applies=data.applicable.some(r=>r.id===data.savedId);
       const text=signature(latest)!==signature(body.rule)?'Outra edição foi feita depois. A lista já mostra a versão atual.':
         !latest.active?'Programação desativada.':applies?'Ela aparece nesta escala.':'Ela não se aplica à escala de '+civil(date)+'.';
       finish('Observação salva. '+text);
@@ -481,5 +524,5 @@ export function dailyNotes(root,ui){
       uncertain();
     }else void load();
   }
-  return {open,active,dirty,dispose};
+  return {open,active,dirty,dispose,toggle,sending:()=>sending};
 }

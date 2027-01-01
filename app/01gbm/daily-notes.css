@@ -1,3 +1,25 @@
+/* Daily roster. Keep a removed recurrence visible without a print number. */
+.bd-observations{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;font-size:14px;line-height:1.45;color:var(--navy)}
+.bd-observations>*+*{border-top:var(--bd-border)}
+.bd-notes-guide{padding:9px 13px;font-size:13px;color:var(--sub);background:var(--bd-tint)}
+.bd-note-toggle,.bd-note-fixed{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:4px 10px;min-height:44px;padding:9px 13px}
+.bd-note-toggle{cursor:pointer}
+.bd-note-toggle:has(input:disabled){cursor:default}
+.bd-note-toggle:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.bd-observations .bd-note-toggle input[type=checkbox]{width:19px;height:19px;min-height:0;margin:0;padding:0;accent-color:var(--accent);scroll-margin-block:var(--bd-offset) 60px}
+.bd-observation,.bd-omitted-text{grid-column:2;overflow-wrap:anywhere;white-space:pre-wrap}
+.bd-observations small{grid-column:3;font-size:12px;font-weight:600;background:#ebf2f8;color:#425e77;border-radius:6px;padding:2px 7px}
+.bd-note-omitted{background:#fffbf2;color:#63523b}
+.bd-note-omitted small{background:#ffedc5;color:#804306}
+.bd-observations .bd-message{border-radius:0 0 6px 6px;padding:8px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.bd-sheet .bd-observations{font-size:13px}
+.bd-sheet :is(.bd-note-toggle,.bd-note-fixed){min-height:36px;padding:7px 10px}
+@media(hover:hover){.bd-note-toggle:has(:enabled):hover{background:#e9f6f4}}
+@media(max-width:600px){
+  .bd-note-toggle,.bd-note-fixed{grid-template-columns:20px minmax(0,1fr);align-items:start;padding:11px 12px}
+  .bd-observations small{grid-column:2;justify-self:start}
+}
+
 .bd-dialog.bd-notes{width:min(94vw,680px);max-height:91vh;max-height:91dvh;background:#f4f8fb}
 .bd-notes .bd-note-shell{--edge:18px;gap:0;font-size:14px}
 .bd-notes .bd-caption{padding:12px var(--edge);z-index:2}
