@@ -163,13 +163,14 @@ export function createWings({node,div,pill,current,back,changed,command}){
       choices[key]=input;
       return node('label','',input,label);
     }
-    filters.append(checkFilter('includeDbm','Militares do DBM'),checkFilter('includeAway','Afastados'),checkFilter('includeCeded','Cedidos'));
+    filters.append(checkFilter('includeDbm','Militares do DBM'),checkFilter('includeAway','Afastados'),
+      checkFilter('includeCeded','Cedidos'),checkFilter('includeUnassigned','Sem função'));
     const empty=checkFilter('hideEmptyRows','Ocultar linhas vagas nas 4 alas',false);
     empty.className='wm-pdf-empty';
     const paper=node('select','');
     paper.name='wingPaper';
     for(const size of ['A3','A4'])paper.append(new Option(size+' · Paisagem',size));
-    const info=node('small','wm-pdf-info','A busca na tela não limita o PDF. “Filtrado” indica um posto ocupado por alguém de um grupo oculto.');
+    const info=node('small','wm-pdf-info','Para ocultar os cedidos ao DBM, desmarque “Cedidos”. A busca na tela não limita o PDF. “Filtrado” indica um posto ocupado.');
     const feedback=div('wm-pdf-message');
     feedback.setAttribute('role','status');
     settings.append(filters,empty,node('label','wm-pdf-paper','Papel',paper),info,feedback);
@@ -252,7 +253,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     bar.append(download);
     async function prepare(){
       try{
-        pdf=await import('./wings-pdf.mjs?v=1.51');
+        pdf=await import('./wings-pdf.mjs?v=1.52');
         if(!valid())return;
         layoutFor=await pdf.prepareWingLayout();
         if(!valid())return;

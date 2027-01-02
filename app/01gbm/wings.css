@@ -82,7 +82,7 @@ body:has(.wm-dialog[open]){overflow:hidden}
   .wm-pdf-dialog .wm-dialog-body{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
   .wm-pdf-dialog h2{font-size:16px;padding:12px 14px}
   .wm-pdf-settings{gap:6px}
-  .wm-pdf-dialog .wm-pdf-filters{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;padding:0 8px 3px}
+  .wm-pdf-dialog .wm-pdf-filters{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,1fr);align-items:center;gap:0 10px;padding:0 8px 3px}
   .wm-pdf-dialog .wm-pdf-filters label{min-height:34px;gap:6px;font-size:13px;border:none}
   .wm-pdf-dialog .wm-pdf-empty{font-size:13px;padding:8px}
   .wm-pdf-dialog .wm-pdf-paper{display:flex;align-items:center;gap:10px}
@@ -90,7 +90,7 @@ body:has(.wm-dialog[open]){overflow:hidden}
   .wm-pdf-info{font-size:12px;line-height:1.3}
   .wm-pdf-tools{gap:3px;padding:4px}
   .wm-pdf-tools .wm-btn{padding:4px 6px}
-  .wm-pdf-preview{padding:5px;max-height:max(235px,calc(95dvh - 445px))}
+  .wm-pdf-preview{padding:5px;max-height:max(235px,calc(95dvh - 485px))}
 }
 @media(max-width:690px){
   main.wrap:has(.wm-root){width:calc(100% - 24px)}

@@ -15,18 +15,25 @@ function check(ok){if(!ok)throw Error('Confira os dados do mapa antes de exporta
 // Work from the authorized board, including local changes. Resolve exclusions
 // by person before building any rows, even when a link also occurs in a post.
 export function wingReport(groups,{date,planning=false,status='',dirty=false,
-  includeDbm=true,includeAway=true,includeCeded=true,hideEmptyRows=false}={}){
+  includeDbm=true,includeAway=true,includeCeded=true,includeUnassigned=true,hideEmptyRows=false}={}){
   check(civil(date)&&Array.isArray(groups));
   const byId=new Map(groups.map(g=>[g.id,g]));
   const slots=id=>byId.get(id).slots;
   const ids=['1','2','3','4','office','away','ceded','pool'];
   check(ids.every(id=>Array.isArray(byId.get(id)?.slots)));
-  const excluded=new Set();
+  // A posting at the DBM does not override a 1º GBM assignment. Classify
+  // across all occurrences first, including old posts and mirrored links.
+  const excluded=new Set(),dbmIds=new Set(),keepOnDbmFilter=new Set();
   for(const id of ids)for(const {person:p} of slots(id)){
-    if(!p||!key(p))continue;
-    const dbm=p.dbm||/^DBM\s*1\s*\/\s*1\b/.test(label(p.currentUnit||p.group||p.administrativeUnit));
-    if((!includeDbm&&dbm)||(!includeAway&&id==='away')||(!includeCeded&&id==='ceded'))excluded.add(key(p));
+    const rg=key(p);
+    if(!rg||p.isFormer)continue;
+    if((!includeAway&&id==='away')||(!includeCeded&&id==='ceded'))excluded.add(rg);
+    if(!includeDbm){
+      if(id==='ceded'||/^1[º°O]?\s*GBM\b/.test(label(p.administrativeUnit)))keepOnDbmFilter.add(rg);
+      if(p.dbm||/^DBM\s*1\s*\/\s*1\b/.test(label(p.currentUnit||p.group||p.administrativeUnit)))dbmIds.add(rg);
+    }
   }
+  for(const rg of dbmIds)if(!keepOnDbmFilter.has(rg))excluded.add(rg);
   // Only this short allow-list reaches the renderer. No RG, raw movements,
   // medical reasons, warnings, free notes or off-board candidates.
   function entry(p){
@@ -69,7 +76,7 @@ export function wingReport(groups,{date,planning=false,status='',dirty=false,
   headings.push({title:columns[4],count:staff,days:''});
   const extras=[];
   for(const [id,title] of [['away','Afastados'],['ceded','Cedidos / Apoio'],['pool','Sem função']]){
-    if((id==='away'&&!includeAway)||(id==='ceded'&&!includeCeded))continue;
+    if((id==='away'&&!includeAway)||(id==='ceded'&&!includeCeded)||(id==='pool'&&!includeUnassigned))continue;
     const lists=columns.map(()=>[]),other=[],seen=new Set();
     for(const s of slots(id)){
       const p=s.person,person=entry(p);
@@ -94,7 +101,8 @@ export function wingReport(groups,{date,planning=false,status='',dirty=false,
   const draft=dirty||(planning&&['Rascunho','Revisão necessária'].includes(status));
   const state=planning&&planStatus.has(status)?label(status):'';
   const mode=planning?'PLANEJAMENTO MENSAL':'MAPA VIGENTE';
-  const hidden=[!includeDbm&&'Militares do DBM',!includeAway&&'Afastados',!includeCeded&&'Cedidos'].filter(Boolean);
+  const hidden=[!includeDbm&&'Militares do DBM',!includeAway&&'Afastados',!includeCeded&&'Cedidos',
+    !includeUnassigned&&'Sem função'].filter(Boolean);
   // Filter only physical vacancies. A missing column or a name hidden by a
   // different filter is never evidence that the position is unoccupied.
   const visible=[...posts.values()].filter(row=>!hideEmptyRows||row.vacancies!==4).sort((a,b)=>a.order-b.order);
