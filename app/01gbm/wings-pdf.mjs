@@ -15,7 +15,7 @@ function check(ok){if(!ok)throw Error('Confira os dados do mapa antes de exporta
 // Work from the authorized board, including local changes. Resolve exclusions
 // by person before building any rows, even when a link also occurs in a post.
 export function wingReport(groups,{date,planning=false,status='',dirty=false,
-  includeDbm=true,includeAway=true,includeCeded=true}={}){
+  includeDbm=true,includeAway=true,includeCeded=true,hideEmptyRows=false}={}){
   check(civil(date)&&Array.isArray(groups));
   const byId=new Map(groups.map(g=>[g.id,g]));
   const slots=id=>byId.get(id).slots;
@@ -45,9 +45,10 @@ export function wingReport(groups,{date,planning=false,status='',dirty=false,
       const order=s.row||10000+j;
       const vehicle=label(s.section),role=clean(s.role);
       const token=JSON.stringify([order,vehicle,role]);
-      if(!posts.has(token))posts.set(token,{order,vehicle,role,cells:Array(4).fill(undefined)});
+      if(!posts.has(token))posts.set(token,{order,vehicle,role,cells:Array(4).fill(undefined),vacancies:0});
       const row=posts.get(token);
       check(row.cells[i]===undefined);
+      if(!s.person)row.vacancies++;
       row.cells[i]=entry(s.person);
       if(row.cells[i]?.name)count++;
     }
@@ -94,32 +95,37 @@ export function wingReport(groups,{date,planning=false,status='',dirty=false,
   const state=planning&&planStatus.has(status)?label(status):'';
   const mode=planning?'PLANEJAMENTO MENSAL':'MAPA VIGENTE';
   const hidden=[!includeDbm&&'Militares do DBM',!includeAway&&'Afastados',!includeCeded&&'Cedidos'].filter(Boolean);
+  // Filter only physical vacancies. A missing column or a name hidden by a
+  // different filter is never evidence that the position is unoccupied.
+  const visible=[...posts.values()].filter(row=>!hideEmptyRows||row.vacancies!==4).sort((a,b)=>a.order-b.order);
+  const omitted=posts.size-visible.length;
+  if(omitted)hidden.push(omitted+(omitted===1?' linha vazia':' linhas vazias'));
   const filename='mapa-das-alas-1gbm-'+date+(planning?'-planejamento':'')+(draft?'-rascunho':'')+'.pdf';
   return {date:format(date),month:months[month-1]+' / '+year,draft,hidden,filename,mode,
     status:dirty?'RASCUNHO  •  ALTERAÇÕES NÃO SALVAS':state,
-    headings,posts:[...posts.values()].sort((a,b)=>a.order-b.order),office,extras};
+    headings,posts:visible,omitted,office,extras};
 }
 
-export const makePdf=(report,paper)=>makeBrandedPdf(renderPdf,report,paper);
+export const makePdf=(report,paper,layout)=>makeBrandedPdf((...args)=>renderPdf(...args,layout),report,paper);
 
-// Lay out once using A4 landscape coordinates. Larger paper scales the same
-// vector content, and unusually long rosters continue under repeated headings.
-export async function renderPdf(report,paper,lib,crestBytes){
-  check(paper==='A3'||paper==='A4');
-  const {PDFDocument,StandardFonts,PageSizes,rgb}=lib;
-  const doc=await PDFDocument.create();
-  const normal=await doc.embedFont(StandardFonts.Helvetica);
-  const bold=await doc.embedFont(StandardFonts.HelveticaBold);
-  const crest=await doc.embedPng(crestBytes);
-  doc.setTitle('1º GBM - Mapa das Alas - '+report.date+(report.draft?' - Rascunho':''));
-  doc.setCreator('BravoNexo');
-  const [h,w]=PageSizes.A4,m=15,inner=w-2*m,side=144,vehicleW=56,col=(inner-side)/5;
-  const top=121,limit=h-39,ink='18394e',muted='506979',line='c7d6df',gold='bc9b58',red='aa3336';
-  const colors=new Map();
-  function color(hex){
-    if(!colors.has(hex))colors.set(hex,rgb(...hex.match(/../g).map(v=>parseInt(v,16)/255)));
-    return colors.get(hex);
+// Load the same font metrics once per dialog. No PDF is saved on filter changes.
+async function fonts(doc,lib){
+  return Promise.all([lib.StandardFonts.Helvetica,lib.StandardFonts.HelveticaBold].map(name=>doc.embedFont(name)));
+}
+export async function prepareWingLayout(lib){
+  if(!lib){
+    await import('./vendor/pdf-lib-1.17.1.min.js');
+    lib=globalThis.PDFLib;
   }
+  const [normal,bold]=await fonts(await lib.PDFDocument.create(),lib);
+  return report=>layoutMap(report,lib.PageSizes.A4,normal,bold);
+}
+
+// Both the preview and the downloaded document use this exact list of
+// shapes and text positions. Coordinates are in landscape A4 points.
+function layoutMap(report,[h,w],normal,bold){
+  const m=15,inner=w-2*m,side=149,vehicleW=69,col=(inner-side)/5;
+  const top=121,limit=h-39,ink='18394e',muted='506979',line='c7d6df',gold='bc9b58',red='aa3336';
   const supported=new Set(normal.getCharacterSet());
   function cell(value,width,bg,tone=ink,font=bold,center=false,max=8.1){
     const s=Array.from(value||'',c=>supported.has(c.codePointAt(0))?c:'-').join('');
@@ -172,7 +178,7 @@ export async function renderPdf(report,paper,lib,crestBytes){
         ...columns.map((_,i)=>personCell(row.cells[i],i,row.unlinked))],caption,title);
     }
   }
-  check(rows.length);
+  if(!rows.length)add([cell('Nenhuma posição para os filtros selecionados.',inner,'f2f6f9',muted,normal,true)]);
   const natural=rows.reduce((sum,r)=>sum+r.height+(r.group?1:0),0);
   const pad=Math.max(0,Math.min(5.4,(limit-top-natural)/rows.length));
   const pages=[[]];
@@ -185,14 +191,15 @@ export async function renderPdf(report,paper,lib,crestBytes){
     if(used&&used+need>limit-top+.01){pages.push([]);used=0;}
     pages.at(-1).push(row);used+=row.height;
   }
+  const sheets=[];
   let page;
   function rect(x,y,width,height,bg,stroke){
-    page.drawRectangle({x,y:h-y-height,width,height,color:color(bg),
-      ...(stroke?{borderColor:color(stroke),borderWidth:.35}:{})});
+    page.push({kind:'rect',x,y,width,height,bg,stroke});
   }
   function text(s,x,y,size,tone,font=normal,align='left'){
-    const shift=align==='left'?0:font.widthOfTextAtSize(s,size)*(align==='right'?1:.5);
-    page.drawText(s,{x:x-shift,y:h-y-size*.81,size,font,color:color(tone)});
+    const width=font.widthOfTextAtSize(s,size);
+    const shift=align==='left'?0:width*(align==='right'?1:.5);
+    page.push({kind:'text',s,x:x-shift,y:y+size*.81,size,width,tone,bold:font===bold});
   }
   function drawCell(c,x,y,height){
     rect(x,y,c.width,height,c.bg,line);
@@ -204,10 +211,11 @@ export async function renderPdf(report,paper,lib,crestBytes){
     if(c.detail)text(c.detail,x+4.5,cursor,6.7,muted);
   }
   for(const [idx,chunk] of pages.entries()){
-    page=doc.addPage([...PageSizes[paper]].reverse());
+    page=[];
+    sheets.push(page);
     rect(m,13,inner,47,ink);
     rect(m,60,inner,2,gold);
-    page.drawImage(crest,{x:m+9,y:h-54,width:35,height:35});
+    page.push({kind:'image',x:m+9,y:19,width:35,height:35});
     text('1º GBM  /  MAPA DAS ALAS',m+53,22,13,'ffffff',bold);
     text(report.month,m+53,40,10.5,'e9d6ad',bold);
     text(report.mode,w-m-12,22,8.3,'c7dde8',bold,'right');
@@ -245,6 +253,9 @@ export async function renderPdf(report,paper,lib,crestBytes){
         }else drawCell(c,x,y,row.height);
         x+=c.width;
       }
+      // The office column follows its own sectors, independent of vehicles.
+      if(j>0&&!row.group&&row.section&&chunk[j-1].section!==row.section)
+        rect(m,y-.68,side+4*col,1.36,'45687f');
       if(row.group&&chunk[j-1]?.group!==row.group)rect(m,y-.35,inner,.9,'7998ac');
       y+=row.height;
     }
@@ -254,6 +265,57 @@ export async function renderPdf(report,paper,lib,crestBytes){
     text(report.hidden.length?'Filtrado indica posto ocupado. A contagem inclui apenas os nomes exibidos.':
       'Os totais consideram os militares distribuídos nas funções.',m+210,foot+5,7,muted);
     text((idx+1)+' / '+pages.length,w-m-6,foot+5,7.3,ink,bold,'right');
+  }
+  return {w,h,sheets};
+}
+
+export function wingPreview({w,h,sheets},index){
+  const el=(name,attrs)=>{
+    const item=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(const [key,value] of Object.entries(attrs))item.setAttribute(key,String(value));
+    return item;
+  };
+  const svg=el('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':'Mapa das Alas, página '+(index+1)+' de '+sheets.length,
+    'font-family':'Helvetica, Arial, sans-serif'});
+  for(const item of sheets[index]){
+    const {kind,x,y,width,height}=item;
+    if(kind==='text'){
+      const t=el('text',{x,y,fill:'#'+item.tone,'font-size':item.size,'font-weight':item.bold?700:400,
+        textLength:width,lengthAdjust:'spacingAndGlyphs','xml:space':'preserve'});
+      t.textContent=item.s;
+      svg.append(t);
+    }else if(kind==='image'){
+      svg.append(el('image',{x,y,width,height,href:new URL('./icons/bravonexo-192-v1.png',import.meta.url).href}));
+    }else{
+      svg.append(el('rect',{x,y,width,height,fill:'#'+item.bg,stroke:item.stroke?'#'+item.stroke:'none','stroke-width':.35}));
+    }
+  }
+  return svg;
+}
+
+export async function renderPdf(report,paper,lib,crestBytes,layout){
+  check(paper==='A3'||paper==='A4');
+  const {PDFDocument,PageSizes,rgb}=lib;
+  const doc=await PDFDocument.create();
+  const [normal,bold]=await fonts(doc,lib);
+  const crest=await doc.embedPng(crestBytes);
+  doc.setTitle('1º GBM - Mapa das Alas - '+report.date+(report.draft?' - Rascunho':''));
+  doc.setCreator('BravoNexo');
+  const {w,h,sheets}=layout||layoutMap(report,PageSizes.A4,normal,bold);
+  const colors=new Map();
+  function color(hex){
+    if(!colors.has(hex))colors.set(hex,rgb(...hex.match(/../g).map(v=>parseInt(v,16)/255)));
+    return colors.get(hex);
+  }
+  for(const sheet of sheets){
+    const page=doc.addPage([...PageSizes[paper]].reverse());
+    for(const item of sheet){
+      const {kind,x,y,width,height}=item;
+      if(kind==='text')page.drawText(item.s,{x,y:h-y,size:item.size,font:item.bold?bold:normal,color:color(item.tone)});
+      else if(kind==='image')page.drawImage(crest,{x,y:h-y-height,width,height});
+      else page.drawRectangle({x,y:h-y-height,width,height,color:color(item.bg),
+        ...(item.stroke?{borderColor:color(item.stroke),borderWidth:.35}:{})});
+    }
     if(paper==='A3')page.scaleContent(page.getWidth()/w,page.getHeight()/h);
   }
   return doc.save();

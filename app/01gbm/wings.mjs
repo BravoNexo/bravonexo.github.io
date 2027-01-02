@@ -148,48 +148,119 @@ export function createWings({node,div,pill,current,back,changed,command}){
     const snapshot=map,run=serial,reference=date||loadedDay,plan=map.planning;
     const status=plan?planLabels[plan.status]||'Projeção':'Mapa vigente';
     const dirty=steps.length>0;
-    const {d,body,bar}=popup('Gerar PDF do Mapa das Alas');
+    const {d,body,bar}=popup('Prévia do Mapa das Alas');
+    d.classList.add('wm-pdf-dialog');
     const valid=()=>live(run)&&enabled()&&dialog===d&&d.open&&snapshot===map&&!stale&&
       !ui.board.inert&&(!date||ui.controls.querySelector('[name=wingDate]')?.value===reference);
-    body.append(node('strong','',[(plan?'Planejamento mensal':'Mapa vigente'),dateLabel(reference),plan?status:''].filter(Boolean).join(' · ')));
-    if(dirty)body.append(note('Há alterações não salvas. O PDF mostrará a prévia como rascunho.','warn'));
+    const settings=div('wm-pdf-settings',node('strong','',[(plan?'Planejamento mensal':'Mapa vigente'),dateLabel(reference),plan?status:''].filter(Boolean).join(' · ')));
+    if(dirty)settings.append(note('Há alterações não salvas. O PDF sairá como rascunho.','warn'));
     const filters=node('fieldset','wm-pdf-filters',node('legend','','Incluir no PDF'));
     const choices={};
-    for(const [key,label] of [['includeDbm','Militares do DBM'],['includeAway','Afastados'],['includeCeded','Cedidos']]){
+    function checkFilter(key,label,checked=true){
       const input=node('input','');
-      input.type='checkbox';input.name=key;input.checked=true;
+      input.type='checkbox';input.name=key;input.checked=checked;
+      input.onchange=refresh;
       choices[key]=input;
-      filters.append(node('label','',input,label));
+      return node('label','',input,label);
     }
+    filters.append(checkFilter('includeDbm','Militares do DBM'),checkFilter('includeAway','Afastados'),checkFilter('includeCeded','Cedidos'));
+    const empty=checkFilter('hideEmptyRows','Ocultar linhas vagas nas 4 alas',false);
+    empty.className='wm-pdf-empty';
     const paper=node('select','');
     paper.name='wingPaper';
     for(const size of ['A3','A4'])paper.append(new Option(size+' · Paisagem',size));
-    const info=node('small','wm-pdf-info','A busca na tela não limita o PDF. Se desmarcar um grupo, os postos ocupados por ele aparecem como “Filtrado”.');
-    const feedback=node('div','');
+    const info=node('small','wm-pdf-info','A busca na tela não limita o PDF. “Filtrado” indica um posto ocupado por alguém de um grupo oculto.');
+    const feedback=div('wm-pdf-message');
     feedback.setAttribute('role','status');
-    body.append(filters,info,node('label','','Papel',paper),feedback);
+    settings.append(filters,empty,node('label','wm-pdf-paper','Papel',paper),info,feedback);
+    const view=div('wm-pdf-preview','Preparando prévia…');
+    view.tabIndex=0;
+    view.setAttribute('role','region');
+    view.setAttribute('aria-label','Folha do mapa');
+    let pdf,layoutFor,groups,report,layout,index=0,zoom=0;
+    function tool(label,description,action,key){
+      const b=btn(label,action,'pdf-'+key);
+      b.title=description;b.setAttribute('aria-label',description);
+      return b;
+    }
+    const page=node('span','wm-pdf-page');
+    page.setAttribute('aria-live','polite');
+    const prev=tool('‹','Página anterior',()=>showPage(index-1),'prev');
+    const next=tool('›','Próxima página',()=>showPage(index+1),'next');
+    const smaller=tool('−','Reduzir',()=>setZoom(zoom-1),'zoom-out');
+    const larger=tool('+','Ampliar',()=>setZoom(zoom+1),'zoom-in');
+    const fit=tool('Ajustar','Ajustar à tela',()=>setZoom(0),'fit');
+    const tools=div('wm-pdf-tools',prev,page,next,smaller,larger,fit);
+    tools.setAttribute('role','group');tools.setAttribute('aria-label','Navegação da prévia');
+    prev.disabled=next.disabled=true;
+    function setZoom(level){
+      zoom=Math.min(4,Math.max(0,level));
+      view.dataset.zoom=String(zoom);
+      smaller.disabled=fit.disabled=zoom===0;
+      larger.disabled=zoom===4;
+      if(!zoom)view.scrollLeft=0;
+    }
+    setZoom(0);
+    body.append(settings,div('wm-pdf-viewer',tools,view));
+    function showPage(n){
+      if(!layout||!valid())return;
+      const count=layout.sheets.length;
+      const target=Math.max(0,Math.min(count-1,n));
+      if(target!==index)view.scrollTop=view.scrollLeft=0;
+      index=target;
+      view.replaceChildren(pdf.wingPreview(layout,index));
+      page.textContent=(index+1)+' / '+count;
+      prev.disabled=!index;
+      next.disabled=index===count-1;
+    }
+    function unavailable(){
+      layout=report=null;
+      download.disabled=prev.disabled=next.disabled=true;
+      page.textContent='';
+      view.replaceChildren(note('Não foi possível preparar a prévia. Feche e tente novamente.','warn'));
+      feedback.replaceChildren();
+    }
+    function refresh(){
+      if(!layoutFor||!valid())return;
+      try{
+        const options=Object.fromEntries(Object.entries(choices).map(([key,input])=>[key,input.checked]));
+        report=pdf.wingReport(groups,{...options,date:reference,planning:!!plan,status,dirty});
+        layout=layoutFor(report);
+        showPage(index);
+        feedback.textContent=options.hideEmptyRows?amount(report.omitted,'linha vazia oculta','linhas vazias ocultas'):'';
+        download.disabled=false;
+      }catch{unavailable();}
+    }
     const download=btn('Baixar PDF',async()=>{
-      if(!valid()||download.disabled)return;
-      download.disabled=filters.disabled=paper.disabled=true;
+      if(!valid()||!layout||download.disabled)return;
+      download.disabled=filters.disabled=choices.hideEmptyRows.disabled=paper.disabled=true;
       download.textContent='Gerando…';
       feedback.replaceChildren();
       try{
-        const {wingReport,makePdf,downloadPdf}=await import('./wings-pdf.mjs?v=1.50');
+        const bytes=await pdf.makePdf(report,paper.value,layout);
         if(!valid())return;
-        const options=Object.fromEntries(Object.entries(choices).map(([key,input])=>[key,input.checked]));
-        const report=wingReport(wingGroups(snapshot),{...options,date:reference,planning:!!plan,status,dirty});
-        const bytes=await makePdf(report,paper.value);
-        if(!valid())return;
-        downloadPdf(bytes,report.filename);
+        pdf.downloadPdf(bytes,report.filename);
         dismiss();
       }catch{
         if(valid())feedback.append(note('Não foi possível gerar o PDF. Tente novamente. Seus ajustes foram mantidos.','warn'));
       }finally{
-        download.disabled=filters.disabled=paper.disabled=false;
+        download.disabled=filters.disabled=choices.hideEmptyRows.disabled=paper.disabled=false;
         download.textContent='Baixar PDF';
       }
     },'download-pdf','solid');
+    download.disabled=true;
     bar.append(download);
+    async function prepare(){
+      try{
+        pdf=await import('./wings-pdf.mjs?v=1.51');
+        if(!valid())return;
+        layoutFor=await pdf.prepareWingLayout();
+        if(!valid())return;
+        groups=wingGroups(snapshot);
+        refresh();
+      }catch{if(valid())unavailable();}
+    }
+    void prepare();
   }
   function controls(){
     const state=can(),p=map?.planning;
