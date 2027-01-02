@@ -77,7 +77,7 @@ export function createScheduleDraft(view,editor,dates){
   return {items,error,currentDates,slots,setDates,setSlot,dirty:()=>changes.size>0};
 }
 
-export function renderScheduleEditor(container,view,editor,{node,div,button,dates,today,monthLabel,close,save}){
+export function renderScheduleEditor(container,view,editor,{node,div,button,dates,today,monthLabel,close,save,exportTools,exportState}){
   const oncall=view==='oncall';
   const draft=createScheduleDraft(view,editor,dates);
   const controls=div('bn-support-fields');
@@ -95,6 +95,7 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
   });
   review.className=confirm.className='bn-support-primary';
   const footer=div('bn-support-actions',cancel,review,back,confirm);
+  if(oncall && exportTools)footer.prepend(exportTools);
   const details=div('bn-support-review');
   const form=div('bn-support-form',info,controls);
   const header=node('h3','');
@@ -106,6 +107,7 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
     warn.textContent=draft.error();
     warn.hidden=!warn.textContent;
     review.disabled=!n || !warn.hidden;
+    if(oncall)exportState?.(!warn.hidden);
     review.textContent=n?'Revisar alterações ('+n+')':'Revisar alterações';
   }
   function showReview(show){
@@ -384,5 +386,5 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
   }
   if(oncall)sobreavisos();else expediente();
   showReview(false);
-  return {dirty:draft.dirty,back:()=>reviewing?showReview(false):close()};
+  return {dirty:draft.dirty,slots:draft.slots,error:draft.error,back:()=>reviewing?showReview(false):close()};
 }

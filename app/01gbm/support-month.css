@@ -77,6 +77,22 @@
 .bn-support-workspace[inert]{opacity:.65}
 .bn-support-print-label{display:none}
 .bn-support-feedback button{scroll-margin-top:70px}
+.bn-oncall-pdf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.bn-oncall-pdf select{height:40px;padding:0 7px;border:1px solid #aec4d5;color:var(--navy);border-radius:9px;font:inherit;font-size:14px;background:#fff}
+.bn-support .bn-oncall-pdf button{color:#fff;background:var(--navy);border-color:var(--navy)}
+.bn-support .bn-oncall-pdf button:not(:disabled):hover{background:#245173}
+.bn-oncall-pdf-status{font-size:13px;color:#983510;max-width:255px}
+.bn-oncall-pdf-status:empty{display:none}
+.bn-oncall-edit .bn-support-actions{margin-left:0}
+.bn-oncall-edit .bn-oncall-pdf{margin-right:auto}
+.bn-support-edit .bn-oncall-pdf select{width:auto;height:38px;font-size:14px;padding:0 6px}
+@media(max-width:650px){
+ .bn-support-commands:has(.bn-oncall-pdf),.bn-oncall-edit .bn-support-actions{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .bn-oncall-pdf{grid-column:1/-1;width:100%}
+ .bn-oncall-pdf button{flex:1}
+ .bn-oncall-pdf-status{max-width:none;flex-basis:100%}
+ .bn-oncall-pdf select,.bn-support-edit .bn-oncall-pdf select{height:44px;font-size:16px}
+}
 .bn-oncall-layout,.bn-oncall-day,.bn-oncall-queue{min-width:0;align-items:start}
 .bn-oncall-day,.bn-oncall-queue{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .bn-oncall-day .bn-support-slots{grid-template-columns:minmax(0,1fr)}

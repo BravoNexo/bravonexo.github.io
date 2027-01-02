@@ -1,4 +1,4 @@
-import {renderScheduleEditor} from './support-editor.mjs?v=1.48';
+import {renderScheduleEditor} from './support-editor.mjs?v=1.49';
 // Monthly views use the Central's own roster. Never retain a roster across
 // screens or apply results from another request after leaving the panel.
 const months=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -86,6 +86,16 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
   edit.className='bn-support-primary';
   const print=button('Imprimir escala','Imprimir',()=>window.print());
   const tools=div('bn-support-commands',print,edit);
+  let exporting=false, invalid=false, pdfRevision=0, warnings=[];
+  const paper=node('select','');
+  paper.setAttribute('aria-label','Papel do PDF');
+  for(const size of ['A3','A4'])paper.append(node('option','',size));
+  const pdf=button('Gerar PDF','Gerar PDF',exportMonth);
+  pdf.title='Baixar o mês inteiro. Alterações ainda não salvas saem como rascunho.';
+  const pdfStatus=node('span','bn-oncall-pdf-status');
+  pdfStatus.setAttribute('role','status');
+  const exportTools=div('bn-oncall-pdf',paper,pdf,pdfStatus);
+  if(oncall)tools.prepend(exportTools);
   const mode=pill('Consulta','blue');
   const toolbar=div('bn-support-tools',div('bn-support-top',exit,mode,jump),title,controls);
   const banner=div('bn-support-feedback');
@@ -96,6 +106,37 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
   const root=div('bn-support',toolbar,notices,banner,workspace,results);
   content.append(root);
 
+  function syncPdf(){
+    pdf.disabled=paper.disabled=!rows||invalid||busy||sending||exporting||pending.has(view);
+    pdf.textContent=exporting?'Gerando…':'Gerar PDF';
+  }
+  function exportState(blocked){
+    pdfRevision++;
+    invalid=blocked;
+    pdfStatus.textContent='';
+    syncPdf();
+  }
+  async function exportMonth(){
+    if(!oncall||pdf.disabled||!current()||editing?.error())return;
+    const revision=pdfRevision;
+    const valid=()=>current() && revision===pdfRevision && !busy && !sending && !pending.has(view);
+    exporting=true;
+    pdfStatus.textContent='';
+    syncPdf();
+    try{
+      const {oncallReport,makePdf,downloadPdf}=await import('./oncall-pdf.mjs?v=1.49');
+      if(!valid())return;
+      // A busca filtra só a tela. O PDF representa o mês e o rascunho inteiros.
+      const report=oncallReport({month,rows,editor,draft:editing,warnings});
+      const bytes=await makePdf(report,paper.value);
+      if(valid())downloadPdf(bytes,report.filename);
+    }catch{
+      if(valid())pdfStatus.textContent='Não foi possível gerar o PDF. Confira o mês e tente novamente.';
+    }finally{
+      exporting=false;
+      syncPdf();
+    }
+  }
   function tell(message,ok=false){
     banner.replaceChildren();
     if(message){
@@ -110,6 +151,7 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
   }
   function stopEdit(){
     editing=null;
+    if(oncall){tools.prepend(exportTools);exportState(false);}
     workspace.replaceChildren();
     updateControls();
   }
@@ -117,6 +159,7 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
     if(!editor||busy||sending||pending.has(view)||editing)return;
     tell('');
     editing=renderScheduleEditor(workspace,view,editor,{node,div,button,today,monthLabel:caption.textContent,dates:rows.map(r=>r.date),
+      exportTools,exportState,
       close:()=>{if(canLeave()){stopEdit();tell('');edit.focus();}},
       save:changes=>{
         if(!current()||!editing||!editor||busy||sending||pending.has(view))return;
@@ -234,6 +277,7 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
     filter.disabled=days.disabled=busy||!rows;
     days.disabled=days.disabled||!!filter.value.trim();
     root.setAttribute('aria-busy',String(busy||sending));
+    if(oncall)syncPdf();
   }
   filter.oninput=()=>{updateControls();draw();};
   async function load(target,confirmation=''){
@@ -258,7 +302,8 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
         (oncall?result.editor.days?.length===rows.length &&
           rows.every((r,i)=>result.editor.days[i].date===r.date):
           Array.isArray(result.editor.members)&&result.editor.members.length>0))editor=result.editor;
-      for(const w of result.warnings)notices.append(node('p','bn-support-flag',w));
+      warnings=result.warnings;
+      for(const w of warnings)notices.append(node('p','bn-support-flag',w));
       draw();
     }catch(error){
       if(!current())return;
