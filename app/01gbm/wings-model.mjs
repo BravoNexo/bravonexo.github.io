@@ -194,19 +194,26 @@ export function wingGroups(map){
       .find(c=>c.sourceRow&&c.sourceColumn&&!offices.some(s=>inCell(c,s)));
     if(blank)offices.push(makeSlot('office','office',blank,null,name,'Adicionar militar','Expediente · '+name));
   }
-  groups.push(group('office','Expediente',offices,counted));
-  const operational=groups.flatMap(g=>g.slots);
+  const operational=[...groups.flatMap(g=>g.slots),...offices];
   const ceded=cededSlots(map);
   const assigned=new Set([...operational,...ceded].filter(s=>s.person).map(s=>canonical(s.person.rg)));
-  const pool=[];
+  const pool=[],officePool=[];
   for(const p of array(map.unassigned)){
     const id=canonical(p.rg);
     if(!ready(p)||p.externalHealth||!isRg(p.rg)||assigned.has(id))continue;
     assigned.add(id);
     const s=makeSlot('pool','pool',null,p,'Sem função','','Sem função');
     if(s.person.originWing)s.section='Ala '+s.person.originWing;
+    else if(locationKey(p.originLocation)==='expediente'&&office(p)&&!s.person.dbm&&!s.person.officer&&fold(p.group)!=='DBM 1/1'){
+      s.group='office';
+      s.section=s.label='Disponíveis do Expediente';
+      officePool.push(s);
+      continue;
+    }
     pool.push(s);
   }
+  // Returnees remain pool sources. Only physical posts count towards staffing.
+  groups.push({...group('office','Expediente',offices,counted),slots:[...offices,...officePool]});
   pool.push({...makeSlot('pool','pool',null,null,'Sem função','Retirar da função','Sem função'),synthetic:true});
   return [...groups,group('away','Afastados',awaySlots(map,operational)),
     group('ceded','Cedidos e apoio operacional',ceded),group('pool','Sem função',pool)];
@@ -257,7 +264,16 @@ function destination(person,slot){
     'O militar possui afastamento ou impedimento para essa função.');
 }
 
-function replace(map,slot,p){
+function returnToPool(p,original){
+  // Only a post in the loaded map establishes an origin. Passing through an
+  // office post during a draft must not change an unassigned person's group.
+  if(p.originWing||text(p.originLocation))return p;
+  const fromOffice=array(original.office).some(sector=>array(sector.people).some(record=>
+    record&&!record.isVacant&&!pos(record.originWing)&&canonical(record.rg)===canonical(p.rg)));
+  return fromOffice?{...p,originLocation:'Expediente'}:p;
+}
+
+function replace(map,slot,p,original){
   const sourceRow=slot.row,sourceColumn=slot.column;
   const matches=cell=>inCell(cell,slot);
   switch(slot.kind){
@@ -295,7 +311,7 @@ function replace(map,slot,p){
     }
     case 'pool': {
       map.unassigned=array(map.unassigned).filter(x=>canonical(x.rg)!==canonical(slot.person?.rg));
-      if(ready(p))map.unassigned.push(p);
+      if(ready(p))map.unassigned.push(returnToPool(p,original));
       map.unassigned.sort((a,b)=>text(a.displayName).localeCompare(text(b.displayName),'pt-BR'));
       break;
     }
@@ -304,7 +320,7 @@ function replace(map,slot,p){
 
 // A draft has its own snapshot. Each operation records the two pre-swap RGs
 // in order, so Central can detect stale positions even in a multi-step edit.
-export function moveWing(map,firstKey,secondKey){
+export function moveWing(map,firstKey,secondKey,original=map){
   check(wingAccess(map,true).canEdit,'O mapa está disponível somente para consulta.');
   const slots=wingGroups(map).flatMap(g=>g.slots);
   if([firstKey,secondKey].some(k=>String(k).startsWith('external:')))slots.push(...wingExternal(map));
@@ -325,8 +341,8 @@ export function moveWing(map,firstKey,secondKey){
   destination(a.person,b);
   destination(b.person,a);
   const draft=structuredClone(map);
-  replace(draft,a,b.person);
-  replace(draft,b,a.person);
+  replace(draft,a,b.person,original);
+  replace(draft,b,a.person,original);
   const name=s=>s.person?.displayName||(s.kind==='pool'?'Sem função':'Função vaga');
   return {map:draft,move:{first,second,firstName:name(a),secondName:name(b),
     firstDescription:a.label,secondDescription:b.label}};

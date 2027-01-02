@@ -1,4 +1,4 @@
-import { wingAccess, wingGroups, wingPayload, moveWing, wingExternal } from './wings-model.mjs?v=1.14';
+import { wingAccess, wingGroups, wingPayload, moveWing, wingExternal } from './wings-model.mjs?v=1.53';
 import { renderWingBoard, printWingBoard } from './wings-board.mjs?v=1.14';
 
 const clock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -253,7 +253,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     bar.append(download);
     async function prepare(){
       try{
-        pdf=await import('./wings-pdf.mjs?v=1.52');
+        pdf=await import('./wings-pdf.mjs?v=1.53');
         if(!valid())return;
         layoutFor=await pdf.prepareWingLayout();
         if(!valid())return;
@@ -396,9 +396,12 @@ export function createWings({node,div,pill,current,back,changed,command}){
     const {body,bar}=popup(title);
     body.append(note(confirmation(action,date),'warn'));
     if(['save','apply'].includes(action)){
-      const people=wingGroups(map).find(g=>g.id==='pool').totals.occupied;
-      body.append(note(people?amount(people,'militar sem função','militares sem função')+'. Confira antes de concluir.':
-        'Nenhum militar disponível ficou sem função.',people?'warn':'ok'));
+      const groups=wingGroups(map);
+      const people=groups.find(g=>g.id==='pool').totals.occupied;
+      const office=groups.find(g=>g.id==='office').slots.filter(s=>s.kind==='pool').length;
+      if(people)body.append(note(amount(people,'militar sem função','militares sem função')+'. Confira antes de concluir.','warn'));
+      if(office)body.append(note(amount(office,'militar disponível no Expediente','militares disponíveis no Expediente')+'.'));
+      if(!people&&!office)body.append(note('Nenhum militar disponível ficou sem função.','ok'));
     }
     for(const w of map.planning?.warnings||[])body.append(note(w,'warn'));
     for(const [i,s] of steps.entries())body.append(pair((i+1)+'. '+s.firstName,s.secondName,s.firstDescription,s.secondDescription));
@@ -446,7 +449,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     if(!enabled()||!can().canEdit)return;
     try{
       if(steps.length>=250)throw Error('Confira as 250 movimentações antes de incluir outras.');
-      const result=moveWing(map,a,b);
+      const result=moveWing(map,a,b,original);
       map=result.map;steps.push({...result.move,a,b});
       if(again)redo.pop();else redo=[];
       selected='';say('');draw();
@@ -456,7 +459,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     if(!enabled()||!steps.length)return;
     const kept=steps.slice(0,-1);
     try{
-      const restored=kept.reduce((acc,s)=>moveWing(acc,s.a,s.b).map,original);
+      const restored=kept.reduce((acc,s)=>moveWing(acc,s.a,s.b,original).map,original);
       redo.push(steps.pop());map=restored;
       selected='';say('');draw();
     }catch(error){warn(error);}
