@@ -49,7 +49,7 @@ const notices={NOT_SENT:'A Central não recebeu a alteração. Seu rascunho foi 
 export function createWings({node,div,pill,current,back,changed,command}){
   let ui,rights={},serial=0,busy=false,dialog=null,waiting=null,timer;
   let original=null,map=null,date='',steps=[],redo=[],selected='',lastDate='',stale=false;
-  let message='',tone='',checks=0;
+  let message='',tone='',checks=0,loadedDay='';
   const live=run=>run===serial&&!!ui&&current();
   const can=()=>wingAccess(map,rights.edit===true&&!stale);
   const dirty=()=>!!waiting||steps.length>0;
@@ -143,6 +143,54 @@ export function createWings({node,div,pill,current,back,changed,command}){
     if(!mayDiscard())return;
     void load(value);
   }
+  function exportMap(){
+    if(!enabled()||!map||stale||dialog||ui.board.inert)return;
+    const snapshot=map,run=serial,reference=date||loadedDay,plan=map.planning;
+    const status=plan?planLabels[plan.status]||'Projeção':'Mapa vigente';
+    const dirty=steps.length>0;
+    const {d,body,bar}=popup('Gerar PDF do Mapa das Alas');
+    const valid=()=>live(run)&&enabled()&&dialog===d&&d.open&&snapshot===map&&!stale&&
+      !ui.board.inert&&(!date||ui.controls.querySelector('[name=wingDate]')?.value===reference);
+    body.append(node('strong','',[(plan?'Planejamento mensal':'Mapa vigente'),dateLabel(reference),plan?status:''].filter(Boolean).join(' · ')));
+    if(dirty)body.append(note('Há alterações não salvas. O PDF mostrará a prévia como rascunho.','warn'));
+    const filters=node('fieldset','wm-pdf-filters',node('legend','','Incluir no PDF'));
+    const choices={};
+    for(const [key,label] of [['includeDbm','Militares do DBM'],['includeAway','Afastados'],['includeCeded','Cedidos']]){
+      const input=node('input','');
+      input.type='checkbox';input.name=key;input.checked=true;
+      choices[key]=input;
+      filters.append(node('label','',input,label));
+    }
+    const paper=node('select','');
+    paper.name='wingPaper';
+    for(const size of ['A3','A4'])paper.append(new Option(size+' · Paisagem',size));
+    const info=node('small','wm-pdf-info','A busca na tela não limita o PDF. Se desmarcar um grupo, os postos ocupados por ele aparecem como “Filtrado”.');
+    const feedback=node('div','');
+    feedback.setAttribute('role','status');
+    body.append(filters,info,node('label','','Papel',paper),feedback);
+    const download=btn('Baixar PDF',async()=>{
+      if(!valid()||download.disabled)return;
+      download.disabled=filters.disabled=paper.disabled=true;
+      download.textContent='Gerando…';
+      feedback.replaceChildren();
+      try{
+        const {wingReport,makePdf,downloadPdf}=await import('./wings-pdf.mjs?v=1.50');
+        if(!valid())return;
+        const options=Object.fromEntries(Object.entries(choices).map(([key,input])=>[key,input.checked]));
+        const report=wingReport(wingGroups(snapshot),{...options,date:reference,planning:!!plan,status,dirty});
+        const bytes=await makePdf(report,paper.value);
+        if(!valid())return;
+        downloadPdf(bytes,report.filename);
+        dismiss();
+      }catch{
+        if(valid())feedback.append(note('Não foi possível gerar o PDF. Tente novamente. Seus ajustes foram mantidos.','warn'));
+      }finally{
+        download.disabled=filters.disabled=paper.disabled=false;
+        download.textContent='Baixar PDF';
+      }
+    },'download-pdf','solid');
+    bar.append(download);
+  }
   function controls(){
     const state=can(),p=map?.planning;
     const bar=ui.controls;
@@ -163,10 +211,11 @@ export function createWings({node,div,pill,current,back,changed,command}){
       const print=btn('Imprimir',()=>{
         if(!enabled())return;
         const status=[p?planLabels[p.status]||'Planejamento':'',steps.length?'Prévia sem salvar':''].filter(Boolean).join(' · ');
-        printWingBoard(wingGroups(map),{date:date||today(),planning:!!date,status});
+        printWingBoard(wingGroups(map),{date:date||loadedDay,planning:!!date,status});
       },'print');
-      print.disabled=busy;
-      extra.append(print);
+      const pdf=btn('Gerar PDF',exportMap,'pdf','solid');
+      print.disabled=pdf.disabled=busy;
+      extra.append(print,pdf);
     }
     row.append(extra);bar.replaceChildren(row);
     if(date){
@@ -180,7 +229,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
         const changing=input.value!==date;
         go.disabled=!changing||!input.value||!input.validity.valid;
         warning.hidden=!changing;
-        for(const b of bar.querySelectorAll('[data-wm=save],[data-wm=approve],[data-wm=unapprove],[data-wm=print]'))b.disabled=changing;
+        for(const b of bar.querySelectorAll('[data-wm=save],[data-wm=approve],[data-wm=unapprove],[data-wm=print],[data-wm=pdf]'))b.disabled=changing;
         ui.board.inert=ui.dock.inert=changing;
       };
       input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!go.disabled)go.click();}};
@@ -195,7 +244,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
       bar.append(dates,warning);
     }
     if(!map)return;
-    const subtitle=p?'A partir de '+dateLabel(date):'Vigente em '+dateLabel(today());
+    const subtitle=p?'A partir de '+dateLabel(date):'Vigente em '+dateLabel(loadedDay);
     const info=div('wm-status',node('strong','',subtitle));
     if(p)info.append(pill(state.isNew?'Nova cópia':planLabels[p.status]||'Planejamento','blue'));
     info.append(pill(state.canEdit?'Edição liberada':'Somente consulta',state.canEdit?'':'blue'));
@@ -381,7 +430,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     const groups=wingGroups(map);
     const editable=enabled()&&can().canEdit;
     const immediate=editable&&!date&&!steps.length&&!selected;
-    renderWingBoard(ui.board,groups,{editable,selected,onSelect:pick,date:date||today(),planning:!!date,
+    renderWingBoard(ui.board,groups,{editable,selected,onSelect:pick,date:date||loadedDay,planning:!!date,
       status:planLabels[map.planning?.status]||'',
       onRelocate:immediate?(k,s)=>link('move-away',k,s):null,
       onReturn:immediate&&rights.canReturnCeded&&map.canReturnCeded?(k,s)=>link('return-ceded',k,s):null,
@@ -400,6 +449,7 @@ export function createWings({node,div,pill,current,back,changed,command}){
     if(!Array.isArray(source?.wings)||source.wings.length!==4||
       (date?p?.month!==date.slice(0,7)||p.referenceDate!==date:!!p))return false;
     original=source;
+    loadedDay=today();
     stale=false;
     clearDraft();
     if(result.edit!==true)map.readOnly=true;

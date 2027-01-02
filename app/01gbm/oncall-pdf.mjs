@@ -1,9 +1,7 @@
 // Escala mensal do 1º GBM. A única fonte é o mês já autorizado e aberto.
+import { palette, makeBrandedPdf } from './report-pdf.mjs?v=1.50';
+export { downloadPdf } from './report-pdf.mjs?v=1.50';
 const roles={chefe:'Chefe',auxiliar:'Auxiliar',condutor:'Condutor'};
-const palette=[
-  ['28566e','edf5f9','d3e7f1'],['446246','f1f6ee','dfead8'],
-  ['705727','faf6ec','f0e5cb'],['605076','f5f0f9','e7dcf0']
-];
 const wings=['ALA I','ALA II','ALA III','ALA IV'];
 const weekdays=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const monthNames=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
@@ -61,22 +59,7 @@ export function oncallReport({month,rows,editor,draft,warnings=[]}){
     filename:'sobreavisos-1gbm-'+month+(dirty||projection?'-rascunho':'')+'.pdf'};
 }
 
-// Load only when exporting. The crest is the same PNG used by the Central.
-// Decoding the same-origin image does not require new network permissions.
-async function crestPng(){
-  const image=new Image();
-  image.src=new URL('./icons/bravonexo-192-v1.png',import.meta.url).href;
-  await image.decode();
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=192;
-  canvas.getContext('2d').drawImage(image,0,0,192,192);
-  return canvas.toDataURL('image/png');
-}
-
-export async function makePdf(report,paper){
-  const [,crest]=await Promise.all([import('./vendor/pdf-lib-1.17.1.min.js'),crestPng()]);
-  return renderPdf(report,paper,globalThis.PDFLib,crest);
-}
+export const makePdf=(report,paper)=>makeBrandedPdf(renderPdf,report,paper);
 
 function nameLayout(font,value,width){
   const size=8.4;
@@ -222,13 +205,4 @@ export async function renderPdf(report,paper,lib,crestBytes){
     if(paper==='A3')page.scaleContent(page.getWidth()/width,page.getHeight()/height);
   }
   return doc.save();
-}
-
-export function downloadPdf(bytes,filename){
-  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-  const link=document.createElement('a');
-  link.href=url;link.download=filename;
-  document.body.append(link);
-  try{link.click();}
-  finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }

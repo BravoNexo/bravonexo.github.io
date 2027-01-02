@@ -124,7 +124,7 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
     pdfStatus.textContent='';
     syncPdf();
     try{
-      const {oncallReport,makePdf,downloadPdf}=await import('./oncall-pdf.mjs?v=1.49');
+      const {oncallReport,makePdf,downloadPdf}=await import('./oncall-pdf.mjs?v=1.50');
       if(!valid())return;
       // A busca filtra só a tela. O PDF representa o mês e o rascunho inteiros.
       const report=oncallReport({month,rows,editor,draft:editing,warnings});
