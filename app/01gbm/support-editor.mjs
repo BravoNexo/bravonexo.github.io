@@ -12,6 +12,24 @@ const slotLabel=(day,slot,value)=>{
 };
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 
+// Count the calendar dates cleared by Central. Saved services do not reduce
+// the monthly allowance. The server validates a fresh snapshot before saving.
+export function expedienteQuota(member,dates,checked){
+  if(checked!==true || !Array.isArray(member.blocked) ||
+     member.blocked.some(d=>!dates.includes(d)))return {available:null,limit:0};
+  const available=dates.length-new Set(member.blocked).size;
+  return {available,limit:available>=25?2:available>=15?1:0};
+}
+
+function validChoices(member,selected,dates,limit){
+  if(selected.length>2 || new Set(selected).size!==selected.length ||
+     selected.some(d=>!dates.includes(d)))return false;
+  // Keep existing choices visible and allow removal even if an absence or
+  // reassignment later makes the remaining service exceed today's limit.
+  const additions=selected.filter(d=>!member.dates.includes(d));
+  return !additions.length || (selected.length<=limit && !additions.some(d=>member.blocked.includes(d)));
+}
+
 // Count the effective slots once per change. An edit replaces the saved slot,
 // including when the draft explicitly empties it or marks it not required.
 export function oncallCounts(editor,draft){
@@ -45,9 +63,8 @@ export function createScheduleDraft(view,editor,dates){
   const currentDates=m=>changes.get(m.rg)?.patch.dates??m.dates;
   function setDates(member,selected){
     const datesNext=sortDates(selected);
-    if(oncall || datesNext.length>2 || new Set(datesNext).size!==datesNext.length ||
-      datesNext.some(d=>!dates.includes(d) || (!member.dates.includes(d) &&
-        (!editor.availabilityChecked || member.blocked.includes(d)))))return false;
+    if(oncall || !editor.members.includes(member) ||
+       !validChoices(member,datesNext,dates,expedienteQuota(member,dates,editor.availabilityChecked).limit))return false;
     if(datesNext.join()===sortDates(member.dates).join())changes.delete(member.rg);
     else changes.set(member.rg,{title:member.name+' · RG '+member.rg,from:describe(member.dates),
       to:describe(datesNext),patch:{rg:member.rg,dates:datesNext}});
@@ -83,7 +100,7 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
   const controls=div('bn-support-fields');
   const info=node('p','bn-support-help',oncall?
     'As opções de cada função respeitam a ala e a disponibilidade do dia. A contagem já inclui o rascunho.':
-    'Escolha até dois dias de serviço de 24h por militar. Selecione “Sem data” para retirar uma marcação.');
+    'Com 15 a 24 dias disponíveis no Expediente, escolha um serviço de 24h. A partir de 25 dias, escolha até dois. Com menos de 15 dias, só é possível retirar marcações. Para retirar, selecione “Sem data”.');
   const warn=node('p','bn-support-flag');
   warn.setAttribute('role','alert');
   const cancel=button('Cancelar edição','Cancelar',close);
@@ -147,22 +164,36 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
       for(const member of editor.members){
         const key=normalized([member.name,member.rg,member.role].join(' '));
         if(!words.every(w=>key.includes(w)))continue;
+        const {available,limit}=expedienteQuota(member,dates,editor.availabilityChecked);
+        if(!limit && !member.dates.length)continue;
         const legend=div('bn-support-legend',node('strong','',member.name),
           node('small','',member.role+' · RG '+member.rg));
         const card=div('bn-support-member',legend);
         const pick=[1,2].map(i=>makeSelect(i+'º serviço de '+member.name+' · RG '+member.rg));
-        const blocked=d=>member.blocked.includes(d)||!editor.availabilityChecked;
-        const issue=node('small','bn-support-flag','Confira a disponibilidade na data já marcada.');
-        legend.append(issue);
+        const blocked=d=>available===null || member.blocked.includes(d);
+        const summary=available===null?'Disponibilidade não confirmada':
+          available+(available===1?' dia disponível':' dias disponíveis')+' · '+
+          (limit===0?'Sem novas escolhas':limit===1?'1 serviço':'Até 2 serviços');
+        const issue=node('small','bn-support-flag');
+        issue.setAttribute('role','status');
+        const undo=button('Desfazer alterações de '+member.name+' · RG '+member.rg,'Desfazer',()=>{
+          draft.setDates(member,member.dates);
+          updateMember();
+        });
+        undo.className='bn-exp-undo';
+        legend.append(node('small','bn-exp-limit',summary),issue,undo);
         function updateMember(){
           const chosen=draft.currentDates(member);
-          issue.hidden=!chosen.some(blocked);
-          card.classList.toggle('is-modified',chosen!==member.dates);
+          issue.textContent=chosen.length>limit && available!==null?'Marcações acima do limite. Revise os serviços salvos.':
+            chosen.some(blocked)?'Confira a disponibilidade na data já marcada.':'';
+          issue.hidden=!issue.textContent;
+          undo.hidden=chosen===member.dates;
+          card.classList.toggle('is-modified',!undo.hidden);
           pick.forEach((select,i)=>{
             select.value=chosen[i]||'';
+            select.disabled=i>=limit && !chosen[i];
             for(const opt of select.options){
-              opt.disabled=!!opt.value && (opt.value===chosen[1-i] ||
-                (blocked(opt.value) && !member.dates.includes(opt.value)));
+              opt.disabled=!!opt.value && !validChoices(member,[opt.value,chosen[1-i]].filter(Boolean),dates,limit);
             }
           });
           update();
@@ -179,7 +210,8 @@ export function renderScheduleEditor(container,view,editor,{node,div,button,date
         updateMember();
         rows.append(card);
       }
-      if(!rows.childElementCount)rows.append(node('p','bn-support-help','Nenhum militar encontrado.'));
+      if(!rows.childElementCount)rows.append(node('p','bn-support-help',search.value.trim()?
+        'Nenhum militar encontrado.':'Nenhum militar disponível para escolha ou com serviço marcado neste mês.'));
     }
     search.oninput=draw;
     controls.append(search,rows);

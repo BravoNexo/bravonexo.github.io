@@ -1,4 +1,4 @@
-import {renderScheduleEditor} from './support-editor.mjs?v=1.49';
+import {renderScheduleEditor} from './support-editor.mjs?v=1.54';
 // Monthly views use the Central's own roster. Never retain a roster across
 // screens or apply results from another request after leaving the panel.
 const months=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -304,6 +304,9 @@ export function renderSupportMonth(content,view,{node,div,pill,current,today,com
           Array.isArray(result.editor.members)&&result.editor.members.length>0))editor=result.editor;
       warnings=result.warnings;
       for(const w of warnings)notices.append(node('p','bn-support-flag',w));
+      if(!oncall && result.editor?.availabilityChecked && result.editor.members?.length===0){
+        notices.append(node('p','bn-support-help','Nenhum militar do Expediente tem 15 dias disponíveis para serviço de 24h neste mês.'));
+      }
       draw();
     }catch(error){
       if(!current())return;

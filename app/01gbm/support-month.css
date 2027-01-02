@@ -68,6 +68,9 @@
 .bn-support-member{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));align-items:center;border-bottom:1px solid var(--line);padding:12px 8px}
 .bn-support-legend{display:grid;gap:2px;font-size:15px;overflow-wrap:anywhere}
 .bn-support-member .bn-support-flag{color:#80510a;font-size:12px}
+.bn-support-member .bn-exp-limit{font-size:13px;font-weight:650;color:var(--accent)}
+.bn-support-member select:disabled{background:#f0f4f7;color:var(--sub);border-color:var(--line);opacity:1}
+.bn-support-member .bn-exp-undo{justify-self:start;color:var(--accent);padding:3px 0;min-height:32px;font-size:14px;text-decoration:underline}
 .bn-support-members{max-height:52vh;overflow:auto;border-top:1px solid var(--line);overscroll-behavior:contain}
 .bn-support-member.is-modified{background:#effaf8}
 .bn-support-edit .is-modified select{border-color:#298878}
